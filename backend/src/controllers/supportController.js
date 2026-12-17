@@ -144,24 +144,52 @@ async function createTicket(req, res) {
   if (!subject)     return res.status(400).json({ error: 'Subject is required' });
   if (!description) return res.status(400).json({ error: 'Please describe the issue' });
 
+  const lat = Number.isFinite(parseFloat(b.latitude))  ? parseFloat(b.latitude)  : null;
+  const lng = Number.isFinite(parseFloat(b.longitude)) ? parseFloat(b.longitude) : null;
+
   const r = await db.query(
     `INSERT INTO support_tickets
        (ref, name, phone, email, category, serial_no, product_slug, product_name,
-        order_ref, subject, description, city, pincode, source, shop_customer_id)
+        order_ref, subject, description, address, city, pincode,
+        latitude, longitude, maps_link, source, shop_customer_id)
      VALUES ('KN-TKT-' || nextval('ticket_ref_seq'),
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'website',$13)
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17)
      RETURNING ref, id, created_at`,
     [
       name, phone, clean(b.email), category, serialNo,
       clean(b.product_slug), clean(b.product_name), clean(b.order_ref),
-      subject, description, clean(b.city),
+      subject, description, clean(b.address), clean(b.city),
       (b.pincode || '').replace(/[^0-9]/g, '') || null,
+      lat, lng, clean(b.maps_link),
       req.shopCustomer?.id || null,
     ]
   );
 
   const row = r.rows[0];
   console.log(`[SUPPORT TICKET] ${row.ref} name=${name} phone=${phone} category=${category} serial=${serialNo}`);
+
+  if (lat != null && lng != null) {
+    // Customer shared a precise location (Maps link / current location).
+    db.query(`UPDATE support_tickets SET geo_source='pin' WHERE id=$1`, [row.id]).catch(() => {});
+  } else {
+    // No location → derive approximate coordinates from the typed address IN THE
+    // BACKGROUND (never blocks the form), so a technician can still be dispatched.
+    geocoder
+      .geocodeInstallation({ address: clean(b.address), city: clean(b.city), pincode: (b.pincode || '').replace(/[^0-9]/g, '') })
+      .then((g) => {
+        if (!g) return;
+        return db
+          .query(
+            `UPDATE support_tickets
+                SET latitude=$1, longitude=$2, geo_source=$3
+              WHERE id=$4 AND latitude IS NULL`,
+            [g.latitude, g.longitude, g.geo_source, row.id]
+          )
+          .then(() => console.log(`[GEOCODE] ${row.ref} -> ${g.latitude},${g.longitude} (${g.geo_source}/${g.precision})`));
+      })
+      .catch((e) => console.error(`[GEOCODE] ${row.ref} failed:`, e.message));
+  }
+
   res.json({ ok: true, ref: row.ref });
 }
 
@@ -375,7 +403,7 @@ async function adminUpdateInstallation(req, res) {
             cust_lang = COALESCE($7, cust_lang),
             updated_at = now()
       WHERE id = $8`,
-    [status || null, admin_notes || null, charge, clean(product_slug), clean(product_name),
+    [status || null, admin_notes === undefined ? null : String(admin_notes).slice(0, 2000), charge, clean(product_slug), clean(product_name),
      clean(tech_lang), clean(cust_lang), req.params.id]
   );
   res.json({ ok: true });
@@ -435,7 +463,9 @@ async function adminUpdateTicket(req, res) {
             admin_notes = COALESCE($3, admin_notes),
             updated_at = now()
       WHERE id = $4`,
-    [status || null, priority || null, admin_notes || null, req.params.id]
+    [status || null, priority || null,
+     admin_notes === undefined ? null : String(admin_notes).slice(0, 2000),
+     req.params.id]
   );
   res.json({ ok: true });
 }
@@ -517,6 +547,208 @@ async function getInstallationTechnicians(req, res) {
   });
 }
 
+/**
+ * GET /api/admin/tickets/:id/technicians
+ * For a support ticket, list who can service its pincode. Same pool as the
+ * installation version, but tickets carry no service zone — pincode/prefix only.
+ */
+async function getTicketTechnicians(req, res) {
+  const tR = await db.query(`SELECT ref, pincode FROM support_tickets WHERE id = $1`, [req.params.id]);
+  const tk = tR.rows[0];
+  if (!tk) return res.status(404).json({ error: 'Support ticket not found' });
+
+  const pincode = (tk.pincode || '').replace(/[^0-9]/g, '') || null;
+  const prefix = pincode ? pincode.slice(0, 3) : null;
+
+  let technicians = [], partners = [];
+  if (pincode) {
+    // 1) Registered technicians — exact zone or nearby (same 3-digit prefix)
+    const t = await db.query(
+      `SELECT t.id, t.name, t.phone, t.rating, t.jobs_completed,
+              bool_or($1 = ANY(z.pincodes)) AS serves_exact,
+              array_agg(DISTINCT z.name) AS zones,
+              bool_or(tz.is_home) AS is_home
+         FROM technicians t
+         JOIN technician_zones tz ON tz.technician_id = t.id
+         JOIN zones z ON z.id = tz.zone_id AND z.is_active = true
+        WHERE t.is_active = true AND t.is_verified = true
+        GROUP BY t.id
+       HAVING bool_or($1 = ANY(z.pincodes))
+           OR bool_or(EXISTS (SELECT 1 FROM unnest(z.pincodes) p WHERE left(p, 3) = $2))
+        ORDER BY bool_or($1 = ANY(z.pincodes)) DESC, bool_or(tz.is_home) DESC, t.rating DESC NULLS LAST`,
+      [pincode, prefix]
+    );
+    technicians = t.rows.map(r => ({
+      id: r.id, name: r.name, phone: r.phone, rating: r.rating,
+      jobs_completed: r.jobs_completed, zones: r.zones, is_home: r.is_home,
+      match: r.serves_exact ? 'exact' : 'nearby',
+    }));
+
+    // 2) Service providers (ro_service_leads) — exact pincode, then nearby prefix
+    const cols = `id, business_name, phone, intl_phone, full_address, city, pincode, rating, total_ratings, google_maps_link`;
+    const exact = await db.query(
+      `SELECT ${cols} FROM ro_service_leads
+        WHERE pincode = $1 AND business_status = 'OPERATIONAL'
+        ORDER BY rating DESC NULLS LAST, total_ratings DESC NULLS LAST LIMIT 8`,
+      [pincode]
+    );
+    const nearby = await db.query(
+      `SELECT ${cols} FROM ro_service_leads
+        WHERE business_status = 'OPERATIONAL' AND pincode <> $1 AND left(pincode, 3) = $2
+        ORDER BY rating DESC NULLS LAST, total_ratings DESC NULLS LAST LIMIT 15`,
+      [pincode, prefix]
+    );
+    partners = [
+      ...exact.rows.map(r => ({ ...r, match: 'exact' })),
+      ...nearby.rows.map(r => ({ ...r, match: 'nearby' })),
+    ];
+  }
+
+  res.json({ request: { ref: tk.ref, pincode, zone: null, serviceable: null }, technicians, partners });
+}
+
+// Assign a technician (registered tech or RO service lead) to a support ticket.
+// Mirrors assignInstallationTechnician: records the assignment on the ticket and
+// returns a pre-filled WhatsApp link that sends the customer + issue details to
+// the technician.
+async function assignTicketTechnician(req, res) {
+  const ticketId = req.params.id;
+  const b = req.body || {};
+  const techName = clean(b.tech_name);
+  if (!techName) return res.status(400).json({ error: 'Technician name is required' });
+
+  const tR = await db.query(`SELECT * FROM support_tickets WHERE id = $1`, [ticketId]);
+  if (!tR.rowCount) return res.status(404).json({ error: 'Support ticket not found' });
+  const T = tR.rows[0];
+
+  const techPhone = clean(b.tech_phone);
+  const techLang = clean(b.lang);
+  // Visit charges entered by the admin at assign time: saved so the technician message
+  // carries them AND the later customer notification can reuse them.
+  const charge = (clean(b.visit_charge) || '').replace(/[^0-9.]/g, '') || null;
+  // Record assignment on the ticket; move open → in_progress (leave resolved/closed as-is).
+  await db.query(
+    `UPDATE support_tickets
+        SET assigned_tech_name = $1, assigned_tech_phone = $2,
+            assigned_at = now(), assigned_by = $3,
+            tech_lang = COALESCE($4, tech_lang),
+            visit_charge = COALESCE($5, visit_charge),
+            status = CASE WHEN status = 'open' THEN 'in_progress' ELSE status END,
+            updated_at = now()
+      WHERE id = $6`,
+    [techName, techPhone, req.adminUser?.username || 'admin', techLang || null, charge, ticketId]
+  );
+
+  // Keep manually-entered ("custom") technicians in the roster for reuse/lookup.
+  if (clean(b.source) === 'custom') {
+    let canon = (techPhone || '').replace(/\D/g, '');
+    if (canon.length === 10) canon = '91' + canon;
+    if (canon) {
+      try {
+        await db.query(
+          `INSERT INTO custom_technicians (name, phone, raw_phone, city, address, added_by)
+           VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (phone) DO UPDATE
+             SET name             = COALESCE(NULLIF(EXCLUDED.name, ''), custom_technicians.name),
+                 raw_phone        = EXCLUDED.raw_phone,
+                 city             = COALESCE(NULLIF(EXCLUDED.city, ''), custom_technicians.city),
+                 address          = COALESCE(NULLIF(EXCLUDED.address, ''), custom_technicians.address),
+                 times_assigned   = custom_technicians.times_assigned + 1,
+                 last_assigned_at = now()`,
+          [techName, canon, techPhone, clean(b.tech_city), clean(b.tech_address),
+           req.adminUser?.username || 'admin']
+        );
+      } catch (e) { console.error('[CUSTOM_TECH] ticket roster upsert failed:', e.message); }
+    }
+  }
+
+  // Build a pre-filled WhatsApp message to the technician with the customer + issue.
+  let waNum = (techPhone || '').replace(/\D/g, '');
+  if (waNum.length === 10) waNum = '91' + waNum;
+  const loc = T.maps_link
+    || (T.latitude && T.longitude ? `https://maps.google.com/?q=${T.latitude},${T.longitude}` : '');
+  const addr = T.address
+    ? `${T.address}${T.city ? ', ' + T.city : ''}${T.pincode ? ' - ' + T.pincode : ''}`
+    : (T.pincode ? T.pincode : '');
+  let message = [
+    `*Knite — Service Request ${T.ref}*`,
+    '',
+    `Customer: ${T.name}`,
+    `Phone: ${T.phone}`,
+    addr ? `Address: ${addr}` : '',
+    loc ? `Location: ${loc}` : '',
+    T.category ? `Issue: ${String(T.category).replace(/_/g, ' ')}` : '',
+    T.subject ? `Subject: ${T.subject}` : '',
+    T.description ? `Details: ${T.description}` : '',
+    T.product_name ? `Product: ${T.product_name}` : '',
+    T.serial_no ? `Serial: ${T.serial_no}` : '',
+    charge ? `Visit charges: ₹${charge}` : '',
+    '',
+    `Please confirm if you can take this service visit. — Team Knite`,
+  ].filter(Boolean).join('\n');
+  message = await translator.translate(message, techLang);
+  const whatsapp_url = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(message)}` : null;
+
+  console.log(`[TICKET ASSIGN] ${T.ref} -> ${techName} (${techPhone || '–'}) by ${req.adminUser?.username || 'admin'}`);
+  res.json({
+    ok: true,
+    assignment: { tech_name: techName, tech_phone: techPhone, assigned_by: req.adminUser?.username || 'admin' },
+    whatsapp_url,
+  });
+}
+
+// Admin: on-demand geocode a ticket's typed address → store approx coords.
+// For tickets submitted without a precise location (or where a prior geocode failed).
+async function geocodeTicketRequest(req, res) {
+  const tR = await db.query(
+    `SELECT id, ref, address, city, pincode FROM support_tickets WHERE id = $1`,
+    [req.params.id]
+  );
+  if (!tR.rowCount) return res.status(404).json({ error: 'Support ticket not found' });
+  const T = tR.rows[0];
+  const g = await geocoder.geocodeInstallation({ address: T.address, city: T.city, pincode: T.pincode });
+  if (!g) {
+    return res.status(422).json({ error: 'Could not resolve coordinates for this address' + (geocoder.hasKey ? '' : ' (geocoding key not configured)') });
+  }
+  await db.query(
+    `UPDATE support_tickets SET latitude=$1, longitude=$2, geo_source=$3 WHERE id=$4`,
+    [g.latitude, g.longitude, g.geo_source, T.id]
+  );
+  console.log(`[GEOCODE ADMIN] ${T.ref} -> ${g.latitude},${g.longitude} (${g.geo_source}/${g.precision})`);
+  res.json({ ok: true, latitude: g.latitude, longitude: g.longitude, geo_source: g.geo_source, precision: g.precision });
+}
+
+// Admin: a customer's full history, matched by mobile number (last 10 digits, so
+// 91-prefix / formatting differences don't matter). Returns their installation
+// requests and support tickets, newest first — for the ticket "History" popup.
+async function customerHistory(req, res) {
+  const last10 = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+  if (last10.length < 10) return res.status(400).json({ error: 'A valid phone number is required' });
+
+  const installations = await db.query(
+    `SELECT i.ref, i.created_at, i.status, i.product_name,
+            i.address, i.city, i.pincode, i.installation_charge,
+            a.tech_name AS assigned_tech_name
+       FROM installation_requests i
+       LEFT JOIN LATERAL (
+         SELECT tech_name FROM installation_assignments aa
+          WHERE aa.installation_id = i.id
+          ORDER BY aa.assigned_at DESC LIMIT 1
+       ) a ON true
+      WHERE right(regexp_replace(i.phone, '\\D', '', 'g'), 10) = $1
+      ORDER BY i.created_at DESC`,
+    [last10]
+  );
+  const tickets = await db.query(
+    `SELECT ref, created_at, status, category, subject, visit_charge, assigned_tech_name
+       FROM support_tickets
+      WHERE right(regexp_replace(phone, '\\D', '', 'g'), 10) = $1
+      ORDER BY created_at DESC`,
+    [last10]
+  );
+  res.json({ phone: last10, installations: installations.rows, tickets: tickets.rows });
+}
+
 module.exports = {
   checkPincode,
   createInstallation,
@@ -531,4 +763,8 @@ module.exports = {
   getInstallationTechnicians,
   adminListTickets,
   adminUpdateTicket,
+  getTicketTechnicians,
+  assignTicketTechnician,
+  geocodeTicketRequest,
+  customerHistory,
 };

@@ -17,6 +17,7 @@ const support = require('./src/controllers/supportController');
 const safetyClaims = require('./src/controllers/safetyClaimsController');
 const payment = require('./src/controllers/paymentController');
 const adminAuth = require('./src/controllers/adminAuthController');
+const partner = require('./src/controllers/partnerController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const wa = require('./src/services/whatsappService');
 const crons = require('./src/jobs/cronJobs');
@@ -269,6 +270,14 @@ app.post('/api/support/installation',  support.createInstallation);
 app.post('/api/support/ticket',        support.createTicket);
 
 // ─────────────────────────────────────────────
+// PARTNER / TECHNICIAN ONBOARDING — public (served at /partner)
+// ─────────────────────────────────────────────
+app.get ('/api/partner/geo/states', partner.geoStates);
+app.post('/api/partner/geo/cities', partner.geoCities);
+app.post('/api/partner/geo/areas',  partner.geoAreas);
+app.post('/api/partner/apply',       partner.apply);
+
+// ─────────────────────────────────────────────
 // SHOP / E-COMMERCE — public endpoints (no auth)
 // ─────────────────────────────────────────────
 app.get('/api/shop/products',          shop.listProducts);
@@ -452,12 +461,19 @@ app.post('/api/admin/jobs/:id/dispute', admin.resolveDispute);
 app.get('/api/admin/technicians', admin.getTechnicians);
 app.post('/api/admin/technicians', admin.createTechnician);
 app.post('/api/admin/technicians/:id/approve', admin.approveTechnician);
+
+// Technician onboarding applications (from the public /partner page)
+app.get ('/api/admin/partner-applications', partner.adminList);
+app.post('/api/admin/partner-applications/:id/review', partner.adminReview);
 app.get('/api/admin/zones', admin.getZones);
 app.get('/api/admin/maintenance', admin.getMaintenanceSchedules);
 app.get('/api/admin/ledger', admin.getLedger);
 app.post('/api/admin/ledger/:techId/settle', admin.markSettled);
 app.get('/api/admin/customers', admin.getCustomers);
 app.get('/api/admin/nearest-leads', admin.findNearestLeads);
+app.post('/api/admin/ro-leads/fetch', admin.fetchRoLeadsByPincode);
+app.get('/api/admin/ro-leads', admin.listRoLeads);
+app.post('/api/admin/ro-leads/:id/invite', admin.inviteRoLead);
 app.post('/api/admin/nearest-lead-comments', admin.addLeadComment);
 app.patch('/api/admin/nearest-lead-comments/:id', admin.editLeadComment);
 app.delete('/api/admin/nearest-lead-comments/:id', admin.deleteLeadComment);
@@ -482,6 +498,10 @@ app.delete('/api/admin/safety-claims/:orderId',            safetyClaims.deleteCl
 app.post ('/api/admin/installations/:id/assign', support.assignInstallationTechnician);
 app.get  ('/api/admin/tickets',            support.adminListTickets);
 app.patch('/api/admin/tickets/:id',        support.adminUpdateTicket);
+app.get  ('/api/admin/tickets/:id/technicians', support.getTicketTechnicians);
+app.post ('/api/admin/tickets/:id/assign',      support.assignTicketTechnician);
+app.post ('/api/admin/tickets/:id/geocode',     support.geocodeTicketRequest);
+app.get  ('/api/admin/customer-history',        support.customerHistory);
 
 // Shop admin endpoints
 app.get('/api/admin/shop/products',         shop.adminListProducts);
@@ -650,6 +670,10 @@ async function start() {
   // Seed default admin user if admin_users is empty (idempotent)
   await adminAuth.ensureDefaultAdmin();
 
+  // Technician onboarding tables (additive; separate from live `technicians`).
+  try { await partner.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] technician_applications:', err.message); }
+
   // Lightweight idempotent schema migrations for columns added after the
   // initial schema.sql bootstrap. schema.sql is only loaded on empty DBs;
   // this keeps long-running RDS instances in sync with new columns.
@@ -662,6 +686,13 @@ async function start() {
     await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS installation_charge NUMERIC`);
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] installation_charge:', err.message);
+  }
+  // Partner-invite tracking on scraped RO leads (admin "Invite Technicians" tool)
+  try {
+    await db.query(`ALTER TABLE ro_service_leads ADD COLUMN IF NOT EXISTS invite_sent_at TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE ro_service_leads ADD COLUMN IF NOT EXISTS invite_sent_by TEXT`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] ro_service_leads invite cols:', err.message);
   }
   try {
     await db.query(`
@@ -707,6 +738,29 @@ async function start() {
     await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cust_lang TEXT`);
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] comm timestamps:', err.message);
+  }
+  try {
+    // Customer address + map location on support tickets (for on-site service dispatch).
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS address   TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS latitude  NUMERIC`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS longitude NUMERIC`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS maps_link TEXT`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] support_tickets address/location:', err.message);
+  }
+  try {
+    // Technician dispatch on support tickets (mirrors installation_requests assignment).
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_name  TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_phone TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_at  TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_by  TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS tech_lang    TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS cust_lang    TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS notified_at  TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS geo_source   TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS visit_charge NUMERIC`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] support_tickets dispatch cols:', err.message);
   }
   try {
     // Where a request's coordinates came from: pin (user), geocoded (address), pincode (centroid).

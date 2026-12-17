@@ -80,20 +80,20 @@ VALUES
 (
   'knite-edge-black', 'KNITE-EDGE-BLACK', 'Knite Edge Black',
   '6-stage RO + UV + Alkaline RO purifier in the Edge Black cabinet. 100 GPD, handles TDS up to 3000 ppm.',
-  'The Knite Edge Black delivers 6-stage RO + UV + Alkaline purification housed in the distinctive Edge Black cabinet. Its 100 GPD membrane handles input TDS up to 3000 ppm, paired with in-tank uv-led sterilisation, and an alkaline mineral cartridge for balanced, great-tasting water. Includes free pan-India installation and a 2-year comprehensive warranty with free filter replacements.',
-  14999, 10499, 9.4, 24, 10,
-  '["6-stage RO + UV + Alkaline purification", "In-Tank UV-LED sterilisation", "Alkaline mineral cartridge — balanced, mineral-rich water", "100 GPD membrane · handles TDS up to 3000 ppm", "10 litre food-grade storage tank", "Auto-flush membrane protection (longer membrane life)", "Free pan-India installation", "2-year comprehensive warranty + free filter replacements"]'::jsonb,
-  '{"stages": 6, "purification": "RO + UV + Alkaline", "uv_type": "In-Tank UV-LED", "ultrafiltration": "No", "tds_controller": "Not required", "alkaline_mineral": "Yes", "auto_flush": "Yes", "membrane_capacity_gpd": 100, "max_tds_ppm": 3000, "tank_capacity_litres": 10, "cabinet": "IRIS Elite", "power_w": 36, "voltage_v": "100-240 AC", "installation": "Counter-top / Wall-mount", "dimensions_cm": "38 x 24 x 49", "weight_kg": 9.4, "warranty": "2 years"}'::jsonb,
+  'The Knite Edge Black delivers 6-stage RO + UV + Alkaline purification housed in the distinctive Edge Black cabinet. Its 100 GPD membrane handles input TDS up to 3000 ppm, paired with in-tank uv-led sterilisation, and an alkaline mineral cartridge for balanced, great-tasting water. Backed by a 4-year conditional warranty (subject to terms & conditions). Installation and service are chargeable.',
+  24999, 16999, 9.4, 48, 10,
+  '["6-stage RO + UV + Alkaline purification", "In-Tank UV-LED sterilisation", "Alkaline mineral cartridge — balanced, mineral-rich water", "100 GPD membrane · handles TDS up to 3000 ppm", "10 litre food-grade storage tank", "Auto-flush membrane protection (longer membrane life)", "4-year conditional warranty (subject to T&C)", "Installation & service chargeable"]'::jsonb,
+  '{"stages": 6, "purification": "RO + UV + Alkaline", "uv_type": "In-Tank UV-LED", "ultrafiltration": "No", "tds_controller": "Not required", "alkaline_mineral": "Yes", "auto_flush": "Yes", "membrane_capacity_gpd": 100, "max_tds_ppm": 3000, "tank_capacity_litres": 10, "cabinet": "IRIS Elite", "power_w": 36, "voltage_v": "100-240 AC", "installation": "Counter-top / Wall-mount", "dimensions_cm": "38 x 24 x 49", "weight_kg": 9.4, "warranty": "4 years (conditional)"}'::jsonb,
   '[{"url": "/shop-img/knite-edge-black.svg", "alt": "Knite Edge Black"}]'::jsonb,
   50, TRUE, FALSE, 8
 ),
 (
   'knite-edge-silver', 'KNITE-EDGE-SILVER', 'Knite Edge Silver',
   '6-stage RO + UV + Alkaline RO purifier in the Edge Silver cabinet. 100 GPD, handles TDS up to 3000 ppm.',
-  'The Knite Edge Silver delivers 6-stage RO + UV + Alkaline purification housed in the distinctive Edge Silver cabinet. Its 100 GPD membrane handles input TDS up to 3000 ppm, paired with in-tank uv-led sterilisation, and an alkaline mineral cartridge for balanced, great-tasting water. Includes free pan-India installation and a 2-year comprehensive warranty with free filter replacements.',
-  16999, 11499, 9.8, 24, 12,
-  '["6-stage RO + UV + Alkaline purification", "In-Tank UV-LED sterilisation", "Alkaline mineral cartridge — balanced, mineral-rich water", "100 GPD membrane · handles TDS up to 3000 ppm", "12 litre food-grade storage tank", "Auto-flush membrane protection (longer membrane life)", "Free pan-India installation", "2-year comprehensive warranty + free filter replacements"]'::jsonb,
-  '{"stages": 6, "purification": "RO + UV + Alkaline", "uv_type": "In-Tank UV-LED", "ultrafiltration": "No", "tds_controller": "Not required", "alkaline_mineral": "Yes", "auto_flush": "Yes", "membrane_capacity_gpd": 100, "max_tds_ppm": 3000, "tank_capacity_litres": 12, "cabinet": "IRIS Metallic", "power_w": 36, "voltage_v": "100-240 AC", "installation": "Counter-top / Wall-mount", "dimensions_cm": "40 x 25 x 52", "weight_kg": 9.8, "warranty": "2 years"}'::jsonb,
+  'The Knite Edge Silver delivers 6-stage RO + UV + Alkaline purification housed in the distinctive Edge Silver cabinet. Its 100 GPD membrane handles input TDS up to 3000 ppm, paired with in-tank uv-led sterilisation, and an alkaline mineral cartridge for balanced, great-tasting water. Backed by a 4-year conditional warranty (subject to terms & conditions). Installation and service are chargeable.',
+  24999, 16999, 9.8, 48, 12,
+  '["6-stage RO + UV + Alkaline purification", "In-Tank UV-LED sterilisation", "Alkaline mineral cartridge — balanced, mineral-rich water", "100 GPD membrane · handles TDS up to 3000 ppm", "12 litre food-grade storage tank", "Auto-flush membrane protection (longer membrane life)", "4-year conditional warranty (subject to T&C)", "Installation & service chargeable"]'::jsonb,
+  '{"stages": 6, "purification": "RO + UV + Alkaline", "uv_type": "In-Tank UV-LED", "ultrafiltration": "No", "tds_controller": "Not required", "alkaline_mineral": "Yes", "auto_flush": "Yes", "membrane_capacity_gpd": 100, "max_tds_ppm": 3000, "tank_capacity_litres": 12, "cabinet": "IRIS Metallic", "power_w": 36, "voltage_v": "100-240 AC", "installation": "Counter-top / Wall-mount", "dimensions_cm": "40 x 25 x 52", "weight_kg": 9.8, "warranty": "4 years (conditional)"}'::jsonb,
   '[{"url": "/shop-img/knite-edge-silver.svg", "alt": "Knite Edge Silver"}]'::jsonb,
   50, TRUE, FALSE, 9
 )

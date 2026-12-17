@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="page-title">Knite RO Water Purifier — Premium Purification</title>
-  <meta id="meta-desc" name="description" content="Premium Knite RO water purifier with multi-stage RO + UV purification and alkaline mineralisation. Free installation across India.">
+  <meta id="meta-desc" name="description" content="Premium Knite RO water purifier with multi-stage RO + UV purification and alkaline mineralisation. Pan-India installation & service (chargeable).">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Knite">
   <link id="canonical-link" rel="canonical" href="https://knite.in/product.html">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="Knite">
   <meta id="og-url" property="og:url" content="https://knite.in/product.html">
   <meta id="og-title" property="og:title" content="Knite RO Water Purifier">
-  <meta id="og-desc" property="og:description" content="Premium RO water purifier with free installation across India.">
+  <meta id="og-desc" property="og:description" content="Premium RO water purifier with pan-India installation & service (chargeable).">
   <meta property="og:image" content="https://knite.in/og-image.png">
   <meta property="og:locale" content="en_IN">
   <meta name="twitter:card" content="summary_large_image">
@@ -306,10 +306,14 @@ function render(p) {
   const features = Array.isArray(p.features) ? p.features : [];
   const specs = p.specs && typeof p.specs === 'object' ? p.specs : {};
   const wm = Number(p.warranty_months) || 12;
-  const warrYears = wm >= 24 ? '2-Year' : (wm >= 12 ? '1-Year' : wm + '-Month');
-  const warrPerk = wm >= 24
-    ? 'Free filters: 3 spun + 1 sediment + 1 carbon + 1 alkaline + on-site service'
-    : 'Includes 1 free spun-filter replacement';
+  const warrYears = wm >= 12 ? (Math.round(wm / 12) + '-Year') : (wm + '-Month');
+  const isEdge = (p.slug || '').startsWith('knite-edge');
+  const warrLabel = isEdge ? 'Conditional' : 'Comprehensive';
+  const warrPerk = isEdge
+    ? 'Conditional warranty — covers major components, subject to terms &amp; conditions'
+    : (wm >= 24
+        ? 'Filter set + RO membrane covered under warranty'
+        : 'Includes 1 spun-filter replacement under warranty');
 
   document.getElementById('pdp-root').innerHTML = `
     <section class="pdp">
@@ -337,12 +341,12 @@ function render(p) {
           <span class="price-now">${FMT(p.selling_price)}</span>
           ${discount > 0 ? `<span class="price-mrp">${FMT(p.mrp)}</span><span class="price-off">${discount}% OFF</span>` : ''}
         </div>
-        <div class="price-incl">Inclusive of all taxes · Free installation · ${warrYears.toLowerCase()} warranty</div>
+        <div class="price-incl">Inclusive of all taxes · ${warrYears.toLowerCase()} warranty · installation &amp; service chargeable</div>
 
         <div class="warranty-highlight">
           <span class="wh-ic">🛡️</span>
           <div class="wh-text">
-            <strong>${warrYears} Comprehensive Warranty</strong>
+            <strong>${warrYears} ${warrLabel} Warranty</strong>
             <span>${warrPerk}</span>
           </div>
         </div>
@@ -365,7 +369,7 @@ function render(p) {
 
         <div class="trust">
           <div class="trust-item"><span class="ic">🚚</span>Free Delivery</div>
-          <div class="trust-item"><span class="ic">🔧</span>Free Installation</div>
+          <div class="trust-item"><span class="ic">🔧</span>Installation (chargeable)</div>
           <div class="trust-item"><span class="ic">🛡️</span>${warrYears} Warranty</div>
         </div>
       </div>
@@ -402,7 +406,7 @@ function render(p) {
         ['filter_life','Filter Life'],
         ['in_the_box','In the Box'],
         ['warranty','Warranty'],
-        ['warranty_filters','Free Filters (Warranty)'],
+        ['warranty_filters','Warranty Filters'],
         ['country_of_origin','Country of Origin'],
         ['marketed_by','Marketed By'],
       ];

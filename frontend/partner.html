@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0369a1" />
+  <title>Become a Knite RO Service Partner</title>
+  <meta name="description" content="Join Knite's RO technician network. Apply to install & service domestic and commercial RO water purifiers. Tell us your experience and the areas you cover." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root{ --b:#0369a1; --b2:#0ea5e9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9; --ok:#059669; --bad:#dc2626; }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+    .wrap{max-width:560px;margin:0 auto;min-height:100vh;background:#fff}
+    header{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;padding:22px 20px}
+    .brandlogo{height:26px;width:auto;display:block;margin-bottom:2px}
+    header h1{font-size:22px;margin:14px 0 6px;font-weight:800;letter-spacing:-.01em}
+    header p{margin:0;opacity:.95;font-size:14px}
+    .perks{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .perk{background:rgba(255,255,255,.15);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600}
+    main{padding:18px 16px 120px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+    .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--b);margin:0 0 12px}
+    .req{color:var(--bad)}
+    label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+    label:first-of-type{margin-top:0}
+    label small{font-weight:500;color:var(--muted)}
+    input,select,textarea{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);appearance:none}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b2);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+    .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--b);color:#fff}
+    .btn.alt{background:#fff;color:var(--b);border:1.5px solid var(--b)}
+    .btn:active{transform:translateY(1px)}
+    .locrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+    #locMsg{font-size:13px;color:var(--ok);min-height:18px}
+    /* segmented yes/no */
+    .seg{display:flex;gap:10px}
+    .seg button{flex:1;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+    .seg button.on[data-v="yes"]{border-color:var(--ok);background:#ecfdf5;color:#065f46}
+    .seg button.on[data-v="no"]{border-color:var(--bad);background:#fef2f2;color:#991b1b}
+    #roSeg button.on{border-color:var(--b2);background:#f0f9ff;color:var(--b)}
+    /* coverage dropdowns */
+    .lvl{margin-top:16px}
+    .lvl:first-child{margin-top:4px}
+    .dd-field{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:13px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+    .dd-field:active{border-color:var(--b2);box-shadow:0 0 0 3px rgba(14,165,233,.12)}
+    .dd-field .ph{color:var(--muted);font-weight:500}
+    .dd-field .caret{color:var(--b2);font-size:22px;line-height:1;flex:none;font-weight:700}
+    /* bottom-sheet modal picker */
+    .modal{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:rgba(15,23,42,.5)}
+    .modal.hidden{display:none!important}
+    .sheet{width:100%;max-width:560px;background:#fff;border-radius:18px 18px 0 0;max-height:88vh;display:flex;flex-direction:column;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+    .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .sheet-title{font-weight:800;font-size:17px}
+    .sheet-x{border:0;background:#f1f5f9;border-radius:999px;width:34px;height:34px;font-size:15px;cursor:pointer;color:#475569;flex:none}
+    .sheet input{margin-bottom:10px}
+    .sheet .results{flex:1 1 auto;min-height:120px;max-height:none;margin:0}
+    .sheet-foot{padding-top:12px}
+    .sheet-foot .btn{width:100%;font-size:16px;padding:14px}
+    .cnt{font-size:13px;color:var(--b);font-weight:700;margin:2px 0 8px;min-height:16px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+    .chips:empty{margin:0}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:#e0f2fe;color:#075985;border-radius:999px;padding:7px 10px 7px 12px;font-size:13px;font-weight:600}
+    .chip small{font-weight:500;opacity:.8}
+    .chip button{border:0;background:#bae6fd;color:#075985;border-radius:999px;width:20px;height:20px;font-size:12px;cursor:pointer;line-height:1}
+    .results{max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch}
+    .covrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:8px;font-size:15px;font-weight:600;cursor:pointer;color:var(--ink)}
+    .covrow small{color:var(--muted);font-weight:500;font-size:12.5px;white-space:nowrap}
+    .covrow.on{border-color:var(--b2);background:#f0f9ff;color:var(--b)}
+    .addall{width:100%;background:#ecfeff;border:1.5px dashed var(--b2);color:var(--b);border-radius:11px;padding:12px;margin-bottom:10px;font-weight:700;font-size:14px;cursor:pointer}
+    .coverall{width:100%;text-align:left;background:#ecfdf5;border:1.5px solid var(--ok);color:#065f46;border-radius:11px;padding:13px 14px;margin-bottom:8px;font-weight:700;font-size:14.5px;cursor:pointer}
+    .coverall.on{background:var(--ok);border-color:#047857;color:#fff}
+    .submitbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0));max-width:560px;margin:0 auto}
+    .submitbar .btn{width:100%;font-size:16px;padding:15px}
+    .err{color:var(--bad);font-size:14px;margin:10px 0 0;text-align:center;min-height:18px}
+    .done{text-align:center;padding:30px 10px}
+    .done .big{font-size:52px}
+    .done h2{color:var(--ok);margin:12px 0 6px}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="/knite-logo.png" alt="Knite" class="brandlogo" />
+      <h1>Become an RO Service Partner</h1>
+      <p>Join Knite's technician network for <b>RO water-purifier installation &amp; service</b> — get jobs near you.</p>
+      <div class="perks"><span class="perk">🔧 RO install & service</span><span class="perk">📍 Jobs in your area</span><span class="perk">📱 On WhatsApp</span></div>
+    </header>
+
+    <main id="main">
+      <form id="f" novalidate>
+        <div class="card">
+          <h2>About you</h2>
+          <label>Full name <span class="req">*</span></label>
+          <input name="name" autocomplete="name" required placeholder="Your name" />
+          <label>Mobile number (WhatsApp) <span class="req">*</span></label>
+          <input name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="10-digit mobile number" />
+        </div>
+
+        <div class="card">
+          <h2>Your location</h2>
+          <label>State</label>
+          <select id="locState" name="state"><option value="">Loading…</option></select>
+          <label>City</label>
+          <select id="locCity" name="city"><option value="">Select a state first</option></select>
+          <label>Address</label>
+          <textarea name="address" rows="2" placeholder="Shop / house, street, area"></textarea>
+          <label>Pincode</label>
+          <input name="pincode" inputmode="numeric" maxlength="6" placeholder="6-digit pincode" />
+          <label>📍 Pin your base location</label>
+          <div class="locrow">
+            <button type="button" class="btn alt" id="useLoc">Use my current location</button>
+            <span id="locMsg"></span>
+          </div>
+          <input name="maps_link" id="mapsLink" placeholder="…or paste a Google Maps link" style="margin-top:10px" />
+          <input type="hidden" name="latitude" id="lat"><input type="hidden" name="longitude" id="lng">
+        </div>
+
+        <div class="card">
+          <h2>Experience</h2>
+          <label>Years of experience <span class="req">*</span></label>
+          <select name="experience_years" required>
+            <option value="">Select…</option>
+            <option value="0">Less than 1 year</option>
+            <option value="1">1 year</option><option value="2">2 years</option>
+            <option value="3">3 years</option><option value="4">4 years</option>
+            <option value="5">5 years</option><option value="7">6–8 years</option>
+            <option value="10">9–12 years</option><option value="15">13+ years</option>
+          </select>
+          <label>Skills / brands you service <small>(optional)</small></label>
+          <input name="specializations" placeholder="e.g. RO, UV, Kent, Aquaguard, water softeners" />
+        </div>
+
+        <div class="card">
+          <h2>What do you install & service? <span class="req">*</span></h2>
+          <p class="hint" style="margin-top:0">RO water purifiers — select all that apply.</p>
+          <div class="seg" id="roSeg" style="margin-top:12px">
+            <button type="button" data-v="domestic">🏠 Domestic RO</button>
+            <button type="button" data-v="commercial">🏢 Commercial RO</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Free service commitment <span class="req">*</span></h2>
+          <p class="hint" style="margin-top:0">If any issue comes up <b>within 15 days of installation</b>, will you provide service with <b>no maintenance charges</b>?</p>
+          <div class="seg" id="freeSeg" style="margin-top:12px">
+            <button type="button" data-v="yes">👍 Yes</button>
+            <button type="button" data-v="no">👎 No</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Areas you cover <span class="req">*</span></h2>
+          <p class="hint" style="margin-top:0">Pick the <b>states</b> you work in, then the <b>cities</b>, then the <b>areas</b>. Covering a whole city? In the Areas step just tap <b>“Cover entire city”</b> — one tap selects all its pincodes.</p>
+
+          <div class="lvl">
+            <label>1. States</label>
+            <button type="button" class="dd-field" id="stField"><span class="ph" id="stFieldTxt">Tap to choose states</span><span class="caret">›</span></button>
+            <div class="chips" id="stChips"></div>
+          </div>
+
+          <div class="lvl hidden" id="cityLevel">
+            <label>2. Cities <small>(in your selected states)</small></label>
+            <button type="button" class="dd-field" id="ctField"><span class="ph" id="ctFieldTxt">Tap to choose cities</span><span class="caret">›</span></button>
+            <div class="chips" id="ctChips"></div>
+          </div>
+
+          <div class="lvl hidden" id="areaLevel">
+            <label>3. Areas <small>(tap “Cover entire city”, or pick specific localities)</small></label>
+            <button type="button" class="dd-field" id="arField"><span class="ph" id="arFieldTxt">Tap to choose areas</span><span class="caret">›</span></button>
+            <div class="chips" id="arChips"></div>
+          </div>
+        </div>
+
+        <input type="text" name="hp" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      </form>
+    </main>
+
+    <div class="submitbar" id="submitbar">
+      <button class="btn" id="submitBtn" type="button">Submit application</button>
+      <p class="err" id="err"></p>
+    </div>
+
+    <!-- coverage picker modals (bottom sheets) -->
+    <div class="modal hidden" id="stModal">
+      <div class="sheet">
+        <div class="sheet-head"><span class="sheet-title">Select states</span><button type="button" class="sheet-x" data-close aria-label="Close">✕</button></div>
+        <input id="stSearch" placeholder="🔍 Search state" autocomplete="off" />
+        <div class="results" id="stResults"></div>
+        <div class="sheet-foot"><button type="button" class="btn" data-close>Done</button></div>
+      </div>
+    </div>
+    <div class="modal hidden" id="ctModal">
+      <div class="sheet">
+        <div class="sheet-head"><span class="sheet-title">Select cities</span><button type="button" class="sheet-x" data-close aria-label="Close">✕</button></div>
+        <input id="ctSearch" placeholder="🔍 Search city" autocomplete="off" />
+        <div class="results" id="ctResults"></div>
+        <div class="sheet-foot"><button type="button" class="btn" data-close>Done</button></div>
+      </div>
+    </div>
+    <div class="modal hidden" id="arModal">
+      <div class="sheet">
+        <div class="sheet-head"><span class="sheet-title">Select areas</span><button type="button" class="sheet-x" data-close aria-label="Close">✕</button></div>
+        <input id="arSearch" placeholder="🔍 Search area or pincode" autocomplete="off" inputmode="text" />
+        <div class="results" id="arResults"></div>
+        <div class="sheet-foot"><button type="button" class="btn" data-close>Done</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const post = async (url, body) => { const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }); return r.ok ? r.json() : []; };
+
+    // ── location pin ──
+    el('useLoc').onclick = () => {
+      if (!navigator.geolocation) { el('locMsg').textContent = 'Not available — paste a map link.'; return; }
+      el('locMsg').textContent = 'Getting location…';
+      navigator.geolocation.getCurrentPosition(
+        (p) => { el('lat').value = p.coords.latitude; el('lng').value = p.coords.longitude;
+          el('mapsLink').value = 'https://www.google.com/maps?q=' + p.coords.latitude + ',' + p.coords.longitude; el('locMsg').textContent = '✓ Location captured'; },
+        () => { el('locMsg').textContent = 'Could not get location — paste a map link.'; el('locMsg').style.color = 'var(--muted)'; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+    el('mapsLink').oninput = () => { const m = el('mapsLink').value.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || el('mapsLink').value.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/); if (m) { el('lat').value = m[1]; el('lng').value = m[2]; } };
+
+    // ── what they install (multi-select: domestic / commercial) ──
+    const roTypes = new Set();
+    el('roSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const v = b.dataset.v; roTypes.has(v) ? roTypes.delete(v) : roTypes.add(v);
+      b.classList.toggle('on', roTypes.has(v));
+    });
+
+    // ── 15-day free service ──
+    let free15 = '';
+    el('freeSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+      free15 = b.dataset.v;
+      el('freeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    });
+
+    // ── generic multi-select (searchable dropdown) ──
+    function pickerUI(ids, getItems, keyOf, labelOf, subOf, selected, onChange) {
+      const search = el(ids.search), chips = el(ids.chips), results = el(ids.results);
+      function setField() {
+        if (!ids.fieldTxt) return;
+        const t = el(ids.fieldTxt);
+        if (selected.size) { t.textContent = selected.size + ' ' + (selected.size === 1 ? ids.noun : ids.nounPl) + ' selected'; t.classList.remove('ph'); }
+        else { t.textContent = ids.placeholder; t.classList.add('ph'); }
+      }
+      function renderChips() {
+        chips.innerHTML = [...selected.values()].map(o => {
+          const extra = ids.chipExtra ? ids.chipExtra(o) : '';
+          return `<span class="chip">${esc(labelOf(o))}${extra ? ` <small>${esc(extra)}</small>` : ''}<button type="button" data-rm="${esc(keyOf(o))}">✕</button></span>`;
+        }).join('');
+        setField();
+        chips.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { selected.delete(b.dataset.rm); renderChips(); renderResults(); onChange && onChange(); });
+      }
+      function renderResults() {
+        const items = getItems();
+        const q = (search.value || '').trim().toLowerCase();
+        const filt = q ? items.filter(o => labelOf(o).toLowerCase().includes(q) || (subOf(o) || '').toLowerCase().includes(q)) : items;
+        const shown = filt.slice(0, 80);
+        let html = '';
+        if (!items.length) { results.innerHTML = `<p class="hint">${ids.empty || ''}</p>`; return; }
+        // "Cover entire city" — one toggle per selected city (areas picker, when not searching)
+        let groups = [];
+        if (ids.groupAllBy && !q) {
+          const map = new Map();
+          items.forEach(o => { const gk = o.state + '|' + o.city; if (!map.has(gk)) map.set(gk, { label: o[ids.groupAllBy], items: [] }); map.get(gk).items.push(o); });
+          groups = [...map.values()];
+          groups.forEach((g, gi) => {
+            const allSel = g.items.every(o => selected.has(keyOf(o)));
+            const n = g.items.length;
+            html += `<button type="button" class="coverall${allSel ? ' on' : ''}" data-cover="${gi}">${allSel
+              ? '✓ Entire ' + esc(g.label) + ' selected — tap to clear'
+              : '🏙️ Cover entire ' + esc(g.label) + ' — all ' + n + ' ' + (n === 1 ? 'locality' : 'localities') + ' / pincodes'}</button>`;
+          });
+        } else if (filt.length) {
+          html += `<button type="button" class="addall" data-all="1">➕ Select all ${filt.length > 80 ? ('matching (' + filt.length + ')') : ('(' + filt.length + ')')}</button>`;
+        }
+        html += shown.map(o => { const on = selected.has(keyOf(o)); return `<button type="button" class="covrow${on ? ' on' : ''}" data-k="${esc(keyOf(o))}"><span>${on ? '✓ ' : ''}${esc(labelOf(o))}</span>${subOf(o) ? `<small>${esc(subOf(o))}</small>` : ''}</button>`; }).join('');
+        if (filt.length > 80) html += '<p class="hint">Showing first 80 — search to narrow.</p>';
+        if (!filt.length) html = '<p class="hint">No match.</p>';
+        results.innerHTML = html;
+        results.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const o = getItems().find(x => keyOf(x) === b.dataset.k); if (!o) return; const k = keyOf(o); selected.has(k) ? selected.delete(k) : selected.set(k, o); renderChips(); renderResults(); onChange && onChange(); });
+        const all = results.querySelector('[data-all]'); if (all) all.onclick = () => { filt.forEach(o => selected.set(keyOf(o), o)); renderChips(); renderResults(); onChange && onChange(); };
+        results.querySelectorAll('[data-cover]').forEach(b => b.onclick = () => { const g = groups[+b.dataset.cover]; const allSel = g.items.every(o => selected.has(keyOf(o))); g.items.forEach(o => allSel ? selected.delete(keyOf(o)) : selected.set(keyOf(o), o)); renderChips(); renderResults(); onChange && onChange(); });
+      }
+      search.oninput = renderResults;
+      return { refresh() { renderChips(); renderResults(); } };
+    }
+
+    // ── cascade state ──
+    let STATES = [], CITY_OPTS = [], AREA_OPTS = [];
+    const selStates = new Map(), selCities = new Map(), selAreas = new Map();
+    const kSt = o => o.state, kCt = o => o.state + '|' + o.city, kAr = o => o.state + '|' + o.city + '|' + o.area + '|' + (o.pincode || '');
+
+    const pStates = pickerUI({ search:'stSearch', chips:'stChips', results:'stResults', fieldTxt:'stFieldTxt', noun:'state', nounPl:'states', placeholder:'Tap to choose states', empty:'Loading states…' },
+      () => STATES.map(s => ({ state:s })), kSt, o => o.state, () => '', selStates, onStatesChange);
+    const pCities = pickerUI({ search:'ctSearch', chips:'ctChips', results:'ctResults', fieldTxt:'ctFieldTxt', noun:'city', nounPl:'cities', placeholder:'Tap to choose cities', empty:'Select a state first.' },
+      () => CITY_OPTS, kCt, o => o.city, o => o.state, selCities, onCitiesChange);
+    const pAreas = pickerUI({ search:'arSearch', chips:'arChips', results:'arResults', fieldTxt:'arFieldTxt', noun:'area', nounPl:'areas', placeholder:'Tap to choose areas', empty:'Select a city first.', chipExtra: o => o.pincode || '', groupAllBy: 'city' },
+      () => AREA_OPTS, kAr, o => o.area, o => (o.pincode ? o.pincode : '') + (o.city ? ' · ' + o.city : ''), selAreas, null);
+
+    // each level opens as a bottom-sheet modal: tap field → popup (search + list + Done)
+    const MODALS = [
+      { field:'stField', modal:'stModal', search:'stSearch', next:'cityLevel' },
+      { field:'ctField', modal:'ctModal', search:'ctSearch', next:'areaLevel' },
+      { field:'arField', modal:'arModal', search:'arSearch', next:null },
+    ];
+    const anyModalOpen = () => MODALS.some(m => !el(m.modal).classList.contains('hidden'));
+    function openModal(m) { el(m.modal).classList.remove('hidden'); document.body.style.overflow = 'hidden'; const s = el(m.search); if (s) setTimeout(() => s.focus(), 50); }
+    function closeModal(m) {
+      el(m.modal).classList.add('hidden');
+      if (!anyModalOpen()) document.body.style.overflow = '';
+      // after closing, bring the next level (just revealed) onto the screen
+      if (m.next) { const n = el(m.next); if (n && !n.classList.contains('hidden')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }
+    }
+    MODALS.forEach(m => {
+      el(m.field).onclick = () => openModal(m);
+      const modalEl = el(m.modal);
+      modalEl.querySelector('.sheet').addEventListener('click', (e) => e.stopPropagation()); // clicks inside the sheet stay
+      modalEl.addEventListener('click', () => closeModal(m));                                 // tap the dim backdrop to close
+      modalEl.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); closeModal(m); }));
+    });
+
+    async function onStatesChange() {
+      el('cityLevel').classList.toggle('hidden', selStates.size === 0);
+      const states = [...selStates.keys()];
+      CITY_OPTS = states.length ? await post('/api/partner/geo/cities', { states }) : [];
+      [...selCities.keys()].forEach(k => { if (!selStates.has(selCities.get(k).state)) selCities.delete(k); });
+      pCities.refresh();
+      await onCitiesChange();
+    }
+    async function onCitiesChange() {
+      el('areaLevel').classList.toggle('hidden', selCities.size === 0);
+      const cities = [...selCities.values()].map(c => ({ state: c.state, city: c.city }));
+      AREA_OPTS = cities.length ? await post('/api/partner/geo/areas', { cities }) : [];
+      const valid = new Set(AREA_OPTS.map(a => kAr(a)));
+      [...selAreas.keys()].forEach(k => { if (!valid.has(k)) selAreas.delete(k); });
+      pAreas.refresh();
+    }
+
+    function coverageLeaves() {
+      const rows = [], cityHasArea = new Set(), stateHasCity = new Set();
+      [...selAreas.values()].forEach(a => { rows.push({ state: a.state, city: a.city, area: a.area, pincode: a.pincode || null }); cityHasArea.add(a.state + '|' + a.city); });
+      [...selCities.values()].forEach(c => { stateHasCity.add(c.state); if (!cityHasArea.has(c.state + '|' + c.city)) rows.push({ state: c.state, city: c.city, area: null, pincode: null }); });
+      [...selStates.keys()].forEach(s => { if (!stateHasCity.has(s)) rows.push({ state: s, city: null, area: null, pincode: null }); });
+      return rows;
+    }
+
+    // ── init ──
+    (async () => {
+      try { STATES = await (await fetch('/api/partner/geo/states')).json(); } catch (e) { STATES = []; }
+      el('locState').innerHTML = '<option value="">Select state…</option>' + STATES.map(s => `<option>${esc(s)}</option>`).join('');
+      pStates.refresh();
+    })();
+    el('locState').onchange = async () => {
+      const st = el('locState').value;
+      const cs = st ? await post('/api/partner/geo/cities', { states: [st] }) : [];
+      el('locCity').innerHTML = '<option value="">' + (st ? 'Select city…' : 'Select a state first') + '</option>' + cs.map(c => `<option>${esc(c.city)}</option>`).join('');
+    };
+
+    // ── submit ──
+    el('submitBtn').onclick = async () => {
+      const f = el('f'); el('err').textContent = '';
+      const g = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
+      if (!g('name')) return fail('Please enter your name.');
+      if (g('phone').replace(/\D/g, '').length < 10) return fail('Please enter a valid 10-digit mobile number.');
+      if (!g('experience_years')) return fail('Please select your years of experience.');
+      if (!roTypes.size) return fail('Please select what you install — Domestic or Commercial RO.');
+      if (!free15) return fail('Please answer the 15-day free service question.');
+      if (!selStates.size) return fail('Please select at least one state you cover.');
+      if (!selCities.size) return fail('Please select at least one city you cover.');
+      if (!selAreas.size) return fail('Please select at least one area you cover.');
+      const areas = coverageLeaves();
+      const payload = {
+        name: g('name'), phone: g('phone'), address: g('address'), state: g('state'), city: g('city'),
+        pincode: g('pincode'), maps_link: g('maps_link'), latitude: g('latitude'), longitude: g('longitude'),
+        experience_years: g('experience_years'), specializations: g('specializations'),
+        ro_types: [...roTypes], free_service_15days: free15, areas, hp: g('hp'),
+      };
+      const btn = el('submitBtn'); btn.disabled = true; btn.textContent = 'Submitting…';
+      try {
+        const r = await fetch('/api/partner/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Could not submit. Please try again.');
+        el('main').innerHTML = `<div class="done"><div class="big">✅</div><h2>Application received!</h2>
+          <p>Thanks, ${esc(payload.name)}. Our team will review your details and reach out on WhatsApp at <b>${esc(payload.phone)}</b>.</p></div>`;
+        el('submitbar').classList.add('hidden'); window.scrollTo(0, 0);
+      } catch (e) { fail(e.message); btn.disabled = false; btn.textContent = 'Submit application'; }
+    };
+    function fail(msg) { el('err').textContent = msg; }
+  </script>
+</body>
+</html>

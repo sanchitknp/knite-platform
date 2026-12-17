@@ -210,6 +210,16 @@
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #1e3a55; border-radius: 3px; }
+
+  /* Hover tooltip for truncated cells ([data-full]) */
+  .desc-cell { cursor: help; }
+  #hoverTip {
+    position: fixed; z-index: 99999; max-width: 380px;
+    background: #0b2033; color: #e6f0f7; border: 1px solid #2a4a6a; border-radius: 8px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    white-space: pre-wrap; word-break: break-word; display: none; pointer-events: none;
+  }
 </style>
 </head>
 <body>
@@ -230,6 +240,8 @@
     <div class="nav-item" onclick="showSection('units')"><span class="icon">📦</span> Units</div>
     <div class="nav-item" onclick="showSection('jobs')"><span class="icon">🔧</span> Jobs</div>
     <div class="nav-item" onclick="showSection('technicians')"><span class="icon">👨‍🔧</span> Technicians</div>
+    <div class="nav-item" onclick="showSection('partner-apps')"><span class="icon">🧑‍🔧</span> Partner Applications</div>
+    <div class="nav-item" onclick="showSection('invite-techs')"><span class="icon">📣</span> Invite Technicians</div>
     <div class="nav-item" onclick="showSection('nearest')"><span class="icon">🧭</span> Nearest Techs</div>
     <div class="nav-item" onclick="showSection('customers')"><span class="icon">👤</span> Customers</div>
     <div class="nav-item" onclick="showSection('maintenance')"><span class="icon">🔄</span> Maintenance</div>
@@ -337,6 +349,24 @@
   </div>
 
   <!-- WEBSITE LEADS -->
+  <div class="section" id="section-partner-apps">
+    <div class="page-title">Partner Applications</div>
+    <div class="page-subtitle">Technicians who applied via the public /partner onboarding page — review and approve.</div>
+    <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="loadPartnerApps()">🔄 Refresh</button>
+      <select id="pa-filter" onchange="loadPartnerApps()" style="padding:6px 12px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">
+        <option value="pending" selected>Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="">All</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="title" id="pa-count">Applications</span></div>
+      <div class="card-body" id="partnerAppsTable"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
   <div class="section" id="section-website-leads">
     <div class="page-title">Website Leads</div>
     <div class="page-subtitle">Enquiries and feedback submitted via the Knite website</div>
@@ -453,6 +483,48 @@
     </div>
   </div>
 
+  <!-- INVITE TECHNICIANS -->
+  <div class="section" id="section-invite-techs">
+    <div class="page-title">Invite Technicians</div>
+    <div class="page-subtitle">Send scraped RO technicians a WhatsApp invite to register on Knite (<b>knite.in/partner</b>) + follow us on Instagram. Each invite is marked with who sent it.</div>
+    <div class="card">
+      <div class="card-header"><span class="title">Technicians</span></div>
+      <div class="card-body">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <input id="invSearch" type="text" placeholder="Search business / city / pincode" onkeydown="if(event.key==='Enter'){invState.offset=0;loadInviteTechs();}"
+                 style="flex:1;min-width:220px;padding:9px 12px;border:1px solid #1a3a5c;border-radius:8px;background:#0a1e33;color:#e0e0e0" />
+          <select id="invStatus" onchange="invState.offset=0;loadInviteTechs();" style="padding:9px 12px;border:1px solid #1a3a5c;border-radius:8px;background:#0a1e33;color:#e0e0e0">
+            <option value="pending">Not invited yet</option>
+            <option value="invited">Already invited</option>
+            <option value="all">All</option>
+          </select>
+          <button class="btn btn-primary" onclick="invState.offset=0;loadInviteTechs()">🔎 Search</button>
+          <span id="invCount" style="color:#6a8aac;font-size:13px"></span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <span style="color:#6a8aac;font-size:13px;white-space:nowrap">📍 Near:</span>
+          <input id="invGeo" type="text" placeholder="6-digit pincode, or paste Google Maps link / 26.74, 83.36"
+                 onkeydown="if(event.key==='Enter'){invState.offset=0;loadInviteTechs();}"
+                 style="flex:1;min-width:250px;padding:9px 12px;border:1px solid #1a3a5c;border-radius:8px;background:#0a1e33;color:#e0e0e0" />
+          <select id="invRadius" onchange="if(document.getElementById('invGeo').value.trim()){invState.offset=0;loadInviteTechs();}" style="padding:9px 12px;border:1px solid #1a3a5c;border-radius:8px;background:#0a1e33;color:#e0e0e0">
+            <option value="10">within 10 km</option>
+            <option value="25" selected>within 25 km</option>
+            <option value="50">within 50 km</option>
+            <option value="100">within 100 km</option>
+          </select>
+          <button class="btn btn-primary" onclick="invState.offset=0;loadInviteTechs()">🔎 Search nearby</button>
+          <a href="javascript:void(0)" onclick="document.getElementById('invGeo').value='';invState.offset=0;loadInviteTechs()" style="color:#64b5f6;font-size:12px;text-decoration:none">clear</a>
+        </div>
+        <div id="inviteTable"><div class="loading">Loading technicians…</div></div>
+        <div id="invPager" style="display:none;gap:10px;align-items:center;margin-top:12px">
+          <button class="btn btn-secondary" id="invPrev" onclick="invPage(-1)">‹ Prev</button>
+          <span id="invPageInfo" style="color:#6a8aac;font-size:13px"></span>
+          <button class="btn btn-secondary" id="invNext" onclick="invPage(1)">Next ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- COVERAGE MAP -->
   <div class="section" id="section-coverage">
     <div class="page-title">Service Coverage Map</div>
@@ -461,6 +533,33 @@
       <button class="btn btn-primary" id="btn-refresh-coverage" onclick="refreshCoverage()">🔄 Refresh Coverage Map</button>
       <a class="btn btn-secondary" href="https://knite.in/#coverage" target="_blank" rel="noopener">↗ View on knite.in</a>
     </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><span class="title">🔎 Fetch technicians by pincode</span></div>
+      <div class="card-body" style="padding:18px">
+        <div style="color:#9ec1d8;font-size:13px;margin-bottom:12px">
+          Enter a pincode, <b>or paste a Google Maps link / lat,lng</b>. Knite searches <b>Google</b> for nearby RO / water-purifier technicians and adds them to the <b>ro_service_leads</b> dispatch pool. Then hit “Refresh Coverage Map”.
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="roFetchPin" inputmode="numeric" maxlength="6" placeholder="6-digit pincode"
+                 style="width:150px;padding:10px 12px;border:1px solid #2a4a6a;border-radius:8px;background:#0d1f2d;color:#e6f0f7;font-size:15px"
+                 onkeydown="if(event.key==='Enter')fetchRoLeads()" />
+          <span style="color:#6a8aa8;font-size:13px">or</span>
+          <input id="roFetchGeo" placeholder="paste Google Maps link / 26.7448, 83.3655"
+                 style="flex:1;min-width:230px;padding:10px 12px;border:1px solid #2a4a6a;border-radius:8px;background:#0d1f2d;color:#e6f0f7;font-size:14px"
+                 onkeydown="if(event.key==='Enter')fetchRoLeads()" />
+          <select id="roFetchRadius" style="padding:10px 12px;border:1px solid #2a4a6a;border-radius:8px;background:#0d1f2d;color:#e6f0f7">
+            <option value="10">within 10 km</option>
+            <option value="15" selected>within 15 km</option>
+            <option value="25">within 25 km</option>
+            <option value="40">within 40 km</option>
+          </select>
+          <button class="btn btn-primary" id="roFetchBtn" onclick="fetchRoLeads()">🔎 Fetch from Google</button>
+        </div>
+        <div id="roFetchResult" style="margin-top:14px"></div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header"><span class="title">Current Coverage Snapshot</span></div>
       <div class="card-body" id="coverageStats" style="padding:18px">
@@ -654,12 +753,14 @@ function closeSidebar() {
   const sb = document.querySelector('.sidebar'); if (sb) sb.classList.remove('open');
   const bd = document.querySelector('.sidebar-backdrop'); if (bd) bd.classList.remove('show');
 }
-function showSection(name) {
+// Render a section (toggle divs + load its data). No history changes happen here.
+function renderSection(name) {
+  if (!document.getElementById('section-' + name)) name = 'overview';  // unknown hash → home
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('section-' + name).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => {
-    if (n.textContent.toLowerCase().includes(name)) n.classList.add('active');
+    if ((n.getAttribute('onclick') || '').includes("showSection('" + name + "')")) n.classList.add('active');
   });
 
   // Load data for section
@@ -668,6 +769,8 @@ function showSection(name) {
     units: loadUnits,
     jobs: loadJobs,
     technicians: loadTechnicians,
+    'partner-apps': loadPartnerApps,
+    'invite-techs': loadInviteTechs,
     customers: loadCustomers,
     maintenance: loadMaintenance,
     ledger: loadLedger,
@@ -684,6 +787,71 @@ function showSection(name) {
   };
   if (loaders[name]) loaders[name]();
   closeSidebar();
+}
+
+// Public nav entry — pushes a browser history entry so the BACK button moves
+// between sections instead of leaving the admin panel (to the login page).
+function showSection(name) {
+  const cur = (location.hash || '').replace(/^#/, '') || 'overview';
+  if (name !== cur) history.pushState({ section: name }, '', '#' + name);
+  renderSection(name);
+}
+
+// Back / forward buttons → re-render the section from the URL (no new entry).
+window.addEventListener('popstate', function () {
+  renderSection((location.hash || '').replace(/^#/, '') || 'overview');
+});
+
+// ── Partner Applications (technician onboarding review) ──
+function paEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function loadPartnerApps() {
+  const status = document.getElementById('pa-filter').value;
+  const box = document.getElementById('partnerAppsTable');
+  box.innerHTML = '<div class="loading">Loading...</div>';
+  try {
+    const r = await fetch('/api/admin/partner-applications' + (status ? ('?status=' + status) : ''));
+    const rows = await r.json();
+    document.getElementById('pa-count').textContent = 'Applications (' + rows.length + ')';
+    box.innerHTML = rows.length ? rows.map(renderPartnerApp).join('') : '<div style="padding:20px;color:#888">No applications.</div>';
+  } catch (e) { box.innerHTML = '<div style="padding:20px;color:#f66">' + paEsc(e.message) + '</div>'; }
+}
+function renderPartnerApp(a) {
+  const cov = (a.coverage || []).map(c => c.area ? (c.area + (c.pincode ? ' - ' + c.pincode : '') + ', ' + c.city) : (c.city ? (c.city + ' (whole city)') : ((c.state || '') + ' (whole state)')));
+  const covHtml = cov.length ? cov.map(x => `<span style="display:inline-block;background:#12304a;border:1px solid #2a4a6a;border-radius:999px;padding:3px 10px;margin:2px;font-size:12px">${paEsc(x)}</span>`).join('') : '<span style="color:#888">—</span>';
+  const digits = String(a.phone || '').replace(/\D/g, '').slice(-10);
+  const wa = digits ? ('https://wa.me/91' + digits) : '#';
+  const map = a.maps_link || (a.latitude && a.longitude ? ('https://www.google.com/maps?q=' + a.latitude + ',' + a.longitude) : '');
+  const sc = a.status === 'approved' ? '#25d366' : a.status === 'rejected' ? '#f66' : '#f5a623';
+  const free = a.free_service_15days === true ? '<span style="color:#25d366">Yes</span>' : a.free_service_15days === false ? '<span style="color:#f66">No</span>' : '—';
+  const roMap = { domestic: '🏠 Domestic RO', commercial: '🏢 Commercial RO' };
+  const ro = (a.ro_types || '').split(',').filter(Boolean).map(x => roMap[x] || x).join(' · ') || '—';
+  return `<div class="card" style="margin-bottom:12px;border:1px solid #2a4a6a">
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div><b style="font-size:16px">${paEsc(a.name)}</b>
+          <span style="color:${sc};font-weight:700;margin-left:8px;text-transform:uppercase;font-size:11px">${paEsc(a.status)}</span><br>
+          <a href="${wa}" target="_blank" style="color:#25d366">💬 ${paEsc(a.phone)}</a>${a.experience_years != null ? ' · ' + a.experience_years + ' yr exp' : ''}${a.specializations ? ' · ' + paEsc(a.specializations) : ''}
+        </div>
+        <div style="text-align:right;font-size:13px;color:#aaa">${paEsc([a.city, a.state].filter(Boolean).join(', '))}${a.pincode ? ' - ' + paEsc(a.pincode) : ''}${map ? ` · <a href="${map}" target="_blank" style="color:#64b5f6">📍 map</a>` : ''}</div>
+      </div>
+      <div style="margin-top:8px"><b>Installs:</b> ${ro}</div>
+      <div style="margin-top:8px"><b>Free service within 15 days:</b> ${free}</div>
+      <div style="margin-top:8px"><b>Covers:</b><br>${covHtml}</div>
+      ${a.review_notes ? `<div style="margin-top:8px;color:#aaa"><b>Notes:</b> ${paEsc(a.review_notes)}</div>` : ''}
+      ${a.status === 'pending' ? `<div style="margin-top:12px;display:flex;gap:10px">
+        <button style="background:#0d3320;border:1px solid #25d366;color:#25d366;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700" onclick="reviewPartnerApp('${a.id}','approve')">✓ Approve</button>
+        <button style="background:#3a1515;border:1px solid #f66;color:#f66;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700" onclick="reviewPartnerApp('${a.id}','reject')">✕ Reject</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+async function reviewPartnerApp(id, action) {
+  const notes = action === 'reject' ? (prompt('Reason for rejecting (optional):') || '') : '';
+  try {
+    const r = await fetch('/api/admin/partner-applications/' + id + '/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, notes }) });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'Failed'); }
+    loadPartnerApps();
+  } catch (e) { alert(e.message); }
 }
 
 // ── Stats ──
@@ -1154,6 +1322,21 @@ function _parseLatLng() {
   }
   return { lat, lng };
 }
+// Banner shown atop Nearest Techs when assigning from an installation — surfaces
+// the customer's address/pincode/phone so the admin can visualise the location.
+function assignBanner() {
+  const at = window._assignTarget;
+  if (!at) return '';
+  const digits = String(at.phone || '').replace(/[^0-9]/g, '');
+  return `<div style="background:#132b1d;border:1px solid #2a5a3a;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px">
+    <div style="font-weight:700;color:#4caf50">📌 Assigning technician for ${_esc(at.ref)}${at.name ? ' · ' + _esc(at.name) : ''}</div>
+    ${at.addr && at.addr !== '–' ? `<div style="margin-top:5px;color:#dbe7df"><span style="color:#7fae8f">📍 Customer address:</span> ${_esc(at.addr)}${(at.lat && at.lng) ? ` · <a href="https://maps.google.com/?q=${at.lat},${at.lng}" target="_blank" style="color:#64b5f6">view on map</a>` : ''}</div>` : ''}
+    ${digits ? `<div style="margin-top:3px;color:#9fb8a4;font-size:12px"><span style="color:#7fae8f">📞</span> <a href="tel:+${digits}" style="color:#9fb8a4">+${digits}</a></div>` : ''}
+    <div style="margin-top:8px"><button onclick="expandCoverage()" title="Fetch new RO technicians near this customer's location from Google Places and add them to the dispatch pool" style="padding:5px 12px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:12px;font-weight:600;cursor:pointer">🗺️ Expand Coverage — find new technicians near this customer</button></div>
+    <div style="margin-top:5px;color:#9fc0a8;font-size:12px">Tap <b>📲 WhatsApp</b> on the technician who confirms, to send the customer details. <a href="javascript:void(0)" onclick="clearAssignTarget()" style="color:#f59e0b;margin-left:4px">cancel</a></div>
+  </div>`;
+}
+
 async function findNearestTechs() {
   const { lat, lng } = _parseLatLng();
   const limit = document.getElementById('nearLimit').value || 100;
@@ -1171,8 +1354,8 @@ async function findNearestTechs() {
     const rows = await r.json();
     window._nearest = rows;
     document.getElementById('nearCount').textContent = rows.length + ' found';
-    if (!rows.length) { box.innerHTML = '<div class="loading">No leads with coordinates found.</div>'; return; }
-    box.innerHTML = `${window._assignTarget ? `<div style="background:#1a3a2a;border:1px solid #2a5a3a;border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#4caf50;font-size:13px">📌 Assigning a technician for <b>${window._assignTarget.ref}</b> — tap <b>📲 WhatsApp</b> on the one who confirms to send the customer details. <a href="javascript:void(0)" onclick="clearAssignTarget()" style="color:#f59e0b;margin-left:8px">cancel</a></div>` : ''}
+    if (!rows.length) { box.innerHTML = assignBanner() + '<div class="loading">No leads with coordinates found.</div>'; return; }
+    box.innerHTML = `${assignBanner()}
       <table>
         <thead><tr><th class="nt-hide-mobile">#</th><th>Distance</th><th>Business</th><th>Phone</th><th class="nt-hide-mobile">Address</th><th class="nt-hide-mobile">City</th><th class="nt-hide-mobile">Pincode</th><th>Rating</th><th>Installs</th><th class="nt-hide-mobile">Category</th><th class="nt-hide-mobile">Map</th><th class="nt-info">Info</th><th>Comments</th></tr></thead>
         <tbody>${rows.map((t, i) => `
@@ -1189,7 +1372,7 @@ async function findNearestTechs() {
             <td class="nt-hide-mobile">${t.primary_category || '–'}</td>
             <td class="nt-hide-mobile">${t.google_maps_link ? `<a href="${t.google_maps_link}" target="_blank" style="color:#64b5f6;text-decoration:none">🗺 Map</a>` : '–'}</td>
             <td class="nt-info"><button class="btn btn-secondary" style="padding:4px 8px" onclick="toggleInfo(${i})">ℹ️ Info</button></td>
-            <td><button class="btn btn-secondary" style="padding:4px 8px" onclick="toggleComments(${i})">💬 <span id="cbadge-${i}">${(t.comments || []).length}</span></button>${window._assignTarget ? ` <button onclick="assignNearest(${i})" style="padding:4px 8px;margin-left:6px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 WhatsApp</button>` : ''}</td>
+            <td><button class="btn btn-secondary" style="padding:4px 8px" onclick="toggleComments(${i})">💬 <span id="cbadge-${i}">${(t.comments || []).length}</span></button>${window._assignTarget ? ` <button onclick="assignNearest(${i})" style="padding:4px 8px;margin-left:6px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 WhatsApp</button> <button onclick="techFollowup(${i})" title="Send a post-install follow-up: ask for TDS + a photo of the installed unit, share the customer review link, and invite them to join the Knite network" style="padding:4px 8px;margin-left:6px;background:#0a2436;border:1px solid #2a6a9a;border-radius:6px;color:#64b5f6;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📩 Follow-up</button>` : ''}</td>
           </tr>
           <tr id="ipanel-${i}" style="display:none">
             <td colspan="12" style="background:#0a1e33">
@@ -1224,8 +1407,109 @@ function _esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"]/g, m => (
 function _waNum(t) {
   let n = (t.intl_phone || t.phone || '').replace(/\D/g, '');  // digits only (drops +, spaces)
   if (!n) return '';
+  if (n.length === 11 && n[0] === '0') n = n.slice(1);  // drop STD leading 0 (e.g. 098111… -> 98111…)
   if (n.length === 10) n = '91' + n;  // bare Indian local number -> add country code
   return n;
+}
+
+// ── Invite Technicians (WhatsApp partner invites) ──
+const invState = { offset: 0, limit: 50, total: 0 };
+const INVITE_MSG =
+  'Namaste 🙏\n\n' +
+  'This is *Knite* — an Indian RO water purifier brand. We’re building a network of trusted RO service partners and would like to invite you to join.\n\n' +
+  '✅ Get RO installation & service jobs in your area\n' +
+  '✅ Fair payouts, coordinated on WhatsApp\n\n' +
+  'Register here (takes 2 minutes):\nhttps://knite.in/partner\n\n' +
+  'Follow us on Instagram:\nhttps://www.instagram.com/knite.india/\n\n' +
+  '— Team Knite';
+
+async function loadInviteTechs() {
+  const box = document.getElementById('inviteTable');
+  const q = (document.getElementById('invSearch').value || '').trim();
+  const status = document.getElementById('invStatus').value;
+  const geoRaw = (document.getElementById('invGeo').value || '').trim();
+  const radius = document.getElementById('invRadius').value;
+  const coords = geoRaw ? parseLatLng(geoRaw) : null;
+  const pin = geoRaw.replace(/\D/g, '');
+
+  let url = `${API}/api/admin/ro-leads?status=${status}&limit=${invState.limit}&offset=${invState.offset}`;
+  let proximity = false;
+  if (coords) { url += `&lat=${coords.lat}&lng=${coords.lng}&radius_km=${radius}`; proximity = true; }
+  else if (geoRaw && pin.length === 6 && /^\d{6}$/.test(geoRaw.replace(/\s/g, ''))) { url += `&near_pincode=${pin}&radius_km=${radius}`; proximity = true; }
+  else if (geoRaw) { box.innerHTML = '<div class="loading" style="color:#f6a35c">In the “Near” box, enter a 6-digit pincode or a Google Maps link / lat,lng.</div>'; document.getElementById('invPager').style.display = 'none'; return; }
+  else { url += `&q=${encodeURIComponent(q)}`; }
+
+  box.innerHTML = '<div class="loading">Loading technicians…</div>';
+  try {
+    const r = await fetch(url);
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    const d = await r.json();
+    invState.total = d.total;
+    document.getElementById('invCount').textContent = d.total.toLocaleString('en-IN') + ' technician(s)'
+      + (proximity && d.center ? ` within ${d.radius_km} km of ${d.center.lat.toFixed(3)}, ${d.center.lng.toFixed(3)}` : '');
+    if (!d.rows.length) { box.innerHTML = '<div class="loading">No technicians match.</div>'; document.getElementById('invPager').style.display = 'none'; return; }
+    box.innerHTML = `<table>
+      <thead><tr>${proximity ? '<th>Distance</th>' : ''}<th>Business</th><th>Phone</th><th class="nt-hide-mobile">Area</th><th>Rating</th><th>Invite</th></tr></thead>
+      <tbody>${d.rows.map(t => inviteRowHtml(t, proximity)).join('')}</tbody></table>`;
+    renderInvPager();
+  } catch (err) {
+    box.innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+  }
+}
+
+function inviteRowHtml(t, showDist) {
+  const wa = _waNum(t);
+  const area = [t.city, t.pincode].filter(Boolean).join(' · ') || '–';
+  const distCell = showDist ? `<td style="white-space:nowrap;font-weight:600;color:#00d4aa">${t.distance_km != null ? t.distance_km + ' km' : '–'}</td>` : '';
+  let action;
+  if (t.invite_sent_at) {
+    const when = new Date(t.invite_sent_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    action = `<span style="color:#25d366;font-weight:600;white-space:nowrap">✓ Sent by ${_esc(t.invite_sent_by || 'admin')} · ${when}</span>`
+      + (wa ? ` <a href="javascript:void(0)" onclick="sendTechInvite(${t.id}, this, '${wa}')" style="color:#64b5f6;font-size:11px;margin-left:8px;text-decoration:none">resend</a>` : '');
+  } else if (wa) {
+    action = `<button class="btn" style="background:#0d3320;border:1px solid #25d366;color:#25d366;padding:5px 12px;font-weight:600;white-space:nowrap" onclick="sendTechInvite(${t.id}, this, '${wa}')">📲 Send WhatsApp</button>`;
+  } else {
+    action = '<span style="color:#4a6a8c">no phone</span>';
+  }
+  return `<tr id="invrow-${t.id}">
+    ${distCell}
+    <td>${_esc(t.business_name) || '–'}</td>
+    <td>${(t.phone || t.intl_phone) ? `<a href="tel:${(t.intl_phone || t.phone).replace(/[^+\d]/g, '')}" style="color:#00d4aa;text-decoration:none;white-space:nowrap">📞 ${_esc(t.phone || t.intl_phone)}</a>` : '<span style="color:#4a6a8c">–</span>'}</td>
+    <td class="nt-hide-mobile">${_esc(area)}</td>
+    <td style="white-space:nowrap">${t.rating ? (t.rating + ' ★ (' + (t.total_ratings || 0) + ')') : '–'}</td>
+    <td>${action}</td>
+  </tr>`;
+}
+
+async function sendTechInvite(id, btn, waNum) {
+  // open WhatsApp with the invite prefilled — the admin sends from their own WhatsApp
+  window.open('https://wa.me/' + waNum + '?text=' + encodeURIComponent(INVITE_MSG), '_blank');
+  // mark as sent by the current admin
+  try {
+    const r = await fetch(`${API}/api/admin/ro-leads/${id}/invite`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include' });
+    const d = await r.json();
+    if (!r.ok || d.ok === false) throw new Error(d.error || 'HTTP ' + r.status);
+    const cell = btn.closest('td');
+    const when = new Date(d.invite_sent_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    if (cell) cell.innerHTML = `<span style="color:#25d366;font-weight:600;white-space:nowrap">✓ Sent by ${_esc(d.invite_sent_by || 'admin')} · ${when}</span>`;
+    showToast('Marked as invited');
+  } catch (e) { showToast('Could not mark sent: ' + e.message); }
+}
+
+function renderInvPager() {
+  const pager = document.getElementById('invPager');
+  const pages = Math.max(1, Math.ceil(invState.total / invState.limit));
+  const page = Math.floor(invState.offset / invState.limit) + 1;
+  pager.style.display = invState.total > invState.limit ? 'flex' : 'none';
+  document.getElementById('invPageInfo').textContent = `Page ${page} of ${pages}`;
+  document.getElementById('invPrev').disabled = invState.offset === 0;
+  document.getElementById('invNext').disabled = page >= pages;
+}
+function invPage(dir) {
+  const next = invState.offset + dir * invState.limit;
+  if (next < 0 || next >= invState.total) return;
+  invState.offset = next;
+  loadInviteTechs();
 }
 function _renderComments(list, i, editingId) {
   if (!list || !list.length) return '<div style="color:#6a8aac;font-size:12px">No comments yet.</div>';
@@ -1716,7 +2000,23 @@ async function updateWebsiteLead(id, status) {
 // ── Installation Requests ──
 const INST_STATUS_COLORS = { new: '#f59e0b', contacted: '#3b82f6', scheduled: '#8b5cf6', installed: '#10b981', cancelled: '#6b7280' };
 function nearestFromInstall(lat, lng, installId, installRef) {
-  window._assignTarget = (installId && installRef) ? { id: installId, ref: installRef } : null;
+  const l = (window._installRows || []).find(r => String(r.id) === String(installId)) || {};
+  window._assignTarget = (installId && installRef)
+    ? { type: 'installation', id: installId, ref: installRef, name: l.name || '', addr: fullAddr(l), pincode: l.pincode || '', phone: l.phone || '', lat: lat, lng: lng, product_slug: l.product_slug || '', product_name: l.product_name || '' }
+    : null;
+  showSection('nearest');
+  document.getElementById('nearLat').value = lat;
+  document.getElementById('nearLng').value = lng;
+  const u = document.getElementById('nearUrl'); if (u) u.value = '';
+  findNearestTechs();
+}
+// Same Nearest-Techs flow, started from a support ticket (dispatch a service visit).
+function nearestFromTicket(lat, lng, ticketId, ticketRef) {
+  const l = (window._ticketRows || []).find(r => String(r.id) === String(ticketId)) || {};
+  const addr = [l.address, l.city, l.pincode].filter(Boolean).join(', ');
+  window._assignTarget = (ticketId && ticketRef)
+    ? { type: 'ticket', id: ticketId, ref: ticketRef, name: l.name || '', addr: addr || '–', pincode: l.pincode || '', phone: l.phone || '', lat: lat, lng: lng, product_slug: l.product_slug || '', product_name: l.product_name || '', subject: l.subject || '', category: l.category || '' }
+    : null;
   showSection('nearest');
   document.getElementById('nearLat').value = lat;
   document.getElementById('nearLng').value = lng;
@@ -1735,6 +2035,84 @@ async function assignInstall(installId, ref, payload) {
     return d;
   } catch (err) { alert('Assign failed: ' + err.message); return null; }
 }
+// ── Assign a technician to a support ticket (service dispatch) ──
+async function assignTicket(ticketId, ref, payload) {
+  try {
+    const r = await fetch(`${API}/api/admin/tickets/${ticketId}/assign`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, lang: getWaLang() })   // backend translates the dispatch message
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    return await r.json();
+  } catch (err) { alert('Assign failed: ' + err.message); return null; }
+}
+// Find Techs (by pincode) for a support ticket — reuses the installation modal/flow.
+function viewTicketTechnicians(id, ref, pincode) {
+  return viewInstallTechnicians(id, ref, pincode, '', 'ticket');
+}
+// WhatsApp the customer that a technician has been assigned to their ticket.
+function notifyTicketCustomer(id) {
+  const l = (window._ticketRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Could not find this ticket — refresh'); return; }
+  const send = () => {
+    const waWin = window.open('', '_blank');
+    const techPhone = (l.assigned_tech_phone || '').toString().trim();
+    const msg = l.assigned_tech_name
+      ? [
+          `*Knite — Service Update (${l.ref})*`,
+          '',
+          `Hi ${l.name || 'there'}, regarding your service request${l.subject ? ' (' + l.subject + ')' : ''}, we've assigned a technician to help you. ✅`,
+          '',
+          `Our technician will coordinate the visit with you:`,
+          techPhone ? `Technician's number: ${techPhone}` : '',
+          (l.visit_charge != null && String(l.visit_charge).trim() !== '') ? `Visit charges: ₹${String(l.visit_charge).trim()}` : '',
+          '',
+          `Feel free to call the technician directly to confirm the timing. — Team Knite`,
+        ].filter(Boolean).join('\n')
+      : [
+          `*Knite — Service Request Received (${l.ref})*`,
+          '',
+          `Hi ${l.name || 'there'}, we've received your service request${l.subject ? ' regarding "' + l.subject + '"' : ''} and our team is on it. ✅`,
+          '',
+          `We'll assign a technician and share their details with you shortly. For anything urgent, reply here or call +91 91960 68335.`,
+          '',
+          `— Team Knite`,
+        ].join('\n');
+    openWaTranslated(custWaNum(l), msg, waWin);
+    showToast('📲 WhatsApp opened to notify customer');
+  };
+  if (l.cust_lang) { window._waLang = l.cust_lang; send(); return; }
+  pickLang('📲 Notify Customer · ' + l.ref, '📲 Send on WhatsApp', () => send());
+}
+// Manually assign a technician to a ticket by typing name + mobile (custom roster).
+function customTicketTech(id) {
+  const l = (window._ticketRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Could not find this ticket — refresh'); return; }
+  showModal('➕ Custom Technician for ' + l.ref, `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;color:#8aa">Enter the technician's details. We'll WhatsApp them the customer's details to confirm; notify the customer afterwards.</div>
+      <label style="font-size:12px;color:#aaa">Technician name
+        <input id="ctt-name" type="text" placeholder="e.g. Ramesh Verma" autocomplete="off" style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px"></label>
+      <label style="font-size:12px;color:#aaa">Technician WhatsApp number
+        <input id="ctt-phone" type="tel" placeholder="e.g. 98765 43210" autocomplete="off" style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px"></label>
+      <label style="font-size:12px;color:#aaa">Visit charges (₹)
+        <input id="ctt-charge" type="text" inputmode="decimal" placeholder="e.g. 400" autocomplete="off" style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px"></label>
+      <label style="font-size:12px;color:#aaa">🌐 Send message in ${langSelectHtml('ctt-lang')}</label>
+      <button id="ctt-go" style="padding:10px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:14px;font-weight:600;cursor:pointer">📲 Assign & send on WhatsApp</button>
+    </div>`);
+  const go = document.getElementById('ctt-go');
+  if (go) go.onclick = async () => {
+    const name = (document.getElementById('ctt-name')?.value || '').trim();
+    const phone = (document.getElementById('ctt-phone')?.value || '').trim();
+    const charge = String(document.getElementById('ctt-charge')?.value || '').trim().replace(/[^0-9.]/g, '');
+    if (!name) { showToast('Enter the technician name'); return; }
+    window._waLang = document.getElementById('ctt-lang')?.value || 'en';
+    const waWin = window.open('', '_blank');
+    const d = await assignTicket(l.id, l.ref, { tech_name: name, tech_phone: phone, source: 'custom', visit_charge: charge });
+    if (d) { postAssign(d, waWin, name, l.ref); hideModal(); loadTickets(); }
+    else if (waWin) waWin.close();
+  };
+}
 function _openWa(win, url) {
   if (!url) { if (win) win.close(); return; }
   if (win && !win.closed) win.location.href = url;
@@ -1745,20 +2123,103 @@ function postAssign(d, waWin, techName, ref) {
   _openWa(waWin, d.whatsapp_url);
 }
 function clearAssignTarget() { window._assignTarget = null; findNearestTechs(); }
+// Expand coverage: fetch NEW RO technicians near the customer's location from
+// Google Places (adds them to ro_service_leads), then refresh the Nearest list so
+// the new technicians show up for dispatch. Works for both installations & tickets
+// (the customer's coordinates are already in the nearLat/nearLng fields).
+function expandCoverage() {
+  const lat = parseFloat(document.getElementById('nearLat').value);
+  const lng = parseFloat(document.getElementById('nearLng').value);
+  if (!isFinite(lat) || !isFinite(lng)) { showToast('Set a customer location (lat/lng) first.'); return; }
+  const at = window._assignTarget || {};
+  showModal('🗺️ Expand Coverage' + (at.ref ? ' · ' + _esc(at.ref) : ''), `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;color:#8aa">Search Google Places for RO technicians near this customer and add any new ones to the dispatch pool. This uses the Google Places API (a paid call) and can take ~10–20s.</div>
+      <div style="font-size:12px;color:#90a4ae">📍 Around ${lat.toFixed(4)}, ${lng.toFixed(4)}${at.name ? ' · ' + _esc(at.name) : ''}</div>
+      <label style="font-size:12px;color:#aaa">Search radius (km)
+        <input id="ec-radius" type="number" value="10" min="1" max="50" style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px"></label>
+      <button id="ec-go" style="padding:10px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:14px;font-weight:600;cursor:pointer">🔎 Fetch new technicians near this location</button>
+      <div id="ec-result" style="font-size:13px"></div>
+    </div>`);
+  const go = document.getElementById('ec-go');
+  if (go) go.onclick = async () => {
+    const radius = Math.min(50, Math.max(1, parseInt(document.getElementById('ec-radius')?.value, 10) || 10));
+    const out = document.getElementById('ec-result');
+    const lbl = go.innerHTML; go.disabled = true; go.innerHTML = '⏳ Searching Google…';
+    out.innerHTML = '<div style="color:#6a8aa8">Searching Google Places near the customer — this can take ~10–20s…</div>';
+    try {
+      const res = await fetch(`${API}/api/admin/ro-leads/fetch`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+        body: JSON.stringify({ lat, lng, radius_km: radius })
+      });
+      const d = await res.json();
+      if (!res.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + res.status));
+      out.innerHTML = `<div style="color:#25d366;font-weight:700">✓ ${d.inserted} new technician${d.inserted === 1 ? '' : 's'} added near this customer</div>
+        <div style="color:#9ec1d8;font-size:12px;margin-top:4px">${d.found} scanned · ${d.updated} already in pool${d.no_phone ? (' · ' + d.no_phone + ' no phone') : ''} · ${d.google_requests} Google request(s)</div>
+        <div style="color:#6a8aa8;font-size:12px;margin-top:8px">Refreshing the nearest-technicians list…</div>`;
+      showToast(`🗺️ Coverage expanded — ${d.inserted} new technician(s) near this customer`);
+      setTimeout(() => { hideModal(); findNearestTechs(); }, 1300);
+    } catch (err) {
+      out.innerHTML = '<div style="color:#f66">✕ ' + _esc(err.message) + '</div>';
+      go.disabled = false; go.innerHTML = lbl;
+    }
+  };
+}
 function assignNearest(i) {
   if (!window._assignTarget) return;
   const t = window._nearest[i];
   const target = window._assignTarget;
+  const base = {
+    tech_name: t.business_name, tech_phone: t.intl_phone || t.phone || '',
+    tech_address: t.full_address || '', tech_city: t.city || '', place_id: t.place_id || '', source: 'nearest',
+  };
+  if (target.type === 'ticket') {
+    pickChargeAndLang('📲 Assign ' + (t.business_name || 'technician'), '📲 Assign & send on WhatsApp', async (lang, charge) => {
+      const waWin = window.open('', '_blank');
+      const d = await assignTicket(target.id, target.ref, { ...base, visit_charge: charge });
+      if (d) { postAssign(d, waWin, t.business_name, target.ref); window._assignTarget = null; showSection('tickets'); }
+      else if (waWin) waWin.close();
+    }, 'Visit charges');
+    return;
+  }
   pickChargeAndLang('📲 Assign ' + (t.business_name || 'technician'), '📲 Assign & send on WhatsApp', async (lang, charge) => {
     const waWin = window.open('', '_blank');   // reserve inside the confirm gesture
-    const d = await assignInstall(target.id, target.ref, {
-      tech_name: t.business_name, tech_phone: t.intl_phone || t.phone || '',
-      tech_address: t.full_address || '', tech_city: t.city || '', place_id: t.place_id || '', source: 'nearest',
-      installation_charge: charge
-    });
+    const d = await assignInstall(target.id, target.ref, { ...base, installation_charge: charge });
     if (d) { postAssign(d, waWin, t.business_name, target.ref); window._assignTarget = null; showSection('installations'); }
     else if (waWin) waWin.close();
   });
+}
+// Post-install follow-up: WhatsApp the technician asking for the TDS reading and a
+// photo of the installed unit, hand them the product review link to share with the
+// customer, and invite them to join the Knite technician network (partner page).
+function techFollowup(i) {
+  const t = (window._nearest || [])[i]; if (!t) return;
+  const at = window._assignTarget || {};
+  const num = _waNum(t);
+  if (!num) { showToast('⚠️ No WhatsApp number for this technician'); return; }
+  const techName = (t.business_name || '').trim();
+  const ref = (at.ref || '').trim();
+  const cust = (at.name || '').trim();
+  const reviewLink = at.product_slug
+    ? ('https://knite.in/product.html?slug=' + encodeURIComponent(at.product_slug) + '#reviews')
+    : 'https://knite.in/shop';
+  const msg = [
+    'Hi' + (techName ? ' ' + techName : '') + '! This is Team Knite' + (ref ? ' regarding installation ' + ref : '') + (cust ? ' for ' + cust : '') + '.',
+    '',
+    'Once the RO water purifier is installed, please reply here with:',
+    '1) Final TDS reading — input (raw) & purified output, in ppm',
+    '2) One clear photo of the installed RO water purifier at the site',
+    '',
+    'Please also share this product review link with the customer and request a quick review of their purchase:',
+    reviewLink,
+    '',
+    'Looking for more installation jobs like this? Join the Knite technician network and register for future installation work here:',
+    'https://knite.in/partner',
+    '',
+    'Thank you! — Team Knite'
+  ].join('\n');
+  window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
+  showToast('📩 Follow-up WhatsApp opened for ' + (techName || 'technician'));
 }
 function assignFromModal(kind, idx) {
   const ctx = window._ftCtx; if (!ctx) return;
@@ -1769,6 +2230,15 @@ function assignFromModal(kind, idx) {
   } else {
     const s = (window._ftPartners || [])[idx]; if (!s) return;
     payload = { tech_name: s.business_name, tech_phone: s.intl_phone || s.phone || '', tech_address: s.full_address || '', tech_city: s.city || '', place_id: s.place_id || '', source: 'find-techs' };
+  }
+  if (ctx.type === 'ticket') {
+    pickChargeAndLang('📲 Assign ' + payload.tech_name, '📲 Assign & send on WhatsApp', async (lang, charge) => {
+      const waWin = window.open('', '_blank');
+      const d = await assignTicket(ctx.id, ctx.ref, { ...payload, visit_charge: charge });
+      if (d) { postAssign(d, waWin, payload.tech_name, ctx.ref); hideModal(); loadTickets(); }
+      else if (waWin) waWin.close();
+    }, 'Visit charges');
+    return;
   }
   pickChargeAndLang('📲 Assign ' + payload.tech_name, '📲 Assign & send on WhatsApp', async (lang, charge) => {
     const waWin = window.open('', '_blank');
@@ -1854,10 +2324,11 @@ function pickLang(title, confirmLabel, onPick) {
 }
 // Modal that collects installation charges + language, then runs onPick(lang, charge)
 // inside the confirm click. Used at ASSIGN time (charge flows to tech + later to customer).
-function pickChargeAndLang(title, confirmLabel, onPick) {
+function pickChargeAndLang(title, confirmLabel, onPick, chargeLabel) {
+  chargeLabel = chargeLabel || 'Installation charges';
   showModal(title, `
     <div style="display:flex;flex-direction:column;gap:12px">
-      <label style="font-size:12px;color:#aaa">Installation charges (₹)
+      <label style="font-size:12px;color:#aaa">${chargeLabel} (₹)
         <input id="pcl-charge" type="text" inputmode="decimal" placeholder="e.g. 1499"
           style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">
       </label>
@@ -1997,6 +2468,17 @@ async function geocodeInstall(id) {
     if (!r.ok) { showToast('Could not locate: ' + (d.error || ('HTTP ' + r.status))); return; }
     showToast(`📍 Located (${d.geo_source}) — ${Number(d.latitude).toFixed(4)}, ${Number(d.longitude).toFixed(4)}`);
     loadInstallations();
+  } catch (e) { showToast('Locate failed: ' + e.message); }
+}
+// Same, for a support ticket submitted without a precise location.
+async function geocodeTicket(id) {
+  showToast('📍 Locating from address…');
+  try {
+    const r = await fetch(`${API}/api/admin/tickets/${id}/geocode`, { method: 'POST' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { showToast('Could not locate: ' + (d.error || ('HTTP ' + r.status))); return; }
+    showToast(`📍 Located (${d.geo_source}) — ${Number(d.latitude).toFixed(4)}, ${Number(d.longitude).toFixed(4)}`);
+    loadTickets();
   } catch (e) { showToast('Locate failed: ' + e.message); }
 }
 
@@ -2195,6 +2677,7 @@ async function loadInstallations() {
                   ${(l.latitude && l.longitude) ? `<button onclick="nearestFromInstall('${l.latitude}','${l.longitude}','${l.id}','${l.ref}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
                   <button onclick="customTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
                   <button onclick="goToComms('${l.id}')" title="Open this customer's communications" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💬 Comms${(() => { const n = [l.notified_at, l.status_asked_at, l.review_sent_at].filter(Boolean).length; return n ? ' · ' + n + '/3' : ''; })()}</button>
+                  <button onclick="editInstallNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this installation'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
                 </div>
               </td>
             </tr>
@@ -2212,6 +2695,96 @@ async function updateInstallation(id, status) {
   });
   showToast('Installation updated → ' + status);
   loadInstallations();
+}
+// Admin custom comment per installation (saved to installation_requests.admin_notes)
+function editInstallNote(id) {
+  const l = (window._installRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Refresh — installation not found'); return; }
+  openNoteModal(l.admin_notes || '', l.ref || '', async (text) => {
+    try {
+      const r = await fetch(`${API}/api/admin/installations/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin_notes: text })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      l.admin_notes = text;
+      showToast(text.trim() ? '📝 Comment saved' : '📝 Comment cleared');
+      loadInstallations();
+    } catch (e) { showToast('Could not save comment: ' + e.message); }
+  });
+}
+// Admin custom comment per support ticket (saved to support_tickets.admin_notes)
+function editTicketNote(id) {
+  const l = (window._ticketRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Refresh — ticket not found'); return; }
+  openNoteModal(l.admin_notes || '', l.ref || '', async (text) => {
+    try {
+      const r = await fetch(`${API}/api/admin/tickets/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin_notes: text })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      l.admin_notes = text;
+      showToast(text.trim() ? '📝 Comment saved' : '📝 Comment cleared');
+      loadTickets();
+    } catch (e) { showToast('Could not save comment: ' + e.message); }
+  });
+}
+// Popup: this customer's full installation + support history, matched by mobile number.
+async function customerHistory(id) {
+  const l = (window._ticketRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Refresh — ticket not found'); return; }
+  const phone = String(l.phone || '').replace(/\D/g, '');
+  showModal('🧾 Customer History' + (l.name ? ' · ' + _esc(l.name) : ''), `<div class="loading">Loading history for +${phone}…</div>`);
+  try {
+    const d = await fetch(`${API}/api/admin/customer-history?phone=${encodeURIComponent(phone)}`).then(r => r.json());
+    const insts = d.installations || [], tks = d.tickets || [];
+    const fmt = (dt) => dt ? new Date(dt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'2-digit' }) : '';
+    const badge = (c, t) => `<span style="background:${c}22;color:${c};border:1px solid ${c}44;padding:1px 8px;border-radius:50px;font-size:10px;font-weight:600;text-transform:uppercase">${_esc((t||'').replace(/_/g,' '))}</span>`;
+    const instRows = insts.length ? insts.map(x => `
+      <div style="padding:10px 12px;border-bottom:1px solid #16304a">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <span style="font-family:monospace;font-size:11px;color:#00d4aa">${_esc(x.ref)}</span>
+          <span style="font-size:11px;color:#888">${fmt(x.created_at)}</span></div>
+        <div style="margin-top:4px;font-size:12px;color:#ddd">${_esc(x.product_name||'—')} ${badge(INST_STATUS_COLORS[x.status]||'#888', x.status)}</div>
+        <div style="margin-top:3px;font-size:11px;color:#8aa">${[x.address,x.city,x.pincode].filter(Boolean).map(_esc).join(', ')||'—'}${x.assigned_tech_name?' · 🔧 '+_esc(x.assigned_tech_name):''}${x.installation_charge?' · ₹'+_esc(String(x.installation_charge)):''}</div>
+      </div>`).join('') : `<div style="padding:12px;color:#888;font-size:13px">No installation requests for this number.</div>`;
+    const tktRows = tks.length ? tks.map(x => `
+      <div style="padding:10px 12px;border-bottom:1px solid #16304a;${String(x.ref)===String(l.ref)?'background:#0d2233':''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <span style="font-family:monospace;font-size:11px;color:#00d4aa">${_esc(x.ref)}${String(x.ref)===String(l.ref)?' <span style="color:#64b5f6;font-size:10px">(this ticket)</span>':''}</span>
+          <span style="font-size:11px;color:#888">${fmt(x.created_at)}</span></div>
+        <div style="margin-top:4px;font-size:12px;color:#ddd">${_esc(x.subject||'—')} ${badge(TKT_STATUS_COLORS[x.status]||'#888', x.status)}</div>
+        <div style="margin-top:3px;font-size:11px;color:#8aa">${_esc((x.category||'').replace(/_/g,' '))||'—'}${x.assigned_tech_name?' · 🔧 '+_esc(x.assigned_tech_name):''}${x.visit_charge?' · ₹'+_esc(String(x.visit_charge)):''}</div>
+      </div>`).join('') : `<div style="padding:12px;color:#888;font-size:13px">No other support tickets for this number.</div>`;
+    document.getElementById('modalBody').innerHTML = `
+      <div style="font-size:12px;color:#90a4ae;margin-bottom:14px">📞 <a href="tel:+${phone}" style="color:#4caf50">+${phone}</a> · ${insts.length} installation(s) · ${tks.length} ticket(s)</div>
+      <div style="font-size:13px;font-weight:700;color:#64b5f6;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 8px">🔧 Installation History (${insts.length})</div>
+      <div style="border:1px solid #1e3a5a;border-radius:8px;max-height:230px;overflow-y:auto">${instRows}</div>
+      <div style="font-size:13px;font-weight:700;color:#64b5f6;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px">🎫 Support Ticket History (${tks.length})</div>
+      <div style="border:1px solid #1e3a5a;border-radius:8px;max-height:230px;overflow-y:auto">${tktRows}</div>`;
+  } catch (e) {
+    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+  }
+}
+function openNoteModal(initial, ref, onSave) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div style="background:#0d1f2d;border:1px solid #2a4a6a;border-radius:12px;max-width:460px;width:100%;padding:18px">
+      <div style="font-weight:700;margin-bottom:4px;color:#e0e0e0">📝 Admin comment${ref ? ' — ' + _esc(ref) : ''}</div>
+      <div style="color:#6a8aac;font-size:12px;margin-bottom:10px">Internal note — saved with this installation.</div>
+      <textarea id="noteTa" rows="5" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #2a4a6a;border-radius:8px;background:#071526;color:#e0e0e0;font:inherit;font-size:14px" placeholder="e.g. Called customer — will confirm slot tomorrow; gate code 1234; prefers evening."></textarea>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+        <button class="btn btn-secondary" id="noteCancel">Cancel</button>
+        <button class="btn btn-primary" id="noteSave">Save comment</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const ta = ov.querySelector('#noteTa'); ta.value = initial || ''; ta.focus();
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('#noteCancel').onclick = close;
+  ov.querySelector('#noteSave').onclick = async () => { const v = ta.value.slice(0, 2000); close(); await onSave(v); };
 }
 // Admin sets/changes the product for an installation (used when the customer didn't specify one).
 async function setInstallProduct(id, slug, name) {
@@ -2484,11 +3057,13 @@ async function deleteSafetyClaim(order) {
 }
 
 // Show technicians + service providers who can service an installation request's pincode
-async function viewInstallTechnicians(id, ref, pincode, zoneId) {
+async function viewInstallTechnicians(id, ref, pincode, zoneId, type) {
+  type = type || 'installation';
+  const base = type === 'ticket' ? 'tickets' : 'installations';
   showModal('🔧 Technicians for ' + ref + (pincode ? ' · ' + pincode : ''), `<div class="loading">Finding technicians near ${pincode || 'this area'}…</div>`);
   try {
-    const d = await fetch(`${API}/api/admin/installations/${id}/technicians`).then(r => r.json());
-    window._ftCtx = { id, ref };
+    const d = await fetch(`${API}/api/admin/${base}/${id}/technicians`).then(r => r.json());
+    window._ftCtx = { id, ref, type };
     const matchBadge = (m) => m === 'exact'
       ? `<span style="background:#10b98122;color:#10b981;border:1px solid #10b98144;padding:1px 7px;border-radius:50px;font-size:10px;font-weight:600">EXACT AREA</span>`
       : `<span style="background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44;padding:1px 7px;border-radius:50px;font-size:10px;font-weight:600">NEARBY</span>`;
@@ -2543,7 +3118,7 @@ async function viewInstallTechnicians(id, ref, pincode, zoneId) {
     const areaLine = d.request?.zone
       ? `<span style="color:#10b981">✅ ${d.request.zone} (serviced)</span>`
       : `<span style="color:#f59e0b">⏳ ${pincode || '–'} — outside current service zones; showing nearest providers</span>`;
-    const addBtn = `<button onclick="showAddTechForm('${id}','${ref}','${pincode||''}','${zoneId||''}')" style="padding:6px 12px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:12px;font-weight:600;cursor:pointer">➕ Add a technician for this area</button>`;
+    const addBtn = type === 'ticket' ? '' : `<button onclick="showAddTechForm('${id}','${ref}','${pincode||''}','${zoneId||''}')" style="padding:6px 12px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:12px;font-weight:600;cursor:pointer">➕ Add a technician for this area</button>`;
     document.getElementById('modalBody').innerHTML =
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap"><div style="font-size:12px;color:#90a4ae">Area: ${areaLine}</div>${addBtn}</div>` + techHtml + partHtml;
   } catch (e) {
@@ -2621,6 +3196,7 @@ async function loadTickets() {
   const url = `${API}/api/admin/tickets${status ? '?status=' + status : ''}`;
   try {
     const rows = await fetch(url).then(r => r.json());
+    window._ticketRows = rows;
     document.getElementById('tkt-count').textContent = `Support Tickets (${rows.length})`;
     if (!rows.length) {
       document.getElementById('ticketsTable').innerHTML = `<div class="loading" style="color:#4a6a8c">No tickets yet</div>`;
@@ -2629,7 +3205,7 @@ async function loadTickets() {
     document.getElementById('ticketsTable').innerHTML = `
       <table>
         <thead>
-          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Category</th><th>Serial No.</th><th>Subject</th><th>Description</th><th>Status</th><th>Action</th></tr>
+          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Category</th><th>Serial No.</th><th>Subject</th><th>Description</th><th>Location</th><th>Status</th><th>Assigned Tech</th><th>Action</th></tr>
         </thead>
         <tbody>
           ${rows.map(l => `
@@ -2640,17 +3216,34 @@ async function loadTickets() {
               <td><a href="tel:+${l.phone}" style="color:#4caf50">+${l.phone}</a></td>
               <td style="font-size:12px">${(l.category||'').replace(/_/g,' ')}</td>
               <td style="font-family:monospace;font-size:11px;color:#e0e0e0">${l.serial_no || '–'}</td>
-              <td style="max-width:160px;font-size:12px;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.subject||'').replace(/"/g,'&quot;')}">${l.subject}</td>
-              <td style="max-width:220px;font-size:12px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.description||'').replace(/"/g,'&quot;')}">${l.description}</td>
+              <td class="desc-cell" style="max-width:160px;font-size:12px;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-full="${_esc(l.subject||'')}">${_esc(l.subject||'')}</td>
+              <td class="desc-cell" style="max-width:220px;font-size:12px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-full="${_esc(l.description||'')}">${_esc(l.description||'')}</td>
+              <td class="desc-cell" data-full="${_esc([l.address,l.city,l.pincode].filter(Boolean).join(', '))}" title="${_esc([l.address,l.city,l.pincode].filter(Boolean).join(', '))}" style="max-width:210px;font-size:11px;color:#9db8d8">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0">${_esc([l.address,l.city,l.pincode].filter(Boolean).join(' · ')) || '–'}</span>
+                  <span style="flex:0 0 auto;display:inline-flex;gap:6px;align-items:center">${(l.latitude && l.longitude)
+                    ? `<a href="https://maps.google.com/?q=${l.latitude},${l.longitude}" target="_blank" rel="noopener" style="color:#64b5f6;white-space:nowrap" title="${l.geo_source === 'pincode' ? 'Approximate — pincode area centre' : l.geo_source === 'geocoded' ? 'Approximate — from typed address' : 'Precise — customer-shared location'}">📍 ${l.geo_source === 'pincode' ? 'Area~' : l.geo_source === 'geocoded' ? 'Approx~' : 'Pin'}</a>`
+                    : ((l.maps_link && /^https?:\/\//i.test(l.maps_link)) ? `<a href="${_esc(l.maps_link)}" target="_blank" rel="noopener" style="color:#64b5f6;white-space:nowrap">📍 Map</a>` : '') + `<button onclick="geocodeTicket('${l.id}')" title="Derive approximate coordinates from the typed address so a nearby technician can be found" style="padding:2px 7px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:10px;cursor:pointer;white-space:nowrap">📍 Locate</button>`}</span>
+                </div>
+              </td>
               <td><span style="background:${TKT_STATUS_COLORS[l.status] || '#888'}22;color:${TKT_STATUS_COLORS[l.status] || '#888'};border:1px solid ${TKT_STATUS_COLORS[l.status] || '#888'}44;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:600;text-transform:uppercase">${(l.status||'').replace(/_/g,' ')}</span></td>
+              <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.assigned_tech_name||'').replace(/"/g,'&quot;')}">${_esc(l.assigned_tech_name)}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${_esc(l.assigned_tech_phone)}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+_esc(l.assigned_by) : ''}</div>${(l.visit_charge != null && String(l.visit_charge).trim() !== '') ? `<div style="color:#ffd166;font-size:10px">₹${_esc(String(l.visit_charge))} visit</div>` : ''}` : '<span style="color:#4a6a8c">–</span>'}</td>
               <td>
-                <select onchange="updateTicket('${l.id}', this.value)" style="padding:4px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px">
-                  <option value="">Update…</option>
-                  <option value="in_progress">🔧 In Progress</option>
-                  <option value="waiting">⏳ Waiting</option>
-                  <option value="resolved">✅ Resolved</option>
-                  <option value="closed">🚫 Close</option>
-                </select>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <select onchange="updateTicket('${l.id}', this.value)" style="padding:4px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px">
+                    <option value="">Update status…</option>
+                    <option value="in_progress">🔧 In Progress</option>
+                    <option value="waiting">⏳ Waiting</option>
+                    <option value="resolved">✅ Resolved</option>
+                    <option value="closed">🚫 Close</option>
+                  </select>
+                  <button onclick="customerHistory('${l.id}')" title="See this customer's installation & support history by mobile number" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🧾 History</button>
+                  <button onclick="viewTicketTechnicians('${l.id}','${l.ref}','${l.pincode||''}')" style="padding:4px 8px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:11px;cursor:pointer;white-space:nowrap">🔧 Find Techs</button>
+                  ${(l.latitude && l.longitude) ? `<button onclick="nearestFromTicket('${l.latitude}','${l.longitude}','${l.id}','${l.ref}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
+                  <button onclick="customTicketTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
+                  <button onclick="notifyTicketCustomer('${l.id}')" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 Notify Customer</button>
+                  <button onclick="editTicketNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this ticket'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
+                </div>
               </td>
             </tr>
           `).join('')}
@@ -2741,6 +3334,65 @@ async function refreshCoverage() {
   } finally {
     btn.disabled = false;
     btn.innerHTML = original;
+  }
+}
+
+// Pull lat,lng out of a pasted Google Maps URL or coordinate string.
+function parseLatLng(s) {
+  s = String(s || '');
+  const m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+        || s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)
+        || s.match(/[?&](?:q|query|ll|sll|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)
+        || s.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
+// ── Fetch RO technicians from Google by pincode or map location ──
+async function fetchRoLeads() {
+  const pin = (document.getElementById('roFetchPin').value || '').replace(/\D/g, '');
+  const geoRaw = document.getElementById('roFetchGeo').value.trim();
+  const radius = document.getElementById('roFetchRadius').value;
+  const out = document.getElementById('roFetchResult');
+  const btn = document.getElementById('roFetchBtn');
+  const coords = geoRaw ? parseLatLng(geoRaw) : null;
+  let body, nearLabel;
+  if (geoRaw && !coords) { out.innerHTML = '<div style="color:#f6a35c">Could not read lat/lng from that — paste a Google Maps link with coordinates, or "lat, lng".</div>'; return; }
+  if (coords) { body = { lat: coords.lat, lng: coords.lng, radius_km: Number(radius) }; nearLabel = coords.lat.toFixed(4) + ', ' + coords.lng.toFixed(4); }
+  else if (pin.length === 6) { body = { pincode: pin, radius_km: Number(radius) }; nearLabel = pin; }
+  else { out.innerHTML = '<div style="color:#f6a35c">Enter a 6-digit pincode, or paste a Google Maps location (lat, lng).</div>'; return; }
+  const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '⏳ Searching Google…';
+  out.innerHTML = '<div style="color:#6a8aa8">Searching Google Places near ' + nearLabel + ' — this can take ~10–20s…</div>';
+  try {
+    const res = await fetch(`${API}/api/admin/ro-leads/fetch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    if (!res.ok || d.ok === false) throw new Error(d.error || 'HTTP ' + res.status);
+    const rows = (d.sample || []).map(s => `<tr style="border-top:1px solid #1d3a52">
+        <td style="padding:6px 8px">${paEsc(s.business_name || '—')}</td>
+        <td style="padding:6px 8px">${paEsc(s.phone || '—')}</td>
+        <td style="padding:6px 8px">${paEsc(s.pincode || '—')}</td>
+        <td style="padding:6px 8px">${paEsc(s.city || '—')}</td>
+        <td style="padding:6px 8px;white-space:nowrap">${s.rating != null ? ('⭐ ' + s.rating + ' (' + (s.total_ratings || 0) + ')') : '—'}</td>
+        <td style="padding:6px 8px">${s.google_maps_link ? ('<a href="' + s.google_maps_link + '" target="_blank" style="color:#64b5f6">map</a>') : ''}</td>
+      </tr>`).join('');
+    out.innerHTML =
+      `<div style="color:#25d366;font-weight:700;margin-bottom:6px">✓ ${d.inserted} new technician${d.inserted === 1 ? '' : 's'} added ${d.pincode ? ('for ' + d.pincode) : ('near ' + d.center.lat.toFixed(4) + ', ' + d.center.lng.toFixed(4))}</div>
+       <div style="color:#9ec1d8;font-size:12px;margin-bottom:10px">${d.found} scanned · ${d.updated} already in pool${d.no_phone ? (' · ' + d.no_phone + ' no phone') : ''}${d.at_pincode != null ? (' · ' + d.at_pincode + ' now at exactly ' + d.pincode) : ''} · ${d.google_requests} Google request(s)</div>
+       ${rows ? `<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+         <thead><tr style="color:#6a8aa8;text-align:left"><th style="padding:6px 8px">Business</th><th style="padding:6px 8px">Phone</th><th style="padding:6px 8px">Pincode</th><th style="padding:6px 8px">City</th><th style="padding:6px 8px">Rating</th><th style="padding:6px 8px"></th></tr></thead>
+         <tbody>${rows}</tbody></table></div>
+         <div style="color:#6a8aa8;font-size:12px;margin-top:8px">${d.inserted > d.sample.length ? ('Showing first ' + d.sample.length + ' of ' + d.inserted + ' new. ') : ''}Hit “Refresh Coverage Map” to publish the new leads to the site map.</div>` : '<div style="color:#6a8aa8">No new technicians — everything found is already in the pool.</div>'}`;
+  } catch (err) {
+    out.innerHTML = '<div style="color:#f66">✕ ' + paEsc(err.message) + '</div>';
+  } finally {
+    btn.disabled = false; btn.innerHTML = label;
   }
 }
 
@@ -2949,10 +3601,42 @@ Notes: ${o.notes || '—'}`
   }
 }
 
-// Init — gate on auth, then load dashboard
+// Floating hover tooltip — shows the FULL text of any element with [data-full]
+// (used for truncated Subject / Description cells in Support Tickets, etc.)
+(function () {
+  let tip;
+  function ensureTip() { if (!tip) { tip = document.createElement('div'); tip.id = 'hoverTip'; document.body.appendChild(tip); } return tip; }
+  function place(e) {
+    const t = ensureTip(), pad = 14, r = t.getBoundingClientRect();
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - pad;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - pad;
+    t.style.left = Math.max(8, x) + 'px';
+    t.style.top = Math.max(8, y) + 'px';
+  }
+  document.addEventListener('mouseover', function (e) {
+    const el = e.target.closest && e.target.closest('[data-full]');
+    if (!el) return;
+    const full = el.getAttribute('data-full');
+    if (!full) return;
+    const t = ensureTip();
+    t.textContent = full;
+    t.style.display = 'block';
+    place(e);
+  });
+  document.addEventListener('mousemove', function (e) { if (tip && tip.style.display === 'block') place(e); });
+  document.addEventListener('mouseout', function (e) {
+    if (tip && e.target.closest && e.target.closest('[data-full]')) tip.style.display = 'none';
+  });
+})();
+
+// Init — gate on auth, then render the section from the URL (deep-link support)
 (async () => {
   await loadCurrentUser();    // redirects to /admin-login.html if not signed in
-  loadAll();
+  const initial = (location.hash || '').replace(/^#/, '') || 'overview';
+  const start = document.getElementById('section-' + initial) ? initial : 'overview';
+  history.replaceState({ section: start }, '', '#' + start);
+  renderSection(start);
   autoRefreshInterval = setInterval(loadAll, 5000);
 })();
 </script>

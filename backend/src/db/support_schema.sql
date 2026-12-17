@@ -81,6 +81,20 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 -- Additive migration for already-created tables (idempotent):
 ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS serial_no TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS address   TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS latitude  NUMERIC;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS longitude NUMERIC;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS maps_link TEXT;
+-- Technician dispatch (mirrors installation assignment):
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_name  TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_phone TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_at  TIMESTAMPTZ;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_by  TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS tech_lang    TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS cust_lang    TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS notified_at  TIMESTAMPTZ;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS geo_source   TEXT;   -- pin | geocoded | pincode
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS visit_charge NUMERIC;
 
 CREATE INDEX IF NOT EXISTS idx_ticket_status   ON support_tickets(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ticket_category ON support_tickets(category);
