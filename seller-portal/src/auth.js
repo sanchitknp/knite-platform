@@ -46,7 +46,7 @@ async function requireAuth(req, res, next) {
   catch (err) { return res.status(401).json({ error: 'invalid_token', message: err.message }); }
   try {
     const r = await db.query(
-      `SELECT u.id, u.seller_id, u.role, u.status, u.email, s.status AS seller_status
+      `SELECT u.id, u.seller_id, u.role, u.status, u.email, u.is_platform_admin, s.status AS seller_status
          FROM sp_users u JOIN sp_sellers s ON s.id = u.seller_id WHERE u.id = $1`,
       [p.uid]
     );
@@ -54,9 +54,16 @@ async function requireAuth(req, res, next) {
     if (!u || u.status !== 'active' || u.seller_status !== 'active') {
       return res.status(401).json({ error: 'unauthenticated' });
     }
-    req.auth = { user_id: u.id, seller_id: u.seller_id, role: u.role, email: u.email };
+    req.auth = { user_id: u.id, seller_id: u.seller_id, role: u.role, email: u.email, is_platform_admin: u.is_platform_admin };
     next();
   } catch (err) { next(err); }
+}
+
+// Gate for the Knite operator (platform admin) — the cross-seller Dispatch console.
+function requirePlatformAdmin(req, res, next) {
+  if (!req.auth) return res.status(401).json({ error: 'unauthenticated' });
+  if (!req.auth.is_platform_admin) return res.status(403).json({ error: 'forbidden' });
+  next();
 }
 
 const hashPassword = (pw) => bcrypt.hash(pw, BCRYPT_ROUNDS);
@@ -64,6 +71,6 @@ const checkPassword = (pw, hash) => bcrypt.compare(pw, hash);
 
 module.exports = {
   JWT_SECRET, COOKIE_NAME,
-  signToken, setAuthCookie, clearAuthCookie, requireAuth,
+  signToken, setAuthCookie, clearAuthCookie, requireAuth, requirePlatformAdmin,
   hashPassword, checkPassword,
 };

@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS sp_users (
 );
 CREATE INDEX IF NOT EXISTS idx_sp_users_seller ON sp_users(seller_id);
 ALTER TABLE sp_users ADD COLUMN IF NOT EXISTS created_by UUID;
+-- Platform operator (Knite ops): sees the cross-seller technician dispatch queue.
+ALTER TABLE sp_users ADD COLUMN IF NOT EXISTS is_platform_admin BOOLEAN NOT NULL DEFAULT false;
 
 -- Per-seller roles (RBAC). The "key" column is the slug referenced by sp_users.role.
 CREATE TABLE IF NOT EXISTS sp_roles (
@@ -199,6 +201,31 @@ ALTER TABLE sp_installations ADD COLUMN IF NOT EXISTS assigned_tech_name  TEXT;
 ALTER TABLE sp_installations ADD COLUMN IF NOT EXISTS assigned_tech_phone TEXT;
 ALTER TABLE sp_installations ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
 ALTER TABLE sp_installations ADD COLUMN IF NOT EXISTS review_requested_at TIMESTAMPTZ;
+-- Technician dispatch state visible to the seller: null | requested | assigned
+ALTER TABLE sp_installations ADD COLUMN IF NOT EXISTS tech_request_status TEXT;
+
+-- Technician requests: a seller asks Knite ops to assign a technician (sellers
+-- never see technician data). Reviewed/assigned in the operator Dispatch console.
+CREATE TABLE IF NOT EXISTS sp_technician_requests (
+  id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  seller_id            UUID NOT NULL REFERENCES sp_sellers(id) ON DELETE CASCADE,
+  installation_id      UUID NOT NULL REFERENCES sp_installations(id) ON DELETE CASCADE,
+  status               TEXT NOT NULL DEFAULT 'requested',  -- requested|assigned|cancelled|completed
+  notes                TEXT,
+  requested_by         UUID,
+  assigned_tech_name   TEXT,
+  assigned_tech_phone  TEXT,
+  assigned_place_id    TEXT,
+  distance_km          NUMERIC,
+  assigned_by          UUID,
+  assigned_at          TIMESTAMPTZ,
+  customer_notified_at TIMESTAMPTZ,
+  seller_notified_at   TIMESTAMPTZ,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sp_techreq_status  ON sp_technician_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sp_techreq_install ON sp_technician_requests(installation_id);
 
 -- Per-seller custom technician roster (nearest-tech also uses the shared RO directory).
 CREATE TABLE IF NOT EXISTS sp_technicians (

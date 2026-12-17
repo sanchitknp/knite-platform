@@ -12,7 +12,7 @@ const cron = require('node-cron');
 const path = require('path');
 
 const { migrate } = require('./migrate');
-const { requireAuth } = require('./auth');
+const { requireAuth, requirePlatformAdmin } = require('./auth');
 const roles = require('./roles');
 const { requirePerm } = roles;
 const intake = require('./intake');
@@ -27,6 +27,8 @@ const publicC = require('./controllers/publicController');
 const installC = require('./controllers/installationsController');
 const reviewsC = require('./controllers/reviewsController');
 const productsC = require('./controllers/productsController');
+const techniciansC = require('./controllers/techniciansController');
+const dispatchC = require('./controllers/dispatchController');
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '4000', 10);
@@ -86,9 +88,20 @@ app.post('/api/intake-links/regenerate', requirePerm('settings.manage'), authC.r
 app.get('/api/installations', requirePerm('installations.read'), installC.list);
 app.post('/api/installations', requirePerm('installations.write'), installC.create);
 app.patch('/api/installations/:id', requirePerm('installations.write'), installC.update);
-app.get('/api/installations/:id/nearest-technicians', requirePerm('installations.read'), installC.nearest);
-app.post('/api/installations/:id/assign', requirePerm('installations.write'), installC.assign);
+app.post('/api/installations/:id/request-technician', requirePerm('installations.write'), installC.requestTechnician);
 app.post('/api/installations/:id/review-request', requirePerm('installations.write'), installC.reviewRequest);
+
+// Operator dispatch (Knite ops only) — cross-seller technician assignment.
+app.get('/api/dispatch/requests', requirePlatformAdmin, dispatchC.listRequests);
+app.get('/api/dispatch/requests/:id/nearest-technicians', requirePlatformAdmin, dispatchC.nearest);
+app.post('/api/dispatch/requests/:id/assign', requirePlatformAdmin, dispatchC.assign);
+app.post('/api/dispatch/requests/:id/notified', requirePlatformAdmin, dispatchC.markNotified);
+
+// Technicians roster — operator-only (not exposed to sellers).
+app.get('/api/technicians', requirePlatformAdmin, techniciansC.list);
+app.post('/api/technicians', requirePlatformAdmin, techniciansC.create);
+app.patch('/api/technicians/:id', requirePlatformAdmin, techniciansC.update);
+app.delete('/api/technicians/:id', requirePlatformAdmin, techniciansC.remove);
 
 // Products (catalog) — read for any staff; manage gated by settings.manage
 app.get('/api/products', productsC.list);

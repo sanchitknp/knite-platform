@@ -85,7 +85,7 @@ async function logout(req, res) {
 // GET /api/auth/me
 async function me(req, res) {
   const r = await db.query(
-    `SELECT u.id, u.name, u.email, u.role, s.id AS seller_id, s.business_name, s.plan
+    `SELECT u.id, u.name, u.email, u.role, u.is_platform_admin, s.id AS seller_id, s.business_name, s.plan
        FROM sp_users u JOIN sp_sellers s ON s.id = u.seller_id
       WHERE u.id = $1 AND u.seller_id = $2`,
     [req.auth.user_id, req.auth.seller_id]

@@ -1,7 +1,6 @@
 // Installations — list/create/update, scoped by seller_id. Richer features
 // (nearest technician, assignment, reviews) come in the service suite.
 const db = require('../db');
-const geocoder = require('../services/geocoder');
 
 const clean = (v, n = 500) => (v == null ? null : String(v).trim().slice(0, n) || null);
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
@@ -18,8 +17,8 @@ async function list(req, res) {
     `SELECT i.id, i.customer_name, i.customer_phone, i.customer_email, i.address, i.city, i.pincode,
             i.maps_link, i.latitude, i.longitude, i.product_name, i.purchased_from, i.order_id, i.marketplace,
             i.status, i.preferred_date, i.preferred_slot, i.notes, i.source,
-            i.assigned_tech_name, i.assigned_tech_phone, i.assigned_at, i.review_requested_at, i.created_at,
-            p.review_link
+            i.assigned_tech_name, i.assigned_tech_phone, i.assigned_at, i.review_requested_at,
+            i.tech_request_status, i.created_at, p.review_link
        FROM sp_installations i
        LEFT JOIN sp_products p ON p.seller_id = i.seller_id AND p.name = i.product_name
       WHERE ${where}
@@ -72,88 +71,32 @@ async function update(req, res) {
   res.json(r.rows[0]);
 }
 
-// GET /api/installations/:id/nearest-technicians
-// Resolves the installation's location, then returns nearest technicians from the
-// shared RO directory + the seller's own roster, sorted by distance.
-async function nearest(req, res) {
+// POST /api/installations/:id/request-technician — seller asks Knite ops to assign
+// a technician. Sellers never see technician data; this just queues the request.
+async function requestTechnician(req, res) {
   const sid = req.auth.seller_id;
   const inst = (await db.query(
-    'SELECT id, address, city, pincode, latitude, longitude, geo_source FROM sp_installations WHERE id = $1 AND seller_id = $2',
-    [req.params.id, sid]
+    'SELECT id FROM sp_installations WHERE id = $1 AND seller_id = $2', [req.params.id, sid]
   )).rows[0];
   if (!inst) return res.status(404).json({ error: 'not found' });
 
-  const loc = await geocoder.resolveLocation(inst);
-  if (!loc) {
-    return res.status(422).json({
-      error: 'Could not determine a location for this installation. Add a pincode or a Google Maps location, then try again.',
-    });
-  }
-  const { lat, lng } = loc;
-  const box = 0.9; // ~100 km pre-filter for speed
-  const HAV = `(6371*acos(LEAST(1, cos(radians($1))*cos(radians(latitude))*cos(radians(longitude)-radians($2))+sin(radians($1))*sin(radians(latitude)))))`;
-
-  const [dir, cus] = await Promise.all([
-    db.query(
-      `SELECT place_id, business_name AS name, phone, city, rating, ${HAV} AS distance_km
-         FROM ro_service_leads
-        WHERE latitude IS NOT NULL AND phone IS NOT NULL
-          AND latitude BETWEEN $1-$3 AND $1+$3 AND longitude BETWEEN $2-$3 AND $2+$3
-        ORDER BY distance_km ASC LIMIT 12`,
-      [lat, lng, box]
-    ),
-    db.query(
-      `SELECT id::text AS technician_id, name, phone, city, NULL::numeric AS rating, ${HAV} AS distance_km
-         FROM sp_technicians
-        WHERE seller_id = $4 AND active AND latitude IS NOT NULL
-          AND latitude BETWEEN $1-$3 AND $1+$3 AND longitude BETWEEN $2-$3 AND $2+$3
-        ORDER BY distance_km ASC LIMIT 12`,
-      [lat, lng, box, sid]
-    ),
-  ]);
-
-  const techs = [
-    ...cus.rows.map(r => ({ source: 'custom', ...r, distance_km: Number(r.distance_km) })),
-    ...dir.rows.map(r => ({ source: 'directory', ...r, distance_km: Number(r.distance_km) })),
-  ].sort((a, b) => a.distance_km - b.distance_km).slice(0, 15);
-
-  res.json({ location: loc, technicians: techs });
-}
-
-// POST /api/installations/:id/assign  { tech_name, tech_phone, tech_source, place_id?, distance_km?, save_to_roster? }
-async function assign(req, res) {
-  const sid = req.auth.seller_id;
-  const b = req.body || {};
-  const inst = (await db.query('SELECT id FROM sp_installations WHERE id = $1 AND seller_id = $2', [req.params.id, sid])).rows[0];
-  if (!inst) return res.status(404).json({ error: 'not found' });
-  const tech_name = clean(b.tech_name, 120);
-  const tech_phone = clean(b.tech_phone, 20);
-  if (!tech_name) return res.status(400).json({ error: 'technician name required' });
-  const source = ['directory', 'custom', 'manual'].includes(b.tech_source) ? b.tech_source : 'manual';
-  const dist = (b.distance_km == null || isNaN(Number(b.distance_km))) ? null : Number(b.distance_km);
+  const open = await db.query(
+    `SELECT status FROM sp_technician_requests
+      WHERE installation_id = $1 AND status IN ('requested','assigned')
+      ORDER BY created_at DESC LIMIT 1`, [inst.id]
+  );
+  if (open.rowCount) return res.json({ ok: true, already: true, status: open.rows[0].status });
 
   await db.query(
-    `INSERT INTO sp_installation_assignments
-       (installation_id, seller_id, tech_name, tech_phone, tech_source, place_id, distance_km, assigned_by, status)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'assigned')`,
-    [inst.id, sid, tech_name, tech_phone, source, clean(b.place_id, 120), dist, req.auth.user_id]
+    `INSERT INTO sp_technician_requests (seller_id, installation_id, status, notes, requested_by)
+     VALUES ($1,$2,'requested',$3,$4)`,
+    [sid, inst.id, clean(req.body?.notes, 500), req.auth.user_id]
   );
-  if (b.save_to_roster && tech_phone) {
-    await db.query(
-      `INSERT INTO sp_technicians (seller_id, name, phone, city) VALUES ($1,$2,$3,$4)
-       ON CONFLICT (seller_id, phone) DO UPDATE SET name = EXCLUDED.name`,
-      [sid, tech_name, tech_phone, clean(b.city, 80)]
-    ).catch(() => {});
-  }
   await db.query(
-    `UPDATE sp_installations
-        SET assigned_tech_name = $3, assigned_tech_phone = $4, assigned_at = now(),
-            status = CASE WHEN status = 'pending' THEN 'scheduled' ELSE status END,
-            updated_at = now()
-      WHERE id = $1 AND seller_id = $2`,
-    [inst.id, sid, tech_name, tech_phone]
+    `UPDATE sp_installations SET tech_request_status = 'requested', updated_at = now()
+      WHERE id = $1 AND seller_id = $2`, [inst.id, sid]
   );
-  res.json({ ok: true });
+  res.json({ ok: true, status: 'requested' });
 }
 
 // POST /api/installations/:id/review-request — stamp that a review request was sent.
@@ -167,4 +110,4 @@ async function reviewRequest(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { list, create, update, nearest, assign, reviewRequest };
+module.exports = { list, create, update, requestTechnician, reviewRequest };

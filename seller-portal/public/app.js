@@ -89,9 +89,9 @@ function go(view) {
   CURRENT = view;
   $$('.navlink').forEach(a => a.classList.toggle('active', a.dataset.view === view));
   $('#viewTitle').textContent = ({
-    dashboard: 'Dashboard', support: 'Sales & Support', listings: 'Listings',
-    products: 'Products', safety: 'Safety Claims', team: 'Team',
-    roles: 'Roles & Permissions', settings: 'Settings',
+    dashboard: 'Dashboard', dispatch: 'Technician Dispatch', support: 'Sales & Support',
+    technicians: 'Technicians', listings: 'Listings', products: 'Products',
+    safety: 'Safety Claims', team: 'Team', roles: 'Roles & Permissions', settings: 'Settings',
   })[view] || view;
   $('.sidebar').classList.remove('open');
   (VIEWS[view] || (() => {}))();
@@ -187,7 +187,7 @@ async function loadInstallations() {
         <td><b>${esc(r.customer_name || '—')}</b>${r.customer_phone ? `<br><span class="muted mono">${esc(r.customer_phone)}</span>` : ''}</td>
         <td>${esc(r.product_name || '—')}${r.order_id ? `<br><span class="muted mono">${esc(r.order_id)}</span>` : ''}</td>
         <td>${esc(r.city || '—')}${r.pincode ? ' · ' + esc(r.pincode) : ''}${installMapLink(r) ? ` · <a href="${esc(installMapLink(r))}" target="_blank" title="Open map">📍</a>` : ''}</td>
-        <td>${badge(r.status)}${r.assigned_tech_name ? `<br><span class="muted" style="font-size:12px">👷 ${esc(r.assigned_tech_name)}</span>` : ''}</td>
+        <td>${badge(r.status)}${r.assigned_tech_name ? `<br><span class="muted" style="font-size:12px">👷 ${esc(r.assigned_tech_name)}</span>` : (r.tech_request_status === 'requested' ? '<br><span class="muted" style="font-size:12px">⏳ tech requested</span>' : '')}</td>
         <td>${r.source === 'public' ? '<span class="pill">public</span>' : '<span class="muted">staff</span>'}</td>
         <td class="muted">${fmtDate(r.created_at)}</td>
         <td><button class="btn sm" data-manage="${r.id}">Manage</button></td></tr>`).join('')}
@@ -247,17 +247,20 @@ function installDetail(r) {
       <b>Assigned technician:</b> ${esc(r.assigned_tech_name)}${r.assigned_tech_phone ? ` · <span class="mono">${esc(r.assigned_tech_phone)}</span> · <a href="https://wa.me/${waNum(r.assigned_tech_phone)}" target="_blank">WhatsApp</a>` : ''}
     </div>` : ''}
     ${w ? `<div style="margin-bottom:14px">
-      <button class="btn" id="findTech">🔍 Find nearest technician</button>
+      ${r.assigned_tech_name
+        ? ''
+        : (r.tech_request_status === 'requested'
+            ? '<span class="pill">⏳ Technician requested — our team is assigning one</span>'
+            : '<button class="btn" id="reqTech">🔧 Request technician</button>')}
       <button class="btn" id="reviewReq"${r.customer_phone ? '' : ' disabled title="No customer phone on file"'}>⭐ Send review request</button>
-      ${r.review_requested_at ? `<span class="muted" style="font-size:12px"> · requested ${fmtDate(r.review_requested_at)}</span>` : ''}
-      <div id="techResults" style="margin-top:10px"></div>
+      ${r.review_requested_at ? `<span class="muted" style="font-size:12px"> · review requested ${fmtDate(r.review_requested_at)}</span>` : ''}
     </div>` : ''}
     ${w ? `<div class="formgrid">
       <label>Status<select id="inStatusSel">${statusSel}</select></label>
       <label class="full">Notes<textarea id="inNotes" rows="3">${esc(r.notes || '')}</textarea></label>
     </div>` : `<div><b>Status:</b> ${badge(r.status)}</div>${r.notes ? `<p>${esc(r.notes)}</p>` : ''}`}
     <div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button>${w ? '<button class="btn primary" id="inSave">Save</button>' : ''}</div>`);
-  const _ft = $('#findTech'); if (_ft) _ft.onclick = () => findNearestFor(r.id);
+  const _rt = $('#reqTech'); if (_rt) _rt.onclick = () => requestTechnician(r.id);
   const _rr = $('#reviewReq'); if (_rr) _rr.onclick = () => sendReviewRequest(r);
   if (w) $('#inSave').onclick = async () => {
     const b = $('#inSave'); b.disabled = true;
@@ -399,42 +402,99 @@ function listingForm(row) {
 }
 
 function waNum(p) { let d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d; }
-async function findNearestFor(id) {
-  const box = $('#techResults'); if (!box) return;
+// Seller: ask Knite ops to assign a technician (no technician data is shown to sellers).
+async function requestTechnician(id) {
+  try {
+    const d = await api('/installations/' + id + '/request-technician', { method: 'POST' });
+    closeModal();
+    toast(d.already ? 'Already requested — our team is on it' : 'Technician requested — our team will assign one');
+    loadInstallations();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ── Operator Dispatch console (platform admin only) ──────────
+VIEWS.dispatch = async () => {
+  const root = $('#viewRoot');
+  root.innerHTML = `
+    <div class="toolbar">
+      <select id="dpStatus"><option value="all">All requests</option><option value="requested">Pending</option><option value="assigned">Assigned</option></select>
+      <span class="muted">Assign a technician, then use Notify customer / Notify seller (enabled once assigned).</span>
+    </div>
+    <div class="panel"><div id="dpList"><p class="empty">Loading…</p></div></div>`;
+  $('#dpStatus').onchange = loadDispatch;
+  loadDispatch();
+};
+async function loadDispatch() {
+  const st = $('#dpStatus')?.value || 'all';
+  const p = new URLSearchParams(); if (st !== 'all') p.set('status', st);
+  try {
+    const rows = await api('/dispatch/requests?' + p);
+    const el = $('#dpList'); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<p class="empty">No requests.</p>'; return; }
+    el.innerHTML = `<table><thead><tr><th>Seller</th><th>Customer</th><th>Product</th><th>Location</th><th>Status</th><th>Requested</th><th></th></tr></thead><tbody>
+      ${rows.map(r => {
+        const map = r.maps_link || (r.latitude != null && r.longitude != null ? `https://www.google.com/maps?q=${r.latitude},${r.longitude}` : '');
+        return `<tr>
+          <td><b>${esc(r.seller)}</b></td>
+          <td>${esc(r.customer_name || '—')}${r.customer_phone ? `<br><span class="muted mono">${esc(r.customer_phone)}</span>` : ''}</td>
+          <td>${esc(r.product_name || '—')}${r.order_id ? `<br><span class="muted mono">${esc(r.order_id)}</span>` : ''}</td>
+          <td>${esc(r.city || '—')}${r.pincode ? ' · ' + esc(r.pincode) : ''}${map ? ` · <a href="${esc(map)}" target="_blank">📍</a>` : ''}</td>
+          <td>${r.status === 'assigned' ? `<span class="badge b-installed">assigned</span>${r.assigned_tech_name ? `<br><span class="muted" style="font-size:12px">👷 ${esc(r.assigned_tech_name)}</span>` : ''}` : badge(r.status)}</td>
+          <td class="muted">${fmtDate(r.created_at)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn sm${r.status === 'requested' ? ' primary' : ''}" data-req="${r.id}">${r.status === 'requested' ? 'Assign' : 'Reassign'}</button>
+            <button class="btn sm" data-notify="customer" data-id="${r.id}" data-wa="${esc(r.customer_wa || '')}" ${r.assigned_tech_name ? '' : 'disabled title="Assign a technician first"'}>💬 Notify customer${r.customer_notified_at ? ' ✓' : ''}</button>
+            <button class="btn sm" data-notify="seller" data-id="${r.id}" data-wa="${esc(r.seller_wa || '')}" ${r.assigned_tech_name ? '' : 'disabled title="Assign a technician first"'}>💬 Notify seller${r.seller_notified_at ? ' ✓' : ''}</button>
+          </td></tr>`;
+      }).join('')}
+    </tbody></table>`;
+    $$('#dpList [data-req]').forEach(b => b.onclick = () => dispatchAssignModal(rows.find(x => x.id === b.dataset.req)));
+    $$('#dpList [data-notify]').forEach(b => b.onclick = () => {
+      const wa = b.dataset.wa;
+      if (!wa) return toast('No phone number on file for the ' + b.dataset.notify, true);
+      window.open(wa, '_blank');   // opens WhatsApp with the prefilled message
+      api('/dispatch/requests/' + b.dataset.id + '/notified', { method: 'POST', body: JSON.stringify({ party: b.dataset.notify }) })
+        .then(loadDispatch).catch(() => {});
+    });
+  } catch (e) { toast(e.message, true); }
+}
+function dispatchAssignModal(rq) {
+  if (!rq) return;
+  openModal(`<h3>Assign technician</h3>
+    <div class="panel" style="padding:12px;margin-bottom:12px">
+      <div><b>${esc(rq.seller)}</b> · ${esc(rq.customer_name || '')}${rq.customer_phone ? ` · <span class="mono">${esc(rq.customer_phone)}</span>` : ''}</div>
+      <div style="margin-top:4px"><b>Product:</b> ${esc(rq.product_name || '—')}${rq.order_id ? ` · ${esc(rq.order_id)}` : ''}</div>
+      <div style="margin-top:4px"><b>Address:</b> ${esc(rq.address || '—')}${rq.city ? ', ' + esc(rq.city) : ''}${rq.pincode ? ' - ' + esc(rq.pincode) : ''}</div>
+    </div>
+    <button class="btn primary" id="dpFind">🔍 Find nearest technician</button>
+    <div id="dpTech" style="margin-top:12px"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button></div>`);
+  $('#dpFind').onclick = () => dispatchNearest(rq.id);
+}
+async function dispatchNearest(id) {
+  const box = $('#dpTech'); if (!box) return;
   box.innerHTML = '<p class="muted">Locating & searching…</p>';
   try {
-    const d = await api('/installations/' + id + '/nearest-technicians');
-    const loc = d.location;
+    const d = await api('/dispatch/requests/' + id + '/nearest-technicians');
     box.innerHTML = `
-      <p class="muted" style="font-size:12px">📍 ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)} (${esc(loc.source)})</p>
-      <div class="panel" style="max-height:240px;overflow:auto">
-        <table><thead><tr><th>Technician</th><th>City</th><th>Dist</th><th>Rating</th><th></th></tr></thead><tbody>
-        ${d.technicians.length ? d.technicians.map((t, i) => `<tr>
-          <td><b>${esc(t.name || '—')}</b>${t.phone ? `<br><span class="muted mono">${esc(t.phone)}</span>` : ''} ${t.source === 'custom' ? '<span class="pill">yours</span>' : ''}</td>
-          <td>${esc(t.city || '—')}</td>
-          <td>${t.distance_km != null ? t.distance_km.toFixed(1) + ' km' : '—'}</td>
-          <td>${t.rating ? '★ ' + t.rating : '—'}</td>
-          <td><button class="btn sm" data-assign="${i}">Assign</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No technicians found nearby.</td></tr>'}
-        </tbody></table>
-      </div>
-      <div class="toolbar" style="margin-top:10px">
-        <input id="mtName" placeholder="…or assign manually: name" style="width:auto">
-        <input id="mtPhone" placeholder="phone" style="width:auto">
-        <button class="btn" id="mtAssign">Assign</button>
-      </div>`;
-    $$('#techResults [data-assign]').forEach(b => b.onclick = () => {
-      const t = d.technicians[+b.dataset.assign];
-      doAssign(id, { tech_name: t.name, tech_phone: t.phone, tech_source: t.source === 'custom' ? 'custom' : 'directory', place_id: t.place_id, distance_km: t.distance_km });
-    });
-    $('#mtAssign').onclick = () => {
-      const n = $('#mtName').value.trim(); if (!n) return toast('Enter a technician name', true);
-      doAssign(id, { tech_name: n, tech_phone: $('#mtPhone').value.trim(), tech_source: 'manual', save_to_roster: true });
-    };
+      <p class="muted" style="font-size:12px">📍 ${d.location.lat.toFixed(4)}, ${d.location.lng.toFixed(4)} (${esc(d.location.source)})</p>
+      <div class="panel" style="max-height:240px;overflow:auto"><table><thead><tr><th>Technician</th><th>City</th><th>Dist</th><th>Rating</th><th></th></tr></thead><tbody>
+      ${d.technicians.length ? d.technicians.map((t, i) => `<tr>
+        <td><b>${esc(t.name || '—')}</b>${t.phone ? `<br><span class="muted mono">${esc(t.phone)}</span>` : ''}</td>
+        <td>${esc(t.city || '—')}</td><td>${t.distance_km != null ? t.distance_km.toFixed(1) + ' km' : '—'}</td>
+        <td>${t.rating ? '★ ' + t.rating : '—'}</td>
+        <td><button class="btn sm" data-pick="${i}">Assign</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No technicians nearby.</td></tr>'}
+      </tbody></table></div>
+      <div class="toolbar" style="margin-top:10px"><input id="dpMName" placeholder="…or assign manually: name" style="width:auto"><input id="dpMPhone" placeholder="phone" style="width:auto"><button class="btn" id="dpMAssign">Assign</button></div>`;
+    $$('#dpTech [data-pick]').forEach(b => b.onclick = () => { const t = d.technicians[+b.dataset.pick]; dispatchDoAssign(id, { tech_name: t.name, tech_phone: t.phone, place_id: t.place_id, distance_km: t.distance_km }); });
+    $('#dpMAssign').onclick = () => { const n = $('#dpMName').value.trim(); if (!n) return toast('Enter a technician name', true); dispatchDoAssign(id, { tech_name: n, tech_phone: $('#dpMPhone').value.trim() }); };
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
-async function doAssign(id, payload) {
-  try { await api('/installations/' + id + '/assign', { method: 'POST', body: JSON.stringify(payload) }); closeModal(); toast('Technician assigned'); loadInstallations(); }
-  catch (e) { toast(e.message, true); }
+async function dispatchDoAssign(id, payload) {
+  try {
+    await api('/dispatch/requests/' + id + '/assign', { method: 'POST', body: JSON.stringify(payload) });
+    closeModal(); toast('Technician assigned — Notify buttons are now enabled on this row'); loadDispatch();
+  } catch (e) { toast(e.message, true); }
 }
 
 // Send a review request to the customer over WhatsApp (Knite-style): one click
@@ -936,15 +996,81 @@ async function deleteProduct(p) {
   catch (e) { toast(e.message, true); }
 }
 
+// ── Technicians (roster) ─────────────────────────────────────
+VIEWS.technicians = async () => {
+  const root = $('#viewRoot');
+  root.innerHTML = `
+    <div class="toolbar">
+      <input id="tcQ" placeholder="Search name / phone / city">
+      <span class="muted">Your technician roster — also used by "Find nearest technician".</span>
+      <div class="spacer"></div>
+      ${can('installations.write') ? '<button class="btn primary" id="tcNew">+ Add technician</button>' : ''}
+    </div>
+    <div class="panel"><div id="tcList"><p class="empty">Loading…</p></div></div>`;
+  const _n = $('#tcNew'); if (_n) _n.onclick = () => technicianForm();
+  let dt; $('#tcQ').oninput = () => { clearTimeout(dt); dt = setTimeout(loadTechnicians, 250); };
+  loadTechnicians();
+};
+async function loadTechnicians() {
+  const p = new URLSearchParams();
+  if ($('#tcQ')?.value) p.set('q', $('#tcQ').value);
+  try {
+    const rows = await api('/technicians?' + p);
+    const el = $('#tcList'); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<p class="empty">No technicians yet.</p>'; return; }
+    const w = can('installations.write');
+    el.innerHTML = `<table><thead><tr><th>Technician</th><th>Phone</th><th>City</th><th>Location</th><th>Status</th>${w ? '<th></th>' : ''}</tr></thead><tbody>
+      ${rows.map(t => `<tr>
+        <td><b>${esc(t.name)}</b></td>
+        <td>${t.phone ? `<span class="mono">${esc(t.phone)}</span> <a href="https://wa.me/${waNum(t.phone)}" target="_blank" title="WhatsApp">💬</a>` : '—'}</td>
+        <td>${esc(t.city || '—')}</td>
+        <td>${(t.latitude != null && t.longitude != null) ? `<a href="https://www.google.com/maps?q=${t.latitude},${t.longitude}" target="_blank">📍 map</a>` : '—'}</td>
+        <td>${t.active ? '<span class="badge b-active">active</span>' : '<span class="badge b-inactive">inactive</span>'}</td>
+        ${w ? `<td><button class="btn sm" data-edit="${t.id}">Edit</button></td>` : ''}</tr>`).join('')}
+    </tbody></table>`;
+    $$('#tcList [data-edit]').forEach(b => b.onclick = () => technicianForm(rows.find(x => x.id === b.dataset.edit)));
+  } catch (e) { const el = $('#tcList'); if (el) el.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function technicianForm(t) {
+  const edit = !!t;
+  openModal(`<h3>${edit ? 'Edit' : 'Add'} technician</h3><form id="tcForm"><div class="formgrid">
+    <label class="full">Name<input name="name" value="${esc(edit ? t.name : '')}" required></label>
+    <label>Phone<input name="phone" value="${esc((edit && t.phone) || '')}"></label>
+    <label>City<input name="city" value="${esc((edit && t.city) || '')}"></label>
+    <label class="full">Address<input name="address" value="${esc((edit && t.address) || '')}"></label>
+    <label>Latitude<input name="latitude" value="${edit && t.latitude != null ? t.latitude : ''}"></label>
+    <label>Longitude<input name="longitude" value="${edit && t.longitude != null ? t.longitude : ''}"></label>
+    ${edit ? `<label>Status<select name="active"><option value="true"${t.active ? ' selected' : ''}>active</option><option value="false"${!t.active ? ' selected' : ''}>inactive</option></select></label>` : ''}
+  </div><div class="modal-actions">${edit ? '<button type="button" class="btn danger" id="tcDel">Delete</button>' : ''}<div style="flex:1"></div><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">${edit ? 'Save' : 'Add'}</button></div></form>`);
+  $('#tcForm').onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector('button.primary'); b.disabled = true;
+    const g = (n) => $(`#tcForm [name=${n}]`).value.trim();
+    const body = { name: g('name'), phone: g('phone'), city: g('city'), address: g('address'), latitude: g('latitude'), longitude: g('longitude') };
+    if (edit) body.active = $('#tcForm [name=active]').value === 'true';
+    try {
+      if (edit) await api('/technicians/' + t.id, { method: 'PATCH', body: JSON.stringify(body) });
+      else await api('/technicians', { method: 'POST', body: JSON.stringify(body) });
+      closeModal(); toast('Saved'); loadTechnicians();
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+  };
+  const del = $('#tcDel'); if (del) del.onclick = async () => { if (!confirm(`Delete ${t.name}?`)) return; try { await api('/technicians/' + t.id, { method: 'DELETE' }); closeModal(); toast('Deleted'); loadTechnicians(); } catch (e) { toast(e.message, true); } };
+}
+
 // ── boot ─────────────────────────────────────────────────────
 async function boot() {
   try {
     ME = await api('/auth/me');
     $('#bizName').textContent = ME.business_name || '';
-    $('#userEmail').textContent = `${ME.email || ''}${ME.role ? ' · ' + (ROLE_LABELS[ME.role] || ME.role) : ''}`;
-    // Hide nav items the user has no permission for.
-    $$('.navlink[data-perm]').forEach(a => a.classList.toggle('hidden', !can(a.dataset.perm)));
-    showApp(); go('dashboard');
+    $('#userEmail').textContent = `${ME.email || ''}${ME.is_platform_admin ? ' · Operator' : (ME.role ? ' · ' + (ROLE_LABELS[ME.role] || ME.role) : '')}`;
+    if (ME.is_platform_admin) {
+      // Operator (Knite ops): show Dispatch, hide the seller modules.
+      $('#navDispatch').classList.remove('hidden');
+      $$('.navlink[data-perm]').forEach(a => a.classList.add('hidden'));
+    } else {
+      $('#navDispatch').classList.add('hidden');
+      $$('.navlink[data-perm]').forEach(a => a.classList.toggle('hidden', !can(a.dataset.perm)));
+    }
+    showApp(); go(ME.is_platform_admin ? 'dispatch' : 'dashboard');
   } catch (e) { showAuth(); }
 }
 window.closeModal = closeModal;
