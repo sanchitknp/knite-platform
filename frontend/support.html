@@ -183,6 +183,7 @@
       .footer-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
     }
   </style>
+  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 </head>
 <body>
 
@@ -289,8 +290,26 @@
         <label>Anything we should know? (optional)</label>
         <textarea id="inst-notes" placeholder="e.g. wall-mount preferred, water inlet on the right, call before arriving…"></textarea>
       </div>
-      <button type="submit" class="btn-submit">Register Installation Request →</button>
-      <p class="form-hint">Installation &amp; service chargeable — charges shared upfront, no hidden costs. We typically respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
+      <div class="form-group">
+        <label>Amazon invoice <span style="color:#64748b;font-weight:500">(optional)</span></label>
+        <input type="file" id="inst-invoice" accept="application/pdf,.pdf">
+        <div class="form-hint" style="margin-top:4px">Upload your Amazon invoice as a PDF — it helps us verify your purchase and warranty faster. (optional)</div>
+      </div>
+      <div class="form-group">
+        <label>Installation payment</label>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label id="pay-online-lbl" style="display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #0ea5e9;background:#f0f9ff;border-radius:10px;cursor:pointer">
+            <input type="radio" name="inst-pay" value="online" checked onchange="updatePayChoice()" style="margin-top:3px;width:18px;min-width:18px;flex:0 0 auto">
+            <span style="flex:1 1 auto;min-width:0"><b>Pay online — ₹600</b><br><span style="font-size:13px;color:#64748b">UPI / cards / net-banking · secure payment via Cashfree</span></span>
+          </label>
+          <label id="pay-cod-lbl" style="display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;cursor:pointer">
+            <input type="radio" name="inst-pay" value="cod" onchange="updatePayChoice()" style="margin-top:3px;width:18px;min-width:18px;flex:0 0 auto">
+            <span style="flex:1 1 auto;min-width:0"><b>Cash on delivery — ₹600</b><br><span style="font-size:13px;color:#64748b">Pay the technician at the time of the visit</span></span>
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit">Pay ₹600 &amp; Book Installation →</button>
+      <p class="form-hint">Installation charge: <b>₹600</b> — pay online now or cash on delivery. We typically respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
     </form>
     <div class="success" id="installSuccess">
       <div class="s-icon">✅</div>
@@ -576,9 +595,80 @@
   }
 
   // ── Submit: installation ──
+  function installBtnLabel() {
+    var m = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
+    return m === 'cod' ? 'Book Installation (₹600 COD) →' : 'Pay ₹600 &amp; Book Installation →';
+  }
+  function updatePayChoice() {
+    var sel = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
+    var btn = document.querySelector('#installForm .btn-submit');
+    if (btn) btn.innerHTML = sel === 'cod' ? 'Book Installation (₹600 COD) →' : 'Pay ₹600 &amp; Book Installation →';
+    ['online', 'cod'].forEach(function (m) {
+      var lbl = document.getElementById('pay-' + m + '-lbl');
+      if (!lbl) return;
+      lbl.style.borderColor = (sel === m) ? '#0ea5e9' : '#cbd5e1';
+      lbl.style.background = (sel === m) ? '#f0f9ff' : '#fff';
+    });
+  }
+  function showInstallSuccess(data, mode) {
+    document.getElementById('installForm').style.display = 'none';
+    document.getElementById('installRef').textContent = data.ref;
+    document.getElementById('installWa').href = waLink(data.ref);
+    var note = document.getElementById('installNote');
+    if (mode === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
+    else if (mode === 'cod') note.innerHTML = '🚚 <b>Cash on delivery — ₹600</b>, payable to the technician at the visit.' + (data.serviceable ? ' Your area is covered.' : '');
+    else note.innerHTML = 'Your booking is saved — our team will contact you on WhatsApp.';
+    document.getElementById('installSuccess').classList.add('show');
+    showToast('✅ Installation booked!');
+    window.scrollTo({ top: document.querySelector('.sup-shell').offsetTop - 40, behavior: 'smooth' });
+  }
+  async function startInstallPayment(ref) {
+    try {
+      var pr = await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/pay', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      var pd = await pr.json();
+      if (!pr.ok || !pd.payment_session_id) throw new Error(pd.error || 'Could not start payment');
+      if (typeof Cashfree !== 'function') throw new Error('Payment could not load — please try again');
+      var cashfree = await Cashfree({ mode: pd.mode === 'production' ? 'production' : 'sandbox' });
+      await cashfree.checkout({ paymentSessionId: pd.payment_session_id, redirectTarget: '_self' });
+      // On _self, Cashfree replaces the page and redirects back to the return URL.
+    } catch (e) {
+      showToast('⚠️ ' + e.message + ' — your booking is saved (ref ' + ref + ').');
+      showInstallSuccess({ ref: ref, serviceable: true }, 'online_failed');
+    }
+  }
+  // Read a File as base64 (strips the data: prefix).
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result).replace(/^data:[^,]+,/, '')); };
+      fr.onerror = reject;
+      fr.readAsDataURL(file);
+    });
+  }
+  // Upload the (optional) Amazon invoice PDF to the booking. Best-effort —
+  // never blocks or fails the booking if storage hiccups.
+  async function uploadInstallInvoice(ref) {
+    var input = document.getElementById('inst-invoice');
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var isPdf = (file.type && file.type.indexOf('pdf') !== -1) || /\.pdf$/i.test(file.name || '');
+    if (!isPdf) { showToast('⚠️ Invoice must be a PDF — skipped.'); return; }
+    if (file.size > 10 * 1024 * 1024) { showToast('⚠️ Invoice too large (max 10 MB) — skipped.'); return; }
+    try {
+      var b64 = await readFileAsBase64(file);
+      await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/invoice', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: b64, filename: file.name }),
+      });
+    } catch (err) { /* best-effort; the booking already succeeded */ }
+  }
+
   async function submitInstall(e) {
     e.preventDefault();
     var btn = e.target.querySelector('.btn-submit');
+    var payMethod = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
     btn.disabled = true; btn.textContent = 'Submitting…';
     var payload = {
       name: document.getElementById('inst-name').value.trim(),
@@ -594,6 +684,7 @@
       latitude: document.getElementById('inst-lat').value || null,
       longitude: document.getElementById('inst-lng').value || null,
       maps_link: document.getElementById('inst-maps').value.trim() || null,
+      payment_method: payMethod,
     };
     try {
       var r = await fetch('/api/support/installation', {
@@ -601,25 +692,46 @@
       });
       var data = await r.json();
       if (r.ok && data.ok) {
-        document.getElementById('installForm').style.display = 'none';
-        document.getElementById('installRef').textContent = data.ref;
-        document.getElementById('installWa').href = waLink(data.ref);
-        var note = document.getElementById('installNote');
-        note.textContent = data.serviceable
-          ? '✅ Your area is covered — expect a call to confirm your slot soon.'
-          : '';
-        document.getElementById('installSuccess').classList.add('show');
-        showToast('✅ Installation request registered!');
-        window.scrollTo({ top: document.querySelector('.sup-shell').offsetTop - 40, behavior: 'smooth' });
+        // Attach the optional Amazon invoice before any payment redirect.
+        btn.textContent = 'Finishing up…';
+        await uploadInstallInvoice(data.ref);
+        if (payMethod === 'online') {
+          btn.textContent = 'Redirecting to payment…';
+          await startInstallPayment(data.ref);
+          return;
+        }
+        showInstallSuccess(data, 'cod');
       } else {
-        btn.disabled = false; btn.textContent = 'Register Installation Request →';
+        btn.disabled = false; btn.innerHTML = installBtnLabel();
         showToast('❌ ' + (data.error || 'Something went wrong. Please try again.'));
       }
     } catch (err) {
-      btn.disabled = false; btn.textContent = 'Register Installation Request →';
+      btn.disabled = false; btn.innerHTML = installBtnLabel();
       showToast('❌ Network error. Please check your connection.');
     }
   }
+  // Return from Cashfree after an installation payment → verify server-side & show status.
+  (function handleInstallPayReturn() {
+    try {
+      var ref = new URLSearchParams(location.search).get('installpay');
+      if (!ref) return;
+      var form = document.getElementById('installForm'); if (form) form.style.display = 'none';
+      document.getElementById('installRef').textContent = ref;
+      document.getElementById('installWa').href = waLink(ref);
+      document.getElementById('installNote').textContent = 'Verifying your payment…';
+      document.getElementById('installSuccess').classList.add('show');
+      fetch('/api/support/installation/' + encodeURIComponent(ref) + '/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref }),
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        var note = document.getElementById('installNote');
+        if (d && d.payment_status === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
+        else note.innerHTML = '⏳ Payment status: <b>' + ((d && d.payment_status) || 'pending') + '</b>. If you just paid, it may take a moment — or message us on WhatsApp (ref ' + ref + ').';
+        history.replaceState({}, '', '/support.html');
+      }).catch(function () {
+        document.getElementById('installNote').textContent = 'We could not auto-verify — please message us on WhatsApp with ref ' + ref + '.';
+      });
+    } catch (_) {}
+  })();
 
   // ── Submit: ticket ──
   async function submitTicket(e) {

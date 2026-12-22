@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complete Your Payment — Knite</title>
+<meta name="description" content="Complete the payment for your Knite RO water purifier installation booking.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0a1628;line-height:1.6}
+a{color:#0369a1;text-decoration:none}
+.hero{background:linear-gradient(135deg,#0a1628 0%,#0d2137 60%,#0a3d62 100%);color:#fff;padding:60px 24px 48px;text-align:center}
+.hero-label{font-size:12px;letter-spacing:3px;color:#7dd3fc;text-transform:uppercase;font-weight:600}
+.hero h1{font-family:Poppins;font-size:34px;font-weight:800;margin:12px 0 10px}
+.hero p{font-size:15px;color:#cbd5e1;max-width:520px;margin:0 auto}
+.wrap{max-width:620px;margin:-30px auto 70px;padding:0 20px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 10px 34px rgba(10,22,40,.08);padding:26px}
+.msg{text-align:center;color:#64748b;padding:30px 10px;font-size:15px}
+.ref-chip{display:inline-block;background:#e0f2fe;color:#0369a1;font-weight:700;font-family:Poppins;padding:6px 16px;border-radius:99px;font-size:14px;letter-spacing:.5px}
+.sec-title{font-family:Poppins;font-size:15px;font-weight:700;color:#0a1628;margin:22px 0 10px}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}
+.d-grid .lbl{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#94a3b8;font-weight:600}
+.d-grid .val{font-size:15px;color:#0a1628;font-weight:500;margin-top:2px}
+.amount-box{margin-top:22px;border:1px solid #e2e8f0;border-radius:14px;padding:18px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.amount-box .a-lbl{font-size:13px;color:#64748b}
+.amount-box .a-val{font-family:Poppins;font-size:26px;font-weight:800;color:#0a1628}
+.amount-box .a-off{font-size:12px;color:#0a8a3a;font-weight:700;margin-left:6px}
+.pay-btn{display:block;width:100%;margin-top:18px;background:#00b4d8;color:#fff;border:none;border-radius:12px;padding:16px;font-family:Poppins;font-weight:700;font-size:17px;cursor:pointer}
+.pay-btn:hover{background:#0ea5e9}.pay-btn:disabled{opacity:.6;cursor:default}
+.secure{text-align:center;font-size:12px;color:#94a3b8;margin-top:12px}
+.banner{border-radius:12px;padding:14px 16px;font-size:14px;font-weight:600;margin-bottom:18px}
+.banner.ok{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+.banner.warn{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.banner.err{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+.foot{text-align:center;color:#64748b;font-size:13px;margin-top:22px;border-top:1px solid #e2e8f0;padding-top:18px}
+.foot a{font-weight:600}
+@media(max-width:600px){.hero h1{font-size:27px}}
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="hero-label">Knite · Secure Payment</div>
+    <h1>Complete Your Payment</h1>
+    <p>Review your installation booking below and pay securely to confirm your slot.</p>
+  </div>
+  <main class="wrap">
+    <div class="panel" id="panel">
+      <div class="msg" id="loading">Loading your booking…</div>
+    </div>
+  </main>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var ref = params.get('ref');
+  var token = params.get('t');
+  var justPaid = params.get('installpay'); // set when returning from Cashfree
+  var panel = document.getElementById('panel');
+  var data = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  function showError(text) {
+    panel.innerHTML = '<div class="banner err">' + esc(text) + '</div>'
+      + '<div class="msg">Please ask Knite to re-share your payment link, or reach us on '
+      + '<a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp</a>.</div>';
+  }
+
+  function detailRow(lbl, val) {
+    if (!val) return '';
+    return '<div><div class="lbl">' + esc(lbl) + '</div><div class="val">' + esc(val) + '</div></div>';
+  }
+
+  // Format an ISO date nicely; pass through free text (e.g. "ASAP") unchanged.
+  function fmtDate(s) {
+    if (!s) return '';
+    var d = new Date(s);
+    if (isNaN(d.getTime()) || !/^\d{4}-\d{2}-\d{2}/.test(String(s))) return s;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function render(banner) {
+    var paid = data.payment_status === 'paid';
+    var addr = [data.address, data.city, data.pincode].filter(Boolean).join(', ');
+    var html = '';
+    if (banner) html += banner;
+    html += '<div style="text-align:center"><span class="ref-chip">' + esc(data.ref) + '</span></div>';
+    html += '<div class="sec-title">Your booking details</div>';
+    html += '<div class="d-grid">'
+      + detailRow('Name', data.name)
+      + detailRow('Phone', data.phone_masked)
+      + detailRow('Product', data.product_name)
+      + detailRow('Preferred date', fmtDate(data.preferred_date))
+      + detailRow('Preferred slot', data.preferred_slot)
+      + '</div>';
+    if (addr) html += '<div class="d-grid" style="margin-top:12px">' + detailRow('Installation address', addr) + '</div>';
+
+    if (paid) {
+      html += '<div class="banner ok" style="margin-top:22px">✅ Payment received — your installation is confirmed. Our team will contact you to finalise the slot.</div>';
+    } else {
+      html += '<div class="amount-box">'
+        + '<div><div class="a-lbl">Amount to pay</div><div class="a-val">₹' + Number(data.amount).toLocaleString('en-IN')
+        + '</div></div>'
+        + '<div style="font-size:12px;color:#64748b;max-width:220px">Prepay your installation online — UPI, cards &amp; net-banking.</div>'
+        + '</div>';
+      html += '<button class="pay-btn" id="payBtn" onclick="window.__pay()">Pay ₹' + Number(data.amount).toLocaleString('en-IN') + ' now →</button>';
+      html += '<div class="secure">🔒 Secured by Cashfree · Knite (Axios Enterprise LLP)</div>';
+    }
+    html += '<div class="foot">Questions? Message us on <a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp (+91 91960 68335)</a> or email <a href="mailto:support@knite.in">support@knite.in</a>.</div>';
+    panel.innerHTML = html;
+  }
+
+  window.__pay = async function () {
+    var btn = document.getElementById('payBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Starting secure payment…'; }
+    try {
+      var pr = await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/pay', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'pay' }),
+      });
+      var pd = await pr.json();
+      if (!pr.ok || !pd.payment_session_id) throw new Error(pd.error || 'Could not start the payment');
+      var cashfree = await Cashfree({ mode: pd.mode === 'production' ? 'production' : 'sandbox' });
+      await cashfree.checkout({ paymentSessionId: pd.payment_session_id, redirectTarget: '_self' });
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Pay now →'; }
+      render('<div class="banner err">❌ ' + esc(e.message || 'Payment could not start. Please try again.') + '</div>');
+    }
+  };
+
+  async function verifyReturn() {
+    try {
+      var r = await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref }),
+      });
+      var d = await r.json();
+      history.replaceState({}, '', '/pay.html?ref=' + encodeURIComponent(ref) + '&t=' + encodeURIComponent(token));
+      if (d && d.payment_status === 'paid') {
+        data.payment_status = 'paid';
+        render();
+      } else {
+        render('<div class="banner warn">⏳ We haven\'t received your payment yet. If you just paid, give it a moment and refresh — or try again below.</div>');
+      }
+    } catch (e) { render(); }
+  }
+
+  async function load() {
+    if (!ref || !token) { showError('This payment link is invalid or incomplete.'); return; }
+    try {
+      var r = await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/public?t=' + encodeURIComponent(token));
+      var d = await r.json();
+      if (!r.ok) { showError(d.error || 'This payment link is invalid or has expired.'); return; }
+      data = d;
+      if (justPaid) {
+        panel.innerHTML = '<div class="msg">Verifying your payment…</div>';
+        verifyReturn();
+      } else {
+        render();
+      }
+    } catch (e) {
+      showError('Could not load your booking. Please check your connection and try again.');
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

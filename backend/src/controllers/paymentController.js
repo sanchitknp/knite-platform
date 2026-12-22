@@ -201,6 +201,26 @@ async function cashfreeWebhook(req, res) {
       [cfOrderId]
     );
     if (!oR.rows.length) {
+      // Not a shop order — is it an installation payment?
+      // Our order_id is `${ref}-${suffix}`, so also match by ref as a safety net.
+      const instRef = String(cfOrderId).replace(/-[a-z0-9]+$/i, '');
+      const iR = await pool.query(
+        `SELECT id FROM installation_requests WHERE cashfree_order_id = $1 OR ref = $2 LIMIT 1`,
+        [cfOrderId, instRef]
+      );
+      if (iR.rows.length) {
+        if (type === 'PAYMENT_SUCCESS_WEBHOOK' || type === 'PAYMENT_SUCCESS') {
+          await pool.query(
+            `UPDATE installation_requests
+                SET payment_status = 'paid', paid_at = COALESCE(paid_at, now()),
+                    cashfree_payment_id = COALESCE(cashfree_payment_id, $2), updated_at = now()
+              WHERE id = $1 AND payment_status <> 'paid'`,
+            [iR.rows[0].id, cfPaymentId]
+          );
+          console.log('[CASHFREE WEBHOOK] installation paid', cfOrderId);
+        }
+        return res.status(200).json({ received: true });
+      }
       console.warn('[CASHFREE WEBHOOK] unknown order', cfOrderId);
       return res.status(200).json({ received: true });
     }

@@ -12,10 +12,45 @@ const zoneService = require('../services/zoneService');
 const wa = require('../services/whatsappService');
 const geocoder = require('../services/geocoder');
 const translator = require('../services/translateService');
+const cf = require('../services/cashfreeService');
+const gcs = require('../services/gcsService');
+const crypto = require('crypto');
+
+// Installation fee: ₹600 — same whether prepaid online via Cashfree or cash-on-delivery.
+const INSTALL_FEE = { online: 600, cod: 600 }; // ₹600 online / ₹600 cash-on-delivery
 
 // ── helpers ─────────────────────────────────────────────────
 const clean = (v) => (typeof v === 'string' ? v.trim() : v) || null;
 const normPhone = (p) => (p || '').replace(/[^0-9]/g, '');
+
+// Internal owners who handle installations/tickets. Each new record is assigned
+// the next owner in strict round-robin (alternating one-by-one across ALL new
+// installations AND tickets); admins can reassign later.
+const OWNERS = ['Anmol', 'Sanchit'];
+// Round-robin via a shared DB sequence — atomic & concurrency-safe, survives
+// restarts. Falls back to random only if the sequence read ever fails.
+async function nextOwner() {
+  try {
+    const r = await db.query(`SELECT nextval('owner_rr_seq') AS n`);
+    return OWNERS[Number(r.rows[0].n) % OWNERS.length];
+  } catch (e) {
+    console.error('[OWNER_RR]', e.message);
+    return OWNERS[Math.floor(Math.random() * OWNERS.length)];
+  }
+}
+const normOwner = (v) => { const o = clean(v); return OWNERS.find((x) => x.toLowerCase() === String(o).toLowerCase()) || null; };
+
+// Append a status-transition event (for the ops matrix). Never throws — a failed
+// audit write must not break the main flow.
+async function logStatusEvent(entityType, id, ref, owner, status, by) {
+  try {
+    await db.query(
+      `INSERT INTO status_events (entity_type, entity_id, ref, owner, status, changed_by)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [entityType, id, ref || null, owner || null, status, by || null]
+    );
+  } catch (e) { console.error('[STATUS_EVENT]', entityType, ref || id, status, e.message); }
+}
 
 /**
  * GET /api/support/check-pincode?pincode=######
@@ -78,14 +113,20 @@ async function createInstallation(req, res) {
   const lat = Number.isFinite(parseFloat(b.latitude)) ? parseFloat(b.latitude) : null;
   const lng = Number.isFinite(parseFloat(b.longitude)) ? parseFloat(b.longitude) : null;
 
+  const owner = await nextOwner();
+  // Installation fee: ₹600 — 'cod' (due on visit) or 'online' (prepaid via Cashfree).
+  const payMethod = clean(b.payment_method) === 'cod' ? 'cod' : 'online';
+  const payAmount = INSTALL_FEE[payMethod];
+  // Unguessable token for the shareable "complete your payment" link (pay.html).
+  const payToken = crypto.randomBytes(16).toString('hex');
   const r = await db.query(
     `INSERT INTO installation_requests
        (ref, name, phone, email, product_slug, product_name, serial_no, purchased_from,
         order_ref, address, city, pincode, zone_id, serviceable,
         preferred_date, preferred_slot, notes, source, shop_customer_id,
-        latitude, longitude, maps_link)
+        latitude, longitude, maps_link, owner, payment_method, payment_amount, payment_status, pay_token)
      VALUES ('KN-INST-' || nextval('installation_ref_seq'),
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17,$18,$19,$20)
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17,$18,$19,$20,$21,$22,$23,'pending',$24)
      RETURNING ref, id, created_at`,
     [
       name, phone, clean(b.email),
@@ -94,12 +135,13 @@ async function createInstallation(req, res) {
       zoneId, serviceable,
       clean(b.preferred_date), clean(b.preferred_slot), clean(b.notes),
       req.shopCustomer?.id || null,
-      lat, lng, clean(b.maps_link),
+      lat, lng, clean(b.maps_link), owner, payMethod, payAmount, payToken,
     ]
   );
 
   const row = r.rows[0];
-  console.log(`[SUPPORT INSTALL] ${row.ref} name=${name} phone=${phone} serial=${serialNo} pincode=${pincode || '–'} serviceable=${serviceable}`);
+  logStatusEvent('installation', row.id, row.ref, owner, 'new', 'website');
+  console.log(`[SUPPORT INSTALL] ${row.ref} name=${name} phone=${phone} serial=${serialNo} pincode=${pincode || '–'} owner=${owner} serviceable=${serviceable}`);
 
   if (lat != null && lng != null) {
     // Customer dropped a precise map pin.
@@ -123,7 +165,166 @@ async function createInstallation(req, res) {
       .catch((e) => console.error(`[GEOCODE] ${row.ref} failed:`, e.message));
   }
 
-  res.json({ ok: true, ref: row.ref, serviceable });
+  res.json({ ok: true, ref: row.ref, serviceable, payment_method: payMethod, amount: payAmount });
+}
+
+// ── Installation payment (Cashfree) ─────────────────────────
+// Public: the customer who just booked pays the ₹600 online fee for their ref.
+async function installationPay(req, res) {
+  if (!cf.isConfigured()) return res.status(503).json({ error: 'Online payment is unavailable right now — please choose Cash on Delivery.' });
+  const ref = clean(req.params.ref);
+  const r = await db.query(`SELECT id, ref, name, phone, email, payment_status, pay_token FROM installation_requests WHERE ref = $1`, [ref]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
+  const I = r.rows[0];
+  if (I.payment_status === 'paid') return res.status(409).json({ error: 'This booking is already paid' });
+  const amount = INSTALL_FEE.online;
+  const cfOrderId = `${ref}-${Date.now().toString(36)}`;
+  // When the customer pays from the shareable pay link, return them back to that
+  // page (with its token) rather than the booking form.
+  const fromPayLink = (req.body && req.body.from === 'pay') && I.pay_token;
+  const returnUrl = fromPayLink
+    ? `https://knite.in/pay.html?ref=${encodeURIComponent(ref)}&t=${encodeURIComponent(I.pay_token)}&installpay=${encodeURIComponent(ref)}`
+    : `https://knite.in/support.html?installpay=${encodeURIComponent(ref)}&phone=${String(I.phone).replace(/\D/g, '').slice(-10)}`;
+  let cfOrder;
+  try {
+    cfOrder = await cf.createOrder({
+      orderId: cfOrderId,
+      amount,
+      customer: { id: 'inst_' + I.id, name: I.name || 'Knite Customer', email: I.email || undefined, phone: I.phone },
+      returnUrl,
+      note: `Knite installation ${ref}`,
+    });
+  } catch (e) {
+    console.error('[INSTALL PAY] createOrder failed:', e.message);
+    return res.status(502).json({ error: 'Could not start payment: ' + e.message });
+  }
+  // Store OUR order_id (what Cashfree echoes in webhooks and accepts in getOrder) —
+  // NOT cfOrder.cf_order_id (their internal numeric id), or the webhook/verify can't match.
+  await db.query(
+    `UPDATE installation_requests
+        SET cashfree_order_id = $1, payment_method = 'online', payment_amount = $2, payment_status = 'pending', updated_at = now()
+      WHERE id = $3`,
+    [cfOrderId, amount, I.id]
+  );
+  console.log(`[INSTALL PAY] ${ref} order ${cfOrderId} ₹${amount}`);
+  res.json({ ok: true, ref, cf_order_id: cfOrderId, payment_session_id: cfOrder.payment_session_id, mode: cf.MODE, amount });
+}
+
+// Public: booking details for the shareable "complete your payment" page (pay.html).
+// Gated by the per-booking pay_token so sequential refs can't be enumerated to
+// harvest customer data. Returns only the fields the customer needs to see.
+async function installationPublic(req, res) {
+  const ref = clean(req.params.ref);
+  const token = clean(req.query.t);
+  if (!ref || !token) return res.status(400).json({ error: 'Invalid link' });
+  const r = await db.query(
+    `SELECT ref, name, phone, product_name, address, city, pincode,
+            preferred_date, preferred_slot, payment_status, pay_token
+       FROM installation_requests WHERE ref = $1`,
+    [ref]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
+  const I = r.rows[0];
+  if (!I.pay_token || token !== I.pay_token) return res.status(403).json({ error: 'Invalid or expired link' });
+  const phone = String(I.phone || '').replace(/\D/g, '');
+  res.json({
+    ref: I.ref,
+    name: I.name,
+    phone_masked: phone.length >= 5 ? phone.slice(0, 2) + '•••••' + phone.slice(-3) : null,
+    product_name: I.product_name,
+    address: I.address,
+    city: I.city,
+    pincode: I.pincode,
+    preferred_date: I.preferred_date,
+    preferred_slot: I.preferred_slot,
+    payment_status: I.payment_status,
+    amount: INSTALL_FEE.online, // online payable amount (₹600)
+  });
+}
+
+// Public: verify an installation payment on return from Cashfree (server-side).
+async function installationVerify(req, res) {
+  if (!cf.isConfigured()) return res.status(503).json({ error: 'Payments unavailable' });
+  const ref = clean((req.body && req.body.ref) || req.params.ref);
+  const r = await db.query(`SELECT id, ref, cashfree_order_id, payment_status, payment_amount FROM installation_requests WHERE ref = $1`, [ref]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
+  const I = r.rows[0];
+  if (I.payment_status === 'paid') return res.json({ ok: true, payment_status: 'paid', amount: Number(I.payment_amount) });
+  if (!I.cashfree_order_id) return res.json({ ok: true, payment_status: I.payment_status });
+  let cfData;
+  try { cfData = await cf.getOrder(I.cashfree_order_id); } catch (e) { return res.status(502).json({ error: e.message }); }
+  let status = I.payment_status;
+  if (cfData.order_status === 'PAID') { status = 'paid'; await markInstallationPaid(I.id, cfData, 'verify'); }
+  res.json({ ok: true, payment_status: status, cashfree_status: cfData.order_status, amount: Number(I.payment_amount) });
+}
+
+// Idempotently mark an installation paid (used by verify + the Cashfree webhook).
+async function markInstallationPaid(id, cfData, source) {
+  await db.query(
+    `UPDATE installation_requests
+        SET payment_status = 'paid', paid_at = COALESCE(paid_at, now()),
+            cashfree_payment_id = COALESCE(cashfree_payment_id, $2), updated_at = now()
+      WHERE id = $1 AND payment_status <> 'paid'`,
+    [id, (cfData && (cfData.cf_order_id || cfData.cf_payment_id)) || null]
+  );
+  console.log(`[INSTALL PAY] marked paid id=${id} via ${source}`);
+}
+
+// Public: attach an (optional) Amazon invoice PDF to an installation booking.
+//   POST /api/support/installation/:ref/invoice   { data(base64), filename }
+//   The PDF is stored PRIVATELY in Google Cloud Storage; we keep only the object
+//   path on the booking. Best-effort by design — the booking already exists, so a
+//   storage error here never blocks it (the frontend ignores failures silently).
+const MAX_INVOICE_BYTES = 10 * 1024 * 1024; // 10 MB
+async function uploadInstallationInvoice(req, res) {
+  const ref = clean(req.params.ref);
+  const { data, filename } = req.body || {};
+  if (!data) return res.status(400).json({ error: 'invoice data (base64) required' });
+
+  const r = await db.query(`SELECT id, ref FROM installation_requests WHERE ref = $1`, [ref]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
+  const I = r.rows[0];
+
+  const buf = Buffer.from(String(data).replace(/^data:[^,]+,/, ''), 'base64');
+  if (!buf.length) return res.status(400).json({ error: 'empty file' });
+  if (buf.length > MAX_INVOICE_BYTES) return res.status(413).json({ error: 'file too large (max 10 MB)' });
+  // Must be a real PDF — first bytes are "%PDF".
+  if (buf.slice(0, 4).toString('latin1') !== '%PDF')
+    return res.status(415).json({ error: 'Only PDF invoices are accepted' });
+
+  const objectName = `installations/${I.ref}/invoice-${Date.now()}.pdf`;
+  let up;
+  try {
+    up = await gcs.uploadObject(objectName, buf, 'application/pdf');
+  } catch (e) {
+    console.error(`[INSTALL INVOICE] upload failed for ${I.ref}:`, e.message);
+    return res.status(502).json({ error: 'Could not store the invoice right now' });
+  }
+  await db.query(
+    `UPDATE installation_requests
+        SET invoice_name = $1, invoice_url = $2, invoice_filename = $3, invoice_uploaded_at = now(), updated_at = now()
+      WHERE id = $4`,
+    [up.name, up.gsUri, (filename || 'invoice.pdf').toString().slice(0, 200), I.id]
+  );
+  console.log(`[INSTALL INVOICE] ${I.ref} stored ${up.gsUri} (${buf.length} bytes)`);
+  res.json({ ok: true, ref: I.ref });
+}
+
+// Admin: stream a booking's stored invoice PDF (auth-gated; bucket stays private).
+//   GET /api/admin/installations/:ref/invoice
+async function getInstallationInvoice(req, res) {
+  const ref = clean(req.params.ref);
+  const r = await db.query(`SELECT invoice_name, invoice_filename FROM installation_requests WHERE ref = $1`, [ref]);
+  if (!r.rowCount || !r.rows[0].invoice_name) return res.status(404).json({ error: 'No invoice on file' });
+  try {
+    const obj = await gcs.downloadObject(r.rows[0].invoice_name);
+    res.setHeader('Content-Type', obj.contentType || 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${(r.rows[0].invoice_filename || 'invoice.pdf').replace(/[^\w.\-]/g, '_')}"`);
+    res.send(obj.buffer);
+  } catch (e) {
+    console.error(`[INSTALL INVOICE] fetch failed for ${ref}:`, e.message);
+    res.status(502).json({ error: 'Could not retrieve the invoice' });
+  }
 }
 
 /**
@@ -147,13 +348,14 @@ async function createTicket(req, res) {
   const lat = Number.isFinite(parseFloat(b.latitude))  ? parseFloat(b.latitude)  : null;
   const lng = Number.isFinite(parseFloat(b.longitude)) ? parseFloat(b.longitude) : null;
 
+  const owner = await nextOwner();
   const r = await db.query(
     `INSERT INTO support_tickets
        (ref, name, phone, email, category, serial_no, product_slug, product_name,
         order_ref, subject, description, address, city, pincode,
-        latitude, longitude, maps_link, source, shop_customer_id)
+        latitude, longitude, maps_link, source, shop_customer_id, owner)
      VALUES ('KN-TKT-' || nextval('ticket_ref_seq'),
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17)
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17,$18)
      RETURNING ref, id, created_at`,
     [
       name, phone, clean(b.email), category, serialNo,
@@ -161,12 +363,13 @@ async function createTicket(req, res) {
       subject, description, clean(b.address), clean(b.city),
       (b.pincode || '').replace(/[^0-9]/g, '') || null,
       lat, lng, clean(b.maps_link),
-      req.shopCustomer?.id || null,
+      req.shopCustomer?.id || null, owner,
     ]
   );
 
   const row = r.rows[0];
-  console.log(`[SUPPORT TICKET] ${row.ref} name=${name} phone=${phone} category=${category} serial=${serialNo}`);
+  logStatusEvent('ticket', row.id, row.ref, owner, 'open', 'website');
+  console.log(`[SUPPORT TICKET] ${row.ref} name=${name} phone=${phone} category=${category} serial=${serialNo} owner=${owner}`);
 
   if (lat != null && lng != null) {
     // Customer shared a precise location (Maps link / current location).
@@ -215,26 +418,30 @@ async function voiceWebhook(req, res) {
       b.delivered != null ? 'Delivered: ' + b.delivered : '',
       clean(b.delivered_when) ? 'When: ' + clean(b.delivered_when) : '',
       clean(b.notes)].filter(Boolean).join(' ');
+    const vOwner = await nextOwner();
     const r = await db.query(
-      `INSERT INTO installation_requests (ref, name, phone, order_ref, notes, source)
-       VALUES ('KN-INST-' || nextval('installation_ref_seq'), $1,$2,$3,$4,'voice-agent')
+      `INSERT INTO installation_requests (ref, name, phone, order_ref, notes, source, owner)
+       VALUES ('KN-INST-' || nextval('installation_ref_seq'), $1,$2,$3,$4,'voice-agent',$5)
        RETURNING ref, id`,
-      [name, phone, clean(b.order_id || b.amazon_order_id), notes]
+      [name, phone, clean(b.order_id || b.amazon_order_id), notes, vOwner]
     );
-    console.log(`[VOICE WEBHOOK] installation ${r.rows[0].ref} phone=${phone}`);
+    logStatusEvent('installation', r.rows[0].id, r.rows[0].ref, vOwner, 'new', 'voice-agent');
+    console.log(`[VOICE WEBHOOK] installation ${r.rows[0].ref} phone=${phone} owner=${vOwner}`);
     return res.json({ ok: true, type: 'installation', ref: r.rows[0].ref, id: r.rows[0].id });
   }
 
   if (['supportticket', 'support', 'ticket', 'service', 'servicerequest'].includes(type)) {
     const problem = clean(b.problem || b.issue || b.description) || 'Reported via voice agent (no detail captured).';
     const model = clean(b.model || b.product || b.product_name);
+    const vOwner = await nextOwner();
     const r = await db.query(
-      `INSERT INTO support_tickets (ref, name, phone, category, product_name, subject, description, source)
-       VALUES ('KN-TKT-' || nextval('ticket_ref_seq'), $1,$2,'other',$3,$4,$5,'voice-agent')
+      `INSERT INTO support_tickets (ref, name, phone, category, product_name, subject, description, source, owner)
+       VALUES ('KN-TKT-' || nextval('ticket_ref_seq'), $1,$2,'other',$3,$4,$5,'voice-agent',$6)
        RETURNING ref, id`,
-      [name, phone, model, model ? (model + ' — reported via voice') : 'Voice support request', problem]
+      [name, phone, model, model ? (model + ' — reported via voice') : 'Voice support request', problem, vOwner]
     );
-    console.log(`[VOICE WEBHOOK] ticket ${r.rows[0].ref} phone=${phone} model=${model || '-'}`);
+    logStatusEvent('ticket', r.rows[0].id, r.rows[0].ref, vOwner, 'open', 'voice-agent');
+    console.log(`[VOICE WEBHOOK] ticket ${r.rows[0].ref} phone=${phone} model=${model || '-'} owner=${vOwner}`);
     return res.json({ ok: true, type: 'support_ticket', ref: r.rows[0].ref, id: r.rows[0].id });
   }
 
@@ -243,22 +450,26 @@ async function voiceWebhook(req, res) {
 
 // ── ADMIN ───────────────────────────────────────────────────
 async function adminListInstallations(req, res) {
-  const { status, limit = 200 } = req.query;
+  const { status, owner, limit = 200 } = req.query;
   // 'active' = the default view: everything except completed/cancelled.
-  let where = '';
+  const conds = [];
   const params = [];
   if (status === 'active') {
-    where = `WHERE i.status IN ('new','contacted','scheduled')`;
+    conds.push(`i.status IN ('new','contacted','scheduled')`);
   } else if (status) {
-    where = `WHERE i.status = $1`;
     params.push(status);
+    conds.push(`i.status = $${params.length}`);
   }
+  const ownerF = normOwner(owner);
+  if (ownerF) { params.push(ownerF); conds.push(`i.owner = $${params.length}`); }
+  const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
     `SELECT i.*, z.name AS zone_name,
             a.tech_name  AS assigned_tech_name,
             a.tech_phone AS assigned_tech_phone,
             a.assigned_at,
-            a.assigned_by
+            a.assigned_by,
+            (SELECT COALESCE(SUM(amount),0) FROM entity_payments p WHERE p.entity_type='installation' AND p.entity_id=i.id) AS paid_total
        FROM installation_requests i
        LEFT JOIN zones z ON z.id = i.zone_id
        LEFT JOIN LATERAL (
@@ -305,6 +516,9 @@ async function assignInstallationTechnician(req, res) {
       WHERE id = $1 AND status IN ('new','contacted')`,
     [installId]
   );
+  if (I.status === 'new' || I.status === 'contacted') {
+    logStatusEvent('installation', installId, I.ref, I.owner, 'scheduled', req.adminUser?.username || 'admin');
+  }
 
   // Installation charges are entered by the admin at assign time: save them so the
   // technician message carries them AND the later customer notification reuses them.
@@ -388,10 +602,13 @@ async function translateMessage(req, res) {
 }
 
 async function adminUpdateInstallation(req, res) {
-  const { status, admin_notes, installation_charge, product_slug, product_name, tech_lang, cust_lang } = req.body;
+  const { status, admin_notes, installation_charge, product_slug, product_name, tech_lang, cust_lang, owner } = req.body;
   const charge = (installation_charge === undefined || installation_charge === null || installation_charge === '')
     ? null
     : String(installation_charge).replace(/[^0-9.]/g, '') || null;
+  const ownerF = owner === undefined ? null : normOwner(owner);
+  const cur = await db.query(`SELECT ref, status, owner FROM installation_requests WHERE id = $1`, [req.params.id]);
+  const C = cur.rows[0];
   await db.query(
     `UPDATE installation_requests
         SET status = COALESCE($1, status),
@@ -401,12 +618,32 @@ async function adminUpdateInstallation(req, res) {
             product_name = COALESCE($5, product_name),
             tech_lang = COALESCE($6, tech_lang),
             cust_lang = COALESCE($7, cust_lang),
+            owner = COALESCE($8, owner),
             updated_at = now()
-      WHERE id = $8`,
+      WHERE id = $9`,
     [status || null, admin_notes === undefined ? null : String(admin_notes).slice(0, 2000), charge, clean(product_slug), clean(product_name),
-     clean(tech_lang), clean(cust_lang), req.params.id]
+     clean(tech_lang), clean(cust_lang), ownerF, req.params.id]
   );
+  if (C && status && status !== C.status) {
+    logStatusEvent('installation', req.params.id, C.ref, ownerF || C.owner, status, req.adminUser?.username || 'admin');
+  }
   res.json({ ok: true });
+}
+
+// Admin: permanently delete an installation request + its related records.
+// installation_assignments cascade via FK; status_events / entity_payments are
+// soft refs we clear explicitly; the GCS invoice (if any) is removed best-effort.
+async function deleteInstallation(req, res) {
+  const id = req.params.id;
+  const r = await db.query(`SELECT ref, invoice_name FROM installation_requests WHERE id = $1`, [id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Installation not found' });
+  const I = r.rows[0];
+  if (I.invoice_name) { gcs.deleteObject(I.invoice_name).catch((e) => console.error('[INSTALL DELETE] GCS invoice cleanup failed:', e.message)); }
+  await db.query(`DELETE FROM status_events   WHERE entity_type = 'installation' AND entity_id = $1`, [id]);
+  await db.query(`DELETE FROM entity_payments WHERE entity_type = 'installation' AND entity_id = $1`, [id]);
+  await db.query(`DELETE FROM installation_requests WHERE id = $1`, [id]); // cascades installation_assignments
+  console.log(`[INSTALL DELETE] ${I.ref} (id=${id}) by ${req.adminUser?.username || 'admin'}`);
+  res.json({ ok: true, ref: I.ref });
 }
 
 // Admin: record that a WhatsApp communication was sent (state tracking per installation).
@@ -444,29 +681,42 @@ async function geocodeInstallationRequest(req, res) {
 }
 
 async function adminListTickets(req, res) {
-  const { status, limit = 200 } = req.query;
-  const where = status ? `WHERE status = $1` : '';
-  const params = status ? [status] : [];
+  const { status, owner, limit = 200 } = req.query;
+  const conds = [];
+  const params = [];
+  if (status) { params.push(status); conds.push(`status = $${params.length}`); }
+  const ownerF = normOwner(owner);
+  if (ownerF) { params.push(ownerF); conds.push(`owner = $${params.length}`); }
+  const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
-    `SELECT * FROM support_tickets ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit)}`,
+    `SELECT support_tickets.*,
+            (SELECT COALESCE(SUM(amount),0) FROM entity_payments p WHERE p.entity_type='ticket' AND p.entity_id=support_tickets.id) AS paid_total
+       FROM support_tickets ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit)}`,
     params
   );
   res.json(r.rows);
 }
 
 async function adminUpdateTicket(req, res) {
-  const { status, priority, admin_notes } = req.body;
+  const { status, priority, admin_notes, owner } = req.body;
+  const ownerF = owner === undefined ? null : normOwner(owner);
+  const cur = await db.query(`SELECT ref, status, owner FROM support_tickets WHERE id = $1`, [req.params.id]);
+  const C = cur.rows[0];
   await db.query(
     `UPDATE support_tickets
         SET status = COALESCE($1, status),
             priority = COALESCE($2, priority),
             admin_notes = COALESCE($3, admin_notes),
+            owner = COALESCE($5, owner),
             updated_at = now()
       WHERE id = $4`,
     [status || null, priority || null,
      admin_notes === undefined ? null : String(admin_notes).slice(0, 2000),
-     req.params.id]
+     req.params.id, ownerF]
   );
+  if (C && status && status !== C.status) {
+    logStatusEvent('ticket', req.params.id, C.ref, ownerF || C.owner, status, req.adminUser?.username || 'admin');
+  }
   res.json({ ok: true });
 }
 
@@ -545,6 +795,20 @@ async function getInstallationTechnicians(req, res) {
     technicians,
     partners,
   });
+}
+
+// Admin: permanently delete a support ticket + its related records. The tech
+// assignment is stored inline on the ticket; status_events / entity_payments are
+// soft refs we clear explicitly.
+async function deleteTicket(req, res) {
+  const id = req.params.id;
+  const r = await db.query(`SELECT ref FROM support_tickets WHERE id = $1`, [id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Ticket not found' });
+  await db.query(`DELETE FROM status_events   WHERE entity_type = 'ticket' AND entity_id = $1`, [id]);
+  await db.query(`DELETE FROM entity_payments WHERE entity_type = 'ticket' AND entity_id = $1`, [id]);
+  await db.query(`DELETE FROM support_tickets WHERE id = $1`, [id]);
+  console.log(`[TICKET DELETE] ${r.rows[0].ref} (id=${id}) by ${req.adminUser?.username || 'admin'}`);
+  res.json({ ok: true, ref: r.rows[0].ref });
 }
 
 /**
@@ -638,6 +902,9 @@ async function assignTicketTechnician(req, res) {
       WHERE id = $6`,
     [techName, techPhone, req.adminUser?.username || 'admin', techLang || null, charge, ticketId]
   );
+  if (T.status === 'open') {
+    logStatusEvent('ticket', ticketId, T.ref, T.owner, 'in_progress', req.adminUser?.username || 'admin');
+  }
 
   // Keep manually-entered ("custom") technicians in the roster for reuse/lookup.
   if (clean(b.source) === 'custom') {
@@ -749,13 +1016,164 @@ async function customerHistory(req, res) {
   res.json({ phone: last10, installations: installations.rows, tickets: tickets.rows });
 }
 
+// Admin: ops matrix — counts by owner × status for installations and tickets,
+// plus average durations between key milestones (from the status_events audit log).
+async function opsMetrics(req, res) {
+  const byOwnerStatus = async (table) => (await db.query(
+    `SELECT COALESCE(owner,'Unassigned') AS owner, status, COUNT(*)::int AS n FROM ${table} GROUP BY owner, status`
+  )).rows;
+  const avgDur = async (etype, from, to) => {
+    const r = await db.query(
+      `WITH o AS (SELECT entity_id, MIN(changed_at) t FROM status_events WHERE entity_type=$1 AND status=$2 GROUP BY entity_id),
+            d AS (SELECT entity_id, MIN(changed_at) t FROM status_events WHERE entity_type=$1 AND status=$3 GROUP BY entity_id)
+       SELECT ROUND(AVG(EXTRACT(EPOCH FROM (d.t - o.t))/3600.0)::numeric, 1) AS avg_h, COUNT(*)::int AS n
+         FROM o JOIN d ON d.entity_id = o.entity_id WHERE d.t >= o.t`,
+      [etype, from, to]
+    );
+    return { avg_hours: r.rows[0].avg_h != null ? Number(r.rows[0].avg_h) : null, n: r.rows[0].n };
+  };
+  const [instOS, tktOS] = await Promise.all([
+    byOwnerStatus('installation_requests'),
+    byOwnerStatus('support_tickets'),
+  ]);
+  const [iSched, iInst, tRes, tClosed] = await Promise.all([
+    avgDur('installation', 'new', 'scheduled'),
+    avgDur('installation', 'new', 'installed'),
+    avgDur('ticket', 'open', 'resolved'),
+    avgDur('ticket', 'open', 'closed'),
+  ]);
+  res.json({
+    owners: OWNERS,
+    installations: {
+      statuses: ['new', 'contacted', 'scheduled', 'installed', 'cancelled'],
+      by_owner_status: instOS, total: instOS.reduce((s, x) => s + x.n, 0),
+      durations: { new_to_scheduled: iSched, new_to_installed: iInst },
+    },
+    tickets: {
+      statuses: ['open', 'in_progress', 'waiting', 'resolved', 'closed'],
+      by_owner_status: tktOS, total: tktOS.reduce((s, x) => s + x.n, 0),
+      durations: { open_to_resolved: tRes, open_to_closed: tClosed },
+    },
+  });
+}
+
+// ── Payments WE make for an installation/ticket (technician payout, parts,
+// travel, etc.) — a running log per record, each with an amount + reason. ──
+const payEntity = (v) => (v === 'ticket' ? 'ticket' : 'installation');
+
+async function listPayments(req, res) {
+  const etype = payEntity(req.query.entity_type);
+  const id = clean(req.query.entity_id);
+  if (!id) return res.status(400).json({ error: 'entity_id is required' });
+  const r = await db.query(
+    `SELECT id, amount, reason, created_by, created_at
+       FROM entity_payments WHERE entity_type=$1 AND entity_id=$2 ORDER BY created_at DESC`,
+    [etype, id]
+  );
+  const total = r.rows.reduce((s, x) => s + Number(x.amount || 0), 0);
+  res.json({ payments: r.rows, total });
+}
+
+async function addPayment(req, res) {
+  const b = req.body || {};
+  const etype = payEntity(b.entity_type);
+  const id = clean(b.entity_id);
+  const amount = parseFloat(String(b.amount == null ? '' : b.amount).replace(/[^0-9.]/g, ''));
+  if (!id) return res.status(400).json({ error: 'entity_id is required' });
+  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'A valid amount is required' });
+  const r = await db.query(
+    `INSERT INTO entity_payments (entity_type, entity_id, ref, amount, reason, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, amount, reason, created_by, created_at`,
+    [etype, id, clean(b.ref), amount, clean(b.reason), req.adminUser?.username || 'admin']
+  );
+  console.log(`[PAYMENT] ${etype} ${clean(b.ref) || id} ₹${amount} by ${req.adminUser?.username || 'admin'} — ${clean(b.reason) || ''}`);
+  res.json({ ok: true, payment: r.rows[0] });
+}
+
+async function deletePayment(req, res) {
+  await db.query(`DELETE FROM entity_payments WHERE id=$1`, [req.params.id]);
+  res.json({ ok: true });
+}
+
+// Warranty length (months) inferred from a product's NAME, used as a fallback when
+// no product_slug resolves a catalogue row (e.g. the Amazon-only Aqua Flux, or
+// installations where the customer didn't pick a specific model).
+//   Aqua Flux / Flux / Core → 12mo · Shield / Prime → 24mo · Edge → 48mo
+const warrantyFromName = (name) => {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('edge')) return 48;
+  if (n.includes('shield') || n.includes('prime')) return 24;
+  if (n.includes('flux') || n.includes('core') || n.includes('aqua')) return 12;
+  return null;
+};
+
+// Public: warranty lookup by mobile number — pulls the customer's products from
+// website orders + installation bookings and computes each warranty's expiry.
+async function warrantyCheck(req, res) {
+  const last10 = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+  if (last10.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+
+  const orders = await db.query(
+    `SELECT o.order_number AS reference, o.created_at AS purchase_date,
+            i.product_name, p.slug AS product_slug, p.warranty_months
+       FROM shop_orders o
+       JOIN shop_order_items i ON i.order_id = o.id
+       LEFT JOIN products p ON p.id = i.product_id
+      WHERE right(regexp_replace(o.customer_phone, '\\D', '', 'g'), 10) = $1
+        AND COALESCE(o.status, '') <> 'cancelled'
+        AND NOT (COALESCE(o.payment_method, '') = 'online' AND COALESCE(o.payment_status, '') <> 'paid')
+      ORDER BY o.created_at DESC`,
+    [last10]
+  ).catch(() => ({ rows: [] }));
+
+  const installs = await db.query(
+    `SELECT i.ref AS reference, i.created_at AS purchase_date, i.product_name, i.product_slug, i.serial_no,
+            (SELECT warranty_months FROM products WHERE slug = i.product_slug) AS warranty_months
+       FROM installation_requests i
+      WHERE right(regexp_replace(i.phone, '\\D', '', 'g'), 10) = $1
+      ORDER BY i.created_at DESC`,
+    [last10]
+  ).catch(() => ({ rows: [] }));
+
+  const mkItem = (source, r) => {
+    const wm = (r.warranty_months != null && r.warranty_months !== '') ? Number(r.warranty_months) : warrantyFromName(r.product_name);
+    let expiry = null, status = 'unknown', daysRemaining = null;
+    if (r.purchase_date && wm != null) {
+      expiry = new Date(r.purchase_date);
+      expiry.setMonth(expiry.getMonth() + wm);
+      daysRemaining = Math.ceil((expiry - new Date()) / 86400000);
+      status = daysRemaining >= 0 ? 'active' : 'expired';
+    }
+    return {
+      source, reference: r.reference, product_name: r.product_name || 'Knite RO Purifier',
+      serial_no: r.serial_no || null, purchase_date: r.purchase_date,
+      warranty_months: wm, expiry_date: expiry ? expiry.toISOString() : null,
+      status, days_remaining: daysRemaining,
+    };
+  };
+
+  const items = [
+    ...orders.rows.map((r) => mkItem('Website order', r)),
+    ...installs.rows.map((r) => mkItem('Installation', r)),
+  ];
+  res.json({ phone: last10, items });
+}
+
 module.exports = {
   checkPincode,
   createInstallation,
+  installationPay,
+  installationPublic,
+  installationVerify,
+  uploadInstallationInvoice,
+  getInstallationInvoice,
+  warrantyCheck,
   createTicket,
   voiceWebhook,
   adminListInstallations,
   adminUpdateInstallation,
+  deleteInstallation,
+  deleteTicket,
   translateMessage,
   logCommunication,
   geocodeInstallationRequest,
@@ -767,4 +1185,8 @@ module.exports = {
   assignTicketTechnician,
   geocodeTicketRequest,
   customerHistory,
+  opsMetrics,
+  listPayments,
+  addPayment,
+  deletePayment,
 };

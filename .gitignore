@@ -81,3 +81,6 @@ frontend/products_bak_*/
 # local scratch
 tmp/
 backend/data/
+
+# Service-account key for GCS invoice storage (never commit)
+backend/secrets/

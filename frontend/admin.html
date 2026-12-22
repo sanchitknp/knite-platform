@@ -39,7 +39,12 @@
   .nav-item:hover { background: #1a3a5c; color: #e0e0e0; }
   .nav-item.active { background: #1a3a5c; color: #00d4aa; border-left-color: #00d4aa; }
   .nav-item .icon { font-size: 16px; }
-  .sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid #1e3a55; }
+  /* Let the nav list scroll when it outgrows the viewport; logo + footer stay put */
+  .sidebar nav { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  .sidebar nav::-webkit-scrollbar { width: 7px; }
+  .sidebar nav::-webkit-scrollbar-thumb { background: #1e3a55; border-radius: 4px; }
+  .sidebar nav::-webkit-scrollbar-thumb:hover { background: #2a4a6a; }
+  .sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid #1e3a55; flex: 0 0 auto; }
   .sidebar-footer a {
     display: block; color: #64b5f6; text-decoration: none;
     font-size: 13px; padding: 6px 0;
@@ -220,6 +225,21 @@
     box-shadow: 0 10px 30px rgba(0,0,0,.45);
     white-space: pre-wrap; word-break: break-word; display: none; pointer-events: none;
   }
+  /* ── Team Board (Kanban) ── */
+  .kb-wrap { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; align-items: flex-start; }
+  .kb-col { flex: 1 1 0; min-width: 250px; background: #0a1826; border: 1px solid #1e3a5a; border-radius: 10px; display: flex; flex-direction: column; }
+  .kb-col-head { padding: 10px 12px; font-weight: 700; font-size: 13px; color: #cbd5e1; border-bottom: 1px solid #16304a; display: flex; justify-content: space-between; align-items: center; }
+  .kb-col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+  .kb-col.drag-over { outline: 2px dashed #25d366; outline-offset: -4px; }
+  .kb-card { background: #0d1f2d; border: 1px solid #2a4a6a; border-radius: 8px; padding: 10px 12px; cursor: grab; transition: border-color .15s, transform .05s; }
+  .kb-card:hover { border-color: #64b5f6; }
+  .kb-card:active { cursor: grabbing; }
+  .kb-card.dragging { opacity: .4; }
+  .kb-key { font-family: monospace; font-size: 10px; color: #6a8aa8; }
+  .kb-title { font-size: 13px; color: #e0e0e0; font-weight: 600; margin: 3px 0 7px; line-height: 1.35; }
+  .kb-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #8aa; }
+  .kb-badge { padding: 1px 7px; border-radius: 50px; font-size: 10px; font-weight: 600; text-transform: capitalize; }
+  .kb-ava { width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
@@ -252,6 +272,8 @@
     <div class="nav-item" onclick="showSection('communications')"><span class="icon">💬</span> Communications</div>
     <div class="nav-item" onclick="showSection('safety-claims')"><span class="icon">🛡️</span> Safety Claims</div>
     <div class="nav-item" onclick="showSection('tickets')"><span class="icon">🎫</span> Support Tickets</div>
+    <div class="nav-item" onclick="showSection('matrix')"><span class="icon">📊</span> Ops Matrix</div>
+    <div class="nav-item" onclick="showSection('board')"><span class="icon">📋</span> Team Board</div>
     <div class="nav-item" onclick="showSection('coverage')"><span class="icon">🗺️</span> Coverage Map</div>
     <div class="nav-item" onclick="showSection('shop-products')"><span class="icon">📦</span> Shop Products</div>
     <div class="nav-item" onclick="showSection('shop-orders')"><span class="icon">🛒</span> Shop Orders</div>
@@ -401,6 +423,11 @@
         <option value="installed">Installed</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      <select id="inst-owner-filter" onchange="loadInstallations()" title="Filter by owner" style="padding:6px 12px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">
+        <option value="">👤 All owners</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+      </select>
     </div>
     <div class="card">
       <div class="card-header"><span class="title" id="inst-count">Installation Requests</span></div>
@@ -476,11 +503,41 @@
         <option value="resolved">Resolved</option>
         <option value="closed">Closed</option>
       </select>
+      <select id="tkt-owner-filter" onchange="loadTickets()" title="Filter by owner" style="padding:6px 12px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">
+        <option value="">👤 All owners</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+      </select>
     </div>
     <div class="card">
       <div class="card-header"><span class="title" id="tkt-count">Support Tickets</span></div>
       <div class="card-body" id="ticketsTable"><div class="loading">Loading...</div></div>
     </div>
+  </div>
+
+  <!-- OPS MATRIX -->
+  <div class="section" id="section-matrix">
+    <div class="page-title">Ops Matrix</div>
+    <div class="page-subtitle">Installations &amp; tickets by owner and status, plus average turnaround times</div>
+    <div class="refresh-bar"><button class="btn btn-secondary" onclick="loadMetrics()">🔄 Refresh</button></div>
+    <div id="metricsBody"><div class="loading">Loading...</div></div>
+  </div>
+
+  <!-- TEAM BOARD -->
+  <div class="section" id="section-board">
+    <div class="page-title">Team Board</div>
+    <div class="page-subtitle">Internal task board — create, assign, track &amp; discuss. Drag cards between columns.</div>
+    <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="newBoardTask()">＋ New Task</button>
+      <button class="btn btn-secondary" onclick="loadBoard()">🔄 Refresh</button>
+      <select id="board-assignee-filter" onchange="loadBoard()" title="Filter by assignee" style="padding:6px 12px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">
+        <option value="">👤 All assignees</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+        <option value="unassigned">Unassigned</option>
+      </select>
+    </div>
+    <div id="boardWrap" class="kb-wrap"><div class="loading">Loading...</div></div>
   </div>
 
   <!-- INVITE TECHNICIANS -->
@@ -781,6 +838,8 @@ function renderSection(name) {
     communications: loadCommunications,
     'safety-claims': loadSafetyClaims,
     tickets: loadTickets,
+    matrix: loadMetrics,
+    board: loadBoard,
     coverage: loadCoverage,
     'shop-products': loadShopProducts,
     'shop-orders': loadShopOrders,
@@ -2200,8 +2259,12 @@ function techFollowup(i) {
   const techName = (t.business_name || '').trim();
   const ref = (at.ref || '').trim();
   const cust = (at.name || '').trim();
-  const reviewLink = at.product_slug
-    ? ('https://knite.in/product.html?slug=' + encodeURIComponent(at.product_slug) + '#reviews')
+  // Use the SAME Amazon "create review" link the customer Send-Review flow sends
+  // (keyed by the installation's product), so the technician hands the customer the
+  // real review URL — not a knite.in product page.
+  const asin = at.product_slug && KNITE_ASIN[at.product_slug];
+  const reviewLink = asin
+    ? ('https://www.amazon.in/review/create-review?asin=' + asin)
     : 'https://knite.in/shop';
   const msg = [
     'Hi' + (techName ? ' ' + techName : '') + '! This is Team Knite' + (ref ? ' regarding installation ' + ref : '') + (cust ? ' for ' + cust : '') + '.',
@@ -2618,7 +2681,9 @@ async function copyAddr(id) {
 
 async function loadInstallations() {
   const status = document.getElementById('inst-filter')?.value || '';
-  const url = `${API}/api/admin/installations${status ? '?status=' + status : ''}`;
+  const owner = document.getElementById('inst-owner-filter')?.value || '';
+  const qs = [status && 'status=' + encodeURIComponent(status), owner && 'owner=' + encodeURIComponent(owner)].filter(Boolean).join('&');
+  const url = `${API}/api/admin/installations${qs ? '?' + qs : ''}`;
   try {
     const rows = await fetch(url).then(r => r.json());
     window._installRows = rows;
@@ -2639,7 +2704,7 @@ async function loadInstallations() {
     document.getElementById('installationsTable').innerHTML = `
       <table>
         <thead>
-          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Model</th><th>Bought</th><th>Address</th><th>City / State</th><th>Pincode</th><th>Location</th><th>Status</th><th>Assigned Tech</th><th>Action</th></tr>
+          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Model</th><th>Bought</th><th>Address</th><th>City / State</th><th>Pincode</th><th>Location</th><th>Owner</th><th>Payment</th><th>Status</th><th>Assigned Tech</th><th>Action</th></tr>
         </thead>
         <tbody>
           ${rows.map(l => `
@@ -2669,6 +2734,8 @@ async function loadInstallations() {
                 : (l.maps_link
                     ? `<a href="${l.maps_link}" target="_blank" style="color:#64b5f6">📍 Link</a>`
                     : `<button onclick="geocodeInstall('${l.id}')" style="padding:3px 7px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:10px;cursor:pointer;white-space:nowrap" title="Derive approximate coordinates from the typed address">📍 Locate</button>`)}</td>
+              <td><select onchange="setInstallOwner('${l.id}', this.value)" title="Owner" style="padding:3px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px;cursor:pointer">${!l.owner ? '<option value="" selected>—</option>' : ''}${['Anmol','Sanchit'].map(o => `<option value="${o}"${l.owner === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
+              <td><button onclick="installPaymentInfo('${l.id}')" title="Payment details" style="background:transparent;border:none;cursor:pointer;padding:0">${installPayBadge(l)}</button></td>
               <td><select onchange="updateInstallation('${l.id}', this.value)" title="Change status" style="padding:3px 10px;background:#0d1f2d;border:1px solid ${INST_STATUS_COLORS[l.status] || '#888'};border-radius:50px;color:${INST_STATUS_COLORS[l.status] || '#e0e0e0'};font-size:11px;font-weight:600;text-transform:uppercase;cursor:pointer">${['new','contacted','scheduled','installed','cancelled'].map(s => `<option value="${s}"${l.status === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
               <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.assigned_tech_name||'').replace(/"/g,'&quot;')}">${l.assigned_tech_name}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${l.assigned_tech_phone}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+l.assigned_by : ''}</div>` : '<span style="color:#4a6a8c">–</span>'}</td>
               <td>
@@ -2678,6 +2745,8 @@ async function loadInstallations() {
                   <button onclick="customTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
                   <button onclick="goToComms('${l.id}')" title="Open this customer's communications" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💬 Comms${(() => { const n = [l.notified_at, l.status_asked_at, l.review_sent_at].filter(Boolean).length; return n ? ' · ' + n + '/3' : ''; })()}</button>
                   <button onclick="editInstallNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this installation'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
+                  <button onclick="managePayments('installation','${l.id}','${l.ref}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
+                  <button onclick="deleteInstallation('${l.id}','${_esc(l.ref)}')" title="Permanently delete this installation request" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
                 </div>
               </td>
             </tr>
@@ -2695,6 +2764,69 @@ async function updateInstallation(id, status) {
   });
   showToast('Installation updated → ' + status);
   loadInstallations();
+}
+async function setInstallOwner(id, owner) {
+  if (!owner) return;
+  await fetch(`${API}/api/admin/installations/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner })
+  });
+  showToast('👤 Owner → ' + owner);
+  loadInstallations();
+}
+// Customer installation-fee payment: at-a-glance badge + details popup (₹, method, status, Cashfree ref).
+function installPayBadge(l) {
+  const amt = (l.payment_amount != null && l.payment_amount !== '') ? '₹' + Number(l.payment_amount).toLocaleString('en-IN') : '';
+  const pill = (c, t) => `<span style="background:${c}22;color:${c};border:1px solid ${c}55;padding:2px 9px;border-radius:50px;font-size:11px;font-weight:600;white-space:nowrap">${t}</span>`;
+  if (l.payment_method === 'cod') return pill('#f59e0b', '🚚 COD' + (amt ? ' · ' + amt : ''));
+  if (l.payment_method === 'online' && l.payment_status === 'paid') return pill('#10b981', '✅ Paid' + (amt ? ' · ' + amt : ''));
+  if (l.payment_method === 'online') return pill('#f97316', '⏳ Unpaid' + (amt ? ' · ' + amt : ''));
+  return '<span style="color:#4a6a8c">—</span>';
+}
+function installPaymentInfo(id) {
+  const l = (window._installRows || []).find(r => String(r.id) === String(id));
+  if (!l) { showToast('Refresh — installation not found'); return; }
+  const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #16304a"><span style="color:#6a8aa8;flex:0 0 auto">${k}</span><span style="color:#e0e0e0;text-align:right;word-break:break-all">${v}</span></div>`;
+  const amt = (l.payment_amount != null && l.payment_amount !== '') ? '₹' + Number(l.payment_amount).toLocaleString('en-IN') : '—';
+  const method = l.payment_method === 'cod' ? 'Cash on Delivery' : l.payment_method === 'online' ? 'Online (Cashfree)' : '—';
+  const status = l.payment_status === 'paid' ? '✅ Paid' : (l.payment_method === 'cod' ? '🚚 Due on delivery' : '⏳ Pending');
+  showModal('💳 Payment · ' + _esc(l.ref), `
+    ${row('Amount', amt)}
+    ${row('Method', method)}
+    ${row('Status', status)}
+    ${l.paid_at ? row('Paid at', new Date(l.paid_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })) : ''}
+    ${l.cashfree_order_id ? row('Reference (order ID)', _esc(l.cashfree_order_id)) : ''}
+    ${l.cashfree_payment_id ? row('Cashfree payment ID', _esc(l.cashfree_payment_id)) : ''}
+    ${l.invoice_name ? row('Amazon invoice', '<a href="/api/admin/installations/' + encodeURIComponent(l.ref) + '/invoice" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:600">📄 View PDF</a>' + (l.invoice_uploaded_at ? ' <span style="color:#6a8aa8;font-size:11px">· ' + new Date(l.invoice_uploaded_at).toLocaleDateString('en-IN') + '</span>' : '')) : ''}
+    ${(l.payment_method === 'cod') ? '<div style="color:#6a8aa8;font-size:12px;margin-top:10px">Cash on delivery — amount to be collected by the technician at the visit.</div>' : ''}
+    ${(l.payment_method === 'online' && l.payment_status !== 'paid') ? '<div style="color:#f59e0b;font-size:12px;margin-top:10px">Online payment selected but not completed yet.</div>' : ''}
+    ${(l.payment_status !== 'paid' && l.pay_token) ? `
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #16304a">
+        <div style="color:#9fdcff;font-size:12px;font-weight:600;margin-bottom:6px">🔗 Share a payment link — the customer sees their booking &amp; pays online</div>
+        <input id="payLinkInput" readonly value="https://knite.in/pay.html?ref=${encodeURIComponent(l.ref)}&amp;t=${encodeURIComponent(l.pay_token)}" onclick="this.select()" style="width:100%;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#9fdcff;font-size:12px;box-sizing:border-box">
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button onclick="copyPayLink()" style="padding:8px 14px;background:#10243a;border:1px solid #38bdf8;border-radius:6px;color:#38bdf8;font-size:12px;font-weight:600;cursor:pointer">📋 Copy link</button>
+          <button onclick="waPayLink('${l.id}')" style="padding:8px 14px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:12px;font-weight:600;cursor:pointer">🟢 Send on WhatsApp</button>
+        </div>
+      </div>` : ''}
+  `);
+}
+// Copy the shareable installation payment link to the clipboard.
+function copyPayLink() {
+  const el = document.getElementById('payLinkInput'); if (!el) return;
+  el.select();
+  const done = () => showToast('📋 Payment link copied');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, () => { document.execCommand('copy'); done(); });
+  else { document.execCommand('copy'); done(); }
+}
+// WhatsApp the customer their shareable payment link.
+function waPayLink(id) {
+  const l = (window._installRows || []).find(r => String(r.id) === String(id));
+  if (!l || !l.pay_token) { showToast('Refresh — link unavailable'); return; }
+  const url = 'https://knite.in/pay.html?ref=' + encodeURIComponent(l.ref) + '&t=' + encodeURIComponent(l.pay_token);
+  let num = String(l.phone || '').replace(/\D/g, ''); if (num.length === 10) num = '91' + num;
+  if (!num) { showToast('Customer has no phone number'); return; }
+  const msg = 'Hi ' + (l.name || 'there') + ', please complete the payment for your Knite installation booking (' + l.ref + ') here:\n' + url + '\n\nYou can review your booking details and pay securely online (UPI / cards / net-banking). Thank you! — Team Knite';
+  window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
 }
 // Admin custom comment per installation (saved to installation_requests.admin_notes)
 function editInstallNote(id) {
@@ -2729,6 +2861,35 @@ function editTicketNote(id) {
       loadTickets();
     } catch (e) { showToast('Could not save comment: ' + e.message); }
   });
+}
+// ── Delete installation / support-ticket requests (admin, permanent) ──
+function _deleteConfirmModal(kind, id, ref) {
+  const what = kind === 'ticket' ? 'support ticket' : 'installation request';
+  showModal('🗑️ Delete ' + what, `
+    <div style="color:#e0e0e0;font-size:14px">Permanently delete ${what} <b>${_esc(ref || '')}</b>?</div>
+    <div style="color:#f59e0b;font-size:13px;margin-top:10px;line-height:1.5">This also removes its status history and any logged payouts${kind === 'ticket' ? '' : ' (and the uploaded invoice, if any)'}. <b>This cannot be undone.</b></div>
+    <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
+      <button onclick="hideModal()" style="padding:9px 16px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#cfe3f5;font-size:13px;font-weight:600;cursor:pointer">Cancel</button>
+      <button id="delConfirmBtn" onclick="confirmDeleteEntity('${kind}','${id}','${_esc(ref || '')}')" style="padding:9px 16px;background:#3a1515;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:13px;font-weight:700;cursor:pointer">Delete permanently</button>
+    </div>`);
+}
+function deleteInstallation(id, ref) { _deleteConfirmModal('installation', id, ref); }
+function deleteTicket(id, ref) { _deleteConfirmModal('ticket', id, ref); }
+async function confirmDeleteEntity(kind, id, ref) {
+  const btn = document.getElementById('delConfirmBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+  const url = `${API}/api/admin/${kind === 'ticket' ? 'tickets' : 'installations'}/${id}`;
+  try {
+    const r = await fetch(url, { method: 'DELETE', credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    hideModal();
+    showToast('🗑️ Deleted ' + (ref || ''));
+    if (kind === 'ticket') loadTickets(); else loadInstallations();
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Delete permanently'; }
+    showToast('Could not delete: ' + e.message);
+  }
 }
 // Popup: this customer's full installation + support history, matched by mobile number.
 async function customerHistory(id) {
@@ -3193,7 +3354,9 @@ async function saveTechnician(reqId, ref, pincode, zoneId) {
 const TKT_STATUS_COLORS = { open: '#f59e0b', in_progress: '#3b82f6', waiting: '#8b5cf6', resolved: '#10b981', closed: '#6b7280' };
 async function loadTickets() {
   const status = document.getElementById('tkt-filter')?.value || '';
-  const url = `${API}/api/admin/tickets${status ? '?status=' + status : ''}`;
+  const owner = document.getElementById('tkt-owner-filter')?.value || '';
+  const qs = [status && 'status=' + encodeURIComponent(status), owner && 'owner=' + encodeURIComponent(owner)].filter(Boolean).join('&');
+  const url = `${API}/api/admin/tickets${qs ? '?' + qs : ''}`;
   try {
     const rows = await fetch(url).then(r => r.json());
     window._ticketRows = rows;
@@ -3205,7 +3368,7 @@ async function loadTickets() {
     document.getElementById('ticketsTable').innerHTML = `
       <table>
         <thead>
-          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Category</th><th>Serial No.</th><th>Subject</th><th>Description</th><th>Location</th><th>Status</th><th>Assigned Tech</th><th>Action</th></tr>
+          <tr><th>Date</th><th>Ref</th><th>Name</th><th>Phone</th><th>Category</th><th>Serial No.</th><th>Subject</th><th>Description</th><th>Location</th><th>Owner</th><th>Status</th><th>Assigned Tech</th><th>Action</th></tr>
         </thead>
         <tbody>
           ${rows.map(l => `
@@ -3226,6 +3389,7 @@ async function loadTickets() {
                     : ((l.maps_link && /^https?:\/\//i.test(l.maps_link)) ? `<a href="${_esc(l.maps_link)}" target="_blank" rel="noopener" style="color:#64b5f6;white-space:nowrap">📍 Map</a>` : '') + `<button onclick="geocodeTicket('${l.id}')" title="Derive approximate coordinates from the typed address so a nearby technician can be found" style="padding:2px 7px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:10px;cursor:pointer;white-space:nowrap">📍 Locate</button>`}</span>
                 </div>
               </td>
+              <td><select onchange="setTicketOwner('${l.id}', this.value)" title="Owner" style="padding:3px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px;cursor:pointer">${!l.owner ? '<option value="" selected>—</option>' : ''}${['Anmol','Sanchit'].map(o => `<option value="${o}"${l.owner === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
               <td><span style="background:${TKT_STATUS_COLORS[l.status] || '#888'}22;color:${TKT_STATUS_COLORS[l.status] || '#888'};border:1px solid ${TKT_STATUS_COLORS[l.status] || '#888'}44;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:600;text-transform:uppercase">${(l.status||'').replace(/_/g,' ')}</span></td>
               <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.assigned_tech_name||'').replace(/"/g,'&quot;')}">${_esc(l.assigned_tech_name)}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${_esc(l.assigned_tech_phone)}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+_esc(l.assigned_by) : ''}</div>${(l.visit_charge != null && String(l.visit_charge).trim() !== '') ? `<div style="color:#ffd166;font-size:10px">₹${_esc(String(l.visit_charge))} visit</div>` : ''}` : '<span style="color:#4a6a8c">–</span>'}</td>
               <td>
@@ -3243,6 +3407,8 @@ async function loadTickets() {
                   <button onclick="customTicketTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
                   <button onclick="notifyTicketCustomer('${l.id}')" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 Notify Customer</button>
                   <button onclick="editTicketNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this ticket'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
+                  <button onclick="managePayments('ticket','${l.id}','${l.ref}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
+                  <button onclick="deleteTicket('${l.id}','${_esc(l.ref)}')" title="Permanently delete this support ticket" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
                 </div>
               </td>
             </tr>
@@ -3260,6 +3426,293 @@ async function updateTicket(id, status) {
   });
   showToast('Ticket updated → ' + status);
   loadTickets();
+}
+async function setTicketOwner(id, owner) {
+  if (!owner) return;
+  await fetch(`${API}/api/admin/tickets/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner })
+  });
+  showToast('👤 Owner → ' + owner);
+  loadTickets();
+}
+// ── Ops Matrix ──
+function fmtHours(h) {
+  if (h == null) return '—';
+  if (h < 1) return Math.round(h * 60) + 'm';
+  if (h < 48) return (Math.round(h * 10) / 10) + 'h';
+  return (Math.round(h / 24 * 10) / 10) + 'd';
+}
+async function loadMetrics() {
+  const box = document.getElementById('metricsBody');
+  box.innerHTML = '<div class="loading">Loading...</div>';
+  try {
+    const d = await fetch(`${API}/api/admin/metrics`).then(r => r.json());
+    const owners = d.owners || ['Anmol', 'Sanchit'];
+    const grid = (block, colorMap, label) => {
+      const statuses = block.statuses;
+      const idx = {}, colTot = {};
+      statuses.forEach(s => colTot[s] = 0);
+      (block.by_owner_status || []).forEach(x => { (idx[x.owner] = idx[x.owner] || {})[x.status] = x.n; colTot[x.status] = (colTot[x.status] || 0) + x.n; });
+      const rowOwners = Array.from(new Set([...owners, ...Object.keys(idx)]));
+      const cell = (n) => `<td style="padding:8px 10px;text-align:center;color:${n ? '#e0e0e0' : '#4a6a8c'}">${n || 0}</td>`;
+      const head = `<tr><th style="padding:8px 10px;text-align:left">Owner</th>${statuses.map(s => `<th style="padding:8px 10px;text-align:center;color:${colorMap[s] || '#9ec1d8'};text-transform:capitalize">${s.replace(/_/g, ' ')}</th>`).join('')}<th style="padding:8px 10px;text-align:center">Total</th></tr>`;
+      const bodyRows = rowOwners.map(o => {
+        const row = idx[o] || {};
+        const tot = statuses.reduce((s, st) => s + (row[st] || 0), 0);
+        return `<tr style="border-top:1px solid #16304a"><td style="padding:8px 10px;font-weight:600;color:#ffd166">${_esc(o)}</td>${statuses.map(s => cell(row[s])).join('')}<td style="padding:8px 10px;text-align:center;font-weight:700">${tot}</td></tr>`;
+      }).join('');
+      const foot = `<tr style="border-top:2px solid #2a4a6a"><td style="padding:8px 10px;font-weight:700;color:#9ec1d8">All</td>${statuses.map(s => `<td style="padding:8px 10px;text-align:center;font-weight:700">${colTot[s] || 0}</td>`).join('')}<td style="padding:8px 10px;text-align:center;font-weight:800">${block.total}</td></tr>`;
+      return `<div style="font-size:14px;font-weight:700;color:#64b5f6;margin:18px 0 8px">${label} (${block.total})</div>
+        <div style="overflow:auto;border:1px solid #1e3a5a;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead>${head}</thead><tbody>${bodyRows}${foot}</tbody></table></div>`;
+    };
+    const kpi = (label, dur) => `<div style="background:#0d1f2d;border:1px solid #1e3a5a;border-radius:10px;padding:14px 16px;min-width:150px">
+        <div style="font-size:11px;color:#6a8aa8;text-transform:uppercase;letter-spacing:.5px">${label}</div>
+        <div style="font-size:22px;font-weight:800;color:#25d366;margin-top:4px">${fmtHours(dur.avg_hours)}</div>
+        <div style="font-size:11px;color:#6a8aa8;margin-top:2px">${dur.n} record${dur.n === 1 ? '' : 's'}</div></div>`;
+    box.innerHTML = `
+      ${grid(d.installations, INST_STATUS_COLORS, '🧰 Installations by owner × status')}
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+        ${kpi('Avg new → scheduled', d.installations.durations.new_to_scheduled)}
+        ${kpi('Avg new → installed', d.installations.durations.new_to_installed)}
+      </div>
+      ${grid(d.tickets, TKT_STATUS_COLORS, '🎫 Support tickets by owner × status')}
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+        ${kpi('Avg open → resolved', d.tickets.durations.open_to_resolved)}
+        ${kpi('Avg open → closed', d.tickets.durations.open_to_closed)}
+      </div>
+      <div style="color:#6a8aa8;font-size:12px;margin-top:16px">Counts reflect current status. Average times are measured from the status-change log and fill in as records move through their stages.</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+  }
+}
+
+// ── Payments WE make per installation/ticket (technician payout, parts, travel) ──
+function managePayments(entityType, id, ref) {
+  window._payCtx = { entityType, id, ref };
+  showModal('💸 Payments made' + (ref ? ' · ' + _esc(ref) : ''), '<div class="loading">Loading…</div>');
+  renderPayments();
+}
+async function renderPayments() {
+  const ctx = window._payCtx; if (!ctx) return;
+  try {
+    const d = await fetch(`${API}/api/admin/payments?entity_type=${encodeURIComponent(ctx.entityType)}&entity_id=${encodeURIComponent(ctx.id)}`).then(r => r.json());
+    const list = (d.payments || []).map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #16304a">
+        <div style="min-width:0">
+          <div style="font-weight:700;color:#ffd166">₹${_esc(String(p.amount))}</div>
+          <div style="font-size:12px;color:#cbd5e1">${_esc(p.reason || '—')}</div>
+          <div style="font-size:11px;color:#6a8aa8">${p.created_at ? new Date(p.created_at).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : ''}${p.created_by ? ' · ' + _esc(p.created_by) : ''}</div>
+        </div>
+        <button onclick="deletePayment('${p.id}')" title="Delete this payment" style="flex:0 0 auto;padding:3px 8px;background:#2a1414;border:1px solid #6a2a2a;border-radius:6px;color:#f88;font-size:11px;cursor:pointer">🗑</button>
+      </div>`).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:12px;color:#90a4ae">Amounts paid by us (technician payout, parts, travel…)</div>
+        <div style="font-size:16px;font-weight:800;color:#25d366">Total ₹${Number(d.total || 0).toLocaleString('en-IN')}</div>
+      </div>
+      <div style="max-height:220px;overflow-y:auto;border:1px solid #1e3a5a;border-radius:8px;padding:0 12px">${list || '<div style="padding:12px;color:#6a8aa8;font-size:13px">No payments logged yet.</div>'}</div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+        <input id="pay-amount" type="text" inputmode="decimal" placeholder="Amount paid (₹)" style="padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">
+        <input id="pay-reason" type="text" placeholder="Reason (e.g. technician visit fee, spare part, travel)" style="padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">
+        <button onclick="addPayment()" style="padding:10px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:14px;font-weight:600;cursor:pointer">＋ Add payment</button>
+      </div>`;
+    setTimeout(() => document.getElementById('pay-amount')?.focus(), 50);
+  } catch (e) {
+    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+  }
+}
+async function addPayment() {
+  const ctx = window._payCtx; if (!ctx) return;
+  const amount = (document.getElementById('pay-amount')?.value || '').trim();
+  const reason = (document.getElementById('pay-reason')?.value || '').trim();
+  if (!(parseFloat(amount.replace(/[^0-9.]/g, '')) > 0)) { showToast('Enter a valid amount'); return; }
+  try {
+    const r = await fetch(`${API}/api/admin/payments`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entity_type: ctx.entityType, entity_id: ctx.id, ref: ctx.ref, amount, reason })
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    showToast('💸 Payment logged');
+    renderPayments();
+    (ctx.entityType === 'ticket' ? loadTickets : loadInstallations)();
+  } catch (e) { showToast('Could not save: ' + e.message); }
+}
+async function deletePayment(pid) {
+  try {
+    await fetch(`${API}/api/admin/payments/${pid}`, { method: 'DELETE' });
+    showToast('🗑 Payment removed');
+    renderPayments();
+    const ctx = window._payCtx;
+    if (ctx) (ctx.entityType === 'ticket' ? loadTickets : loadInstallations)();
+  } catch (e) { showToast('Could not delete: ' + e.message); }
+}
+
+// ── Team Board (Kanban) ──
+const BOARD_COLS = [
+  { key: 'todo', label: 'To Do', color: '#64748b' },
+  { key: 'in_progress', label: 'In Progress', color: '#3b82f6' },
+  { key: 'review', label: 'In Review', color: '#8b5cf6' },
+  { key: 'done', label: 'Done', color: '#10b981' },
+];
+const BOARD_PRIO = { low: '#6b7280', medium: '#3b82f6', high: '#f59e0b', urgent: '#ef4444' };
+const BOARD_MEMBERS = ['Anmol', 'Sanchit'];
+function boardAva(name) {
+  if (!name) return '<span style="color:#4a6a8c">Unassigned</span>';
+  const color = name === 'Anmol' ? '#8b5cf6' : '#06b6d4';
+  return `<span style="display:inline-flex;align-items:center;gap:4px"><span class="kb-ava" style="background:${color}">${_esc(name.slice(0, 1).toUpperCase())}</span>${_esc(name)}</span>`;
+}
+function boardOpts(id, selected, items, blankLabel) {
+  const opts = (blankLabel != null ? [`<option value="">${_esc(blankLabel)}</option>`] : [])
+    .concat(items.map(o => `<option value="${o.v}"${o.v === selected ? ' selected' : ''}>${_esc(o.l)}</option>`)).join('');
+  return `<select id="${id}" style="width:100%;margin-top:3px;padding:7px 9px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">${opts}</select>`;
+}
+const BOARD_PRIO_ITEMS = () => Object.keys(BOARD_PRIO).map(p => ({ v: p, l: p.charAt(0).toUpperCase() + p.slice(1) }));
+const BOARD_STATUS_ITEMS = () => BOARD_COLS.map(c => ({ v: c.key, l: c.label }));
+const BOARD_MEMBER_ITEMS = () => BOARD_MEMBERS.map(m => ({ v: m, l: m }));
+
+async function loadBoard() {
+  const wrap = document.getElementById('boardWrap');
+  wrap.innerHTML = '<div class="loading">Loading...</div>';
+  const assignee = document.getElementById('board-assignee-filter')?.value || '';
+  try {
+    const tasks = await fetch(`${API}/api/admin/board/tasks${assignee ? '?assignee=' + encodeURIComponent(assignee) : ''}`).then(r => r.json());
+    window._boardTasks = tasks;
+    const by = {}; BOARD_COLS.forEach(c => by[c.key] = []);
+    tasks.forEach(t => { (by[t.status] || (by[t.status] = [])).push(t); });
+    wrap.innerHTML = BOARD_COLS.map(col => `
+      <div class="kb-col" data-status="${col.key}" ondragover="boardDragOver(event)" ondragleave="boardDragLeave(event)" ondrop="boardDrop(event,'${col.key}')">
+        <div class="kb-col-head"><span><span style="color:${col.color}">●</span> ${col.label}</span><span style="color:#6a8aa8;font-weight:600">${(by[col.key] || []).length}</span></div>
+        <div class="kb-col-body">${(by[col.key] || []).map(boardCard).join('') || '<div style="color:#33516e;font-size:12px;text-align:center;padding:14px 0">Drop here</div>'}</div>
+      </div>`).join('');
+  } catch (e) { wrap.innerHTML = `<div class="loading">Error: ${e.message}</div>`; }
+}
+function boardCard(t) {
+  const pc = BOARD_PRIO[t.priority] || '#6b7280';
+  return `<div class="kb-card" draggable="true" ondragstart="boardDragStart(event,'${t.id}')" ondragend="boardDragEnd(event)" onclick="openBoardTask('${t.id}')">
+    <div class="kb-key">${_esc(t.key)}</div>
+    <div class="kb-title">${_esc(t.title)}</div>
+    <div class="kb-meta">
+      <span class="kb-badge" style="background:${pc}22;color:${pc};border:1px solid ${pc}55">${_esc(t.priority)}</span>
+      ${boardAva(t.assignee)}
+      ${t.comment_count ? `<span style="margin-left:auto;color:#6a8aa8">💬 ${t.comment_count}</span>` : ''}
+    </div>
+  </div>`;
+}
+let _boardDrag = null;
+function boardDragStart(e, id) { _boardDrag = id; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', id); } catch (_) {} e.currentTarget.classList.add('dragging'); }
+function boardDragEnd(e) { e.currentTarget.classList.remove('dragging'); }
+function boardDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function boardDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+async function boardDrop(e, status) {
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  const id = _boardDrag; _boardDrag = null;
+  if (!id) return;
+  const t = (window._boardTasks || []).find(x => String(x.id) === String(id));
+  if (t && t.status === status) return;
+  try {
+    await fetch(`${API}/api/admin/board/tasks/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+    showToast('→ ' + (BOARD_COLS.find(c => c.key === status)?.label || status));
+    loadBoard();
+  } catch (err) { showToast('Could not move: ' + err.message); }
+}
+function newBoardTask() {
+  showModal('＋ New Task', `
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <input id="nt-title" placeholder="Task title" style="padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">
+      <textarea id="nt-desc" placeholder="Description (optional)" rows="4" style="padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px;resize:vertical"></textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <label style="flex:1;min-width:120px;font-size:12px;color:#aaa">Assignee${boardOpts('nt-assignee', '', BOARD_MEMBER_ITEMS(), 'Unassigned')}</label>
+        <label style="flex:1;min-width:120px;font-size:12px;color:#aaa">Priority${boardOpts('nt-prio', 'medium', BOARD_PRIO_ITEMS())}</label>
+        <label style="flex:1;min-width:120px;font-size:12px;color:#aaa">Status${boardOpts('nt-status', 'todo', BOARD_STATUS_ITEMS())}</label>
+      </div>
+      <button onclick="createBoardTask()" style="padding:10px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:14px;font-weight:600;cursor:pointer">Create task</button>
+    </div>`);
+  setTimeout(() => document.getElementById('nt-title')?.focus(), 50);
+}
+async function createBoardTask() {
+  const title = (document.getElementById('nt-title')?.value || '').trim();
+  if (!title) { showToast('Enter a title'); return; }
+  const body = {
+    title,
+    description: (document.getElementById('nt-desc')?.value || '').trim(),
+    assignee: document.getElementById('nt-assignee')?.value || '',
+    priority: document.getElementById('nt-prio')?.value || 'medium',
+    status: document.getElementById('nt-status')?.value || 'todo',
+  };
+  try {
+    const r = await fetch(`${API}/api/admin/board/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    hideModal(); showToast('✓ Task created'); loadBoard();
+  } catch (e) { showToast('Could not create: ' + e.message); }
+}
+function boardCommentsHtml(comments) {
+  return (comments || []).map(c => `
+    <div style="padding:8px 0;border-bottom:1px solid #16304a">
+      <div style="font-size:11px;color:#6a8aa8">${boardAva(c.author)} · ${c.created_at ? new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</div>
+      <div style="font-size:13px;color:#dbe7df;margin-top:3px;white-space:pre-wrap">${_esc(c.body)}</div>
+    </div>`).join('') || '<div style="color:#6a8aa8;font-size:13px;padding:8px 0">No comments yet.</div>';
+}
+async function openBoardTask(id) {
+  const t = (window._boardTasks || []).find(x => String(x.id) === String(id));
+  if (!t) return;
+  showModal(`${_esc(t.key)}`, '<div class="loading">Loading…</div>');
+  let comments = [];
+  try { comments = await fetch(`${API}/api/admin/board/tasks/${id}/comments`).then(r => r.json()); } catch (_) {}
+  document.getElementById('modalBody').innerHTML = `
+    <input id="bt-title" value="${_esc(t.title)}" style="width:100%;box-sizing:border-box;padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:15px;font-weight:600">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <label style="flex:1;min-width:110px;font-size:12px;color:#aaa">Status${boardOpts('bt-status', t.status, BOARD_STATUS_ITEMS())}</label>
+      <label style="flex:1;min-width:110px;font-size:12px;color:#aaa">Assignee${boardOpts('bt-assignee', t.assignee || '', BOARD_MEMBER_ITEMS(), 'Unassigned')}</label>
+      <label style="flex:1;min-width:110px;font-size:12px;color:#aaa">Priority${boardOpts('bt-priority', t.priority, BOARD_PRIO_ITEMS())}</label>
+    </div>
+    <textarea id="bt-desc" rows="4" placeholder="Description" style="width:100%;box-sizing:border-box;margin-top:10px;padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px;resize:vertical">${_esc(t.description || '')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button onclick="saveBoardTask('${id}')" style="flex:1;padding:9px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:13px;font-weight:600;cursor:pointer">💾 Save</button>
+      <button onclick="deleteBoardTask('${id}')" style="padding:9px 14px;background:#2a1414;border:1px solid #6a2a2a;border-radius:6px;color:#f88;font-size:13px;cursor:pointer">🗑 Delete</button>
+    </div>
+    <div style="font-size:11px;color:#6a8aa8;margin-top:8px">${_esc(t.key)} · created by ${_esc(t.created_by || '—')}</div>
+    <div style="margin-top:16px;border-top:1px solid #1e3a5a;padding-top:12px">
+      <div style="font-size:13px;font-weight:700;color:#64b5f6;margin-bottom:6px">💬 Comments</div>
+      <div id="bt-comments" style="max-height:200px;overflow-y:auto">${boardCommentsHtml(comments)}</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="bt-comment" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')addBoardComment('${id}')" style="flex:1;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px">
+        <button onclick="addBoardComment('${id}')" style="padding:8px 14px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:13px;font-weight:600;cursor:pointer">Send</button>
+      </div>
+    </div>`;
+}
+async function saveBoardTask(id) {
+  const body = {
+    title: (document.getElementById('bt-title')?.value || '').trim(),
+    description: (document.getElementById('bt-desc')?.value || ''),
+    status: document.getElementById('bt-status')?.value,
+    assignee: document.getElementById('bt-assignee')?.value || '',
+    priority: document.getElementById('bt-priority')?.value,
+  };
+  if (!body.title) { showToast('Title cannot be empty'); return; }
+  try {
+    const r = await fetch(`${API}/api/admin/board/tasks/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    hideModal(); showToast('💾 Saved'); loadBoard();
+  } catch (e) { showToast('Could not save: ' + e.message); }
+}
+async function deleteBoardTask(id) {
+  if (!confirm('Delete this task and its comments? This cannot be undone.')) return;
+  try {
+    await fetch(`${API}/api/admin/board/tasks/${id}`, { method: 'DELETE' });
+    hideModal(); showToast('🗑 Task deleted'); loadBoard();
+  } catch (e) { showToast('Could not delete: ' + e.message); }
+}
+async function addBoardComment(id) {
+  const el = document.getElementById('bt-comment');
+  const body = (el?.value || '').trim();
+  if (!body) return;
+  try {
+    const r = await fetch(`${API}/api/admin/board/tasks/${id}/comments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (el) el.value = '';
+    const comments = await fetch(`${API}/api/admin/board/tasks/${id}/comments`).then(r => r.json()).catch(() => []);
+    const box = document.getElementById('bt-comments'); if (box) box.innerHTML = boardCommentsHtml(comments);
+  } catch (e) { showToast('Could not comment: ' + e.message); }
 }
 
 // ── Coverage Map ──
