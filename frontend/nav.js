@@ -222,8 +222,9 @@
         </button>
         <ul>
           <li><a href="/#features">Why Knite</a></li>
-          <li><a href="/#coverage">Coverage</a></li>
-          <li><a href="/#reviews">Reviews</a></li>
+          <li><a href="/#spares">Spares &amp; Kits</a></li>
+          <li><a href="/#coverage">Service Areas</a></li>
+          <li><a href="/warranty">Check Coverage</a></li>
           <li><a href="/#faq">FAQ</a></li>
         </ul>
       </li>

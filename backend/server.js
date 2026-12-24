@@ -30,6 +30,14 @@ const PORT = process.env.PORT || 3000;
 
 app.set('trust proxy', 1);          // Caddy sits in front; makes req.ip the visitor's address
 app.disable('x-powered-by');
+
+// One address for the site: www pages move permanently to knite.in (API calls and webhooks are left alone)
+app.use((req, res, next) => {
+  if (req.hostname === 'www.knite.in' && (req.method === 'GET' || req.method === 'HEAD') && !/^\/(api|webhook|uploads)(\/|$)/.test(req.path)) {
+    return res.redirect(301, 'https://knite.in' + req.originalUrl);
+  }
+  next();
+});
 app.use(securityHeaders);
 app.use(cors({ origin: ['https://knite.in', 'https://www.knite.in'] }));
 app.use(morgan('dev'));
@@ -56,6 +64,17 @@ app.use(express.json({
 // `extensions: ['html']` enables clean URLs — e.g. /support → support.html.
 const frontendPath = process.env.FRONTEND_PATH || path.join(__dirname, 'frontend');
 app.get(['/simulator', '/simulator.html'], requireAdmin);   // internal test tool
+
+// Public pages rendered with live product data (must come before express.static)
+const pages = require('./src/controllers/seoPages')(frontendPath);
+app.get('/', pages.home);
+app.get(['/index', '/index.html'], (req, res) => res.redirect(301, '/'));
+app.get('/blog', (req, res) => res.redirect(301, '/blog.html'));
+app.get('/product', (req, res) => res.redirect(301, '/product.html' + (req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : '')));
+app.get('/product.html', pages.product);
+app.get('/blog/:name([a-z0-9-]+).html', pages.article);
+app.get('/blog/:name([a-z0-9-]+)', (req, res) => res.redirect(301, `/blog/${req.params.name}.html`));
+app.get('/sitemap.xml', pages.sitemap);
 app.use(express.static(frontendPath, { extensions: ['html'] }));
 
 // Limits on public endpoints that accept input or look up customer data

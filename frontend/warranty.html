@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Check Your Warranty — Knite</title>
-<meta name="description" content="Check your Knite RO water purifier warranty status. Enter your mobile number to see your products, purchase date, and warranty expiry.">
+<title>Check Your Coverage — Knite</title>
+<meta name="description" content="Check your Knite RO water purifier coverage status. Enter your mobile number to see your products, purchase date, and coverage expiry.">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://knite.in/warranty.html">
+<link rel="canonical" href="https://knite.in/warranty">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<meta property="og:type" content="website"><meta property="og:title" content="Check Your Knite Warranty"><meta property="og:url" content="https://knite.in/warranty.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Check Your Knite Coverage"><meta property="og:url" content="https://knite.in/warranty">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -53,22 +53,22 @@ a{color:#0369a1;text-decoration:none}
 .terms ul ul li{font-size:13px;color:#475569;margin-bottom:7px}
 @media(max-width:600px){.hero h1{font-size:30px}}
 </style>
-<script src="/nav.js" defer></script>
+<script src="/nav.js?v=20261224" defer></script>
 </head>
 <body>
 <div id="knite-nav"></div>
 
 <header class="hero">
-  <div class="hero-label">Warranty Centre</div>
-  <h1>Check Your Warranty</h1>
-  <p>Enter the mobile number you used at purchase or installation to see your Knite products and their warranty status.</p>
+  <div class="hero-label">Coverage Centre</div>
+  <h1>Check Your Coverage</h1>
+  <p>Enter the mobile number you used at purchase or installation to see your Knite products and their coverage status.</p>
 </header>
 
 <main class="wrap">
   <div class="panel">
     <div class="lookup">
       <div class="ph"><span>+91</span><input id="w-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="registered mobile number" autocomplete="tel"></div>
-      <button id="w-btn" onclick="checkWarranty()">Check Warranty</button>
+      <button id="w-btn" onclick="checkWarranty()">Check Coverage</button>
     </div>
     <div class="hint">We'll look up your purchases and installation bookings linked to this number.</div>
     <div id="result"></div>
@@ -78,15 +78,15 @@ a{color:#0369a1;text-decoration:none}
   </div>
 
   <div class="panel terms">
-    <h2>Warranty Terms &amp; Conditions</h2>
-    <div class="sub">What your Knite warranty covers — and what it doesn't.</div>
+    <h2>Coverage Terms &amp; Conditions</h2>
+    <div class="sub">What your Knite coverage covers — and what it doesn't.</div>
     <ul>
-      <li><b>Covered — all electrical components.</b> If any electrical component stops working during the warranty period, Knite replaces it <b>free of cost</b> under these terms &amp; conditions.</li>
-      <li><b>Technician support.</b> You get technician support throughout the warranty period. The <b>technician visit is chargeable</b>; the faulty covered component itself is replaced free.</li>
-      <li><b>Filters are not covered</b> under the component warranty. Instead, filter sets are provided based on your warranty duration vs. the filter life:
+      <li><b>Covered — all electrical components.</b> If any electrical component stops working during the coverage period, Knite replaces it <b>free of cost</b> under these terms &amp; conditions.</li>
+      <li><b>Technician support.</b> You get technician support throughout the coverage period. The <b>technician visit is chargeable</b>; the faulty covered component itself is replaced free.</li>
+      <li><b>Filters are not covered</b> under the component coverage. Instead, filter sets are provided based on your coverage duration vs. the filter life:
         <ul>
-          <li><b>2-year warranty</b> (Knite Shield, Prime): as filter life is about 1 year, you receive <b>two filter sets</b> — one at the time of installation, and a second at the start of the second year.</li>
-          <li><b>1-year warranty</b> (Knite Core, Flux, Aqua Flux): the initial filter set is included with installation; any further <b>filter replacement is chargeable</b>.</li>
+          <li><b>2-year coverage</b> (Knite Shield, Prime): as filter life is about 1 year, you receive <b>two filter sets</b> — one at the time of installation, and a second at the start of the second year.</li>
+          <li><b>1-year coverage</b> (Knite Core, Flux, Aqua Flux): the initial filter set is included with installation; any further <b>filter replacement is chargeable</b>.</li>
         </ul>
       </li>
     </ul>
@@ -104,7 +104,7 @@ a{color:#0369a1;text-decoration:none}
       return '<span class="w-status active">✓ Active · ' + txt + '</span>';
     }
     if (it.status === 'expired') return '<span class="w-status expired">Expired on ' + fmtDate(it.expiry_date) + '</span>';
-    return '<span class="w-status unknown">Warranty details unavailable</span>';
+    return '<span class="w-status unknown">Coverage details unavailable</span>';
   }
   function cardHtml(it){
     var isInstall = it.source === 'Installation';
@@ -113,8 +113,8 @@ a{color:#0369a1;text-decoration:none}
       '<div class="w-top"><div class="w-name">' + esc(it.product_name) + '<span class="src-badge">' + esc(it.source) + '</span></div>' + statusHtml(it) + '</div>' +
       '<div class="w-grid">' +
         '<div><span>' + dateLabel + '</span><b>' + fmtDate(it.purchase_date) + '</b></div>' +
-        (it.warranty_months != null ? '<div><span>Warranty period</span><b>' + it.warranty_months + ' months</b></div>' : '') +
-        (it.expiry_date ? '<div><span>Warranty expires</span><b>' + fmtDate(it.expiry_date) + '</b></div>' : '') +
+        (it.warranty_months != null ? '<div><span>Coverage period</span><b>' + it.warranty_months + ' months</b></div>' : '') +
+        (it.expiry_date ? '<div><span>Coverage ends</span><b>' + fmtDate(it.expiry_date) + '</b></div>' : '') +
         (it.reference ? '<div><span>Reference</span><b>' + esc(it.reference) + '</b></div>' : '') +
         (it.serial_no ? '<div><span>Serial no.</span><b>' + esc(it.serial_no) + '</b></div>' : '') +
       '</div></div>';
@@ -124,11 +124,11 @@ a{color:#0369a1;text-decoration:none}
     var out = $('result'), btn = $('w-btn');
     if (phone.length !== 10) { out.innerHTML = '<div class="msg">Please enter a valid 10-digit mobile number.</div>'; return; }
     btn.disabled = true; var lbl = btn.textContent; btn.textContent = 'Checking…';
-    out.innerHTML = '<div class="msg">Looking up your warranty…</div>';
+    out.innerHTML = '<div class="msg">Looking up your coverage…</div>';
     try {
       var r = await fetch('/api/warranty?phone=' + encodeURIComponent(phone));
       var d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Could not check warranty');
+      if (!r.ok) throw new Error(d.error || 'Could not check coverage');
       var items = d.items || [];
       if (!items.length) {
         out.innerHTML = '<div class="msg">No products found for <b>+91 ' + esc(phone) + '</b>.<br>If you bought from Amazon/Flipkart or a store and haven\'t booked installation, <a href="/support?flow=install">register your installation</a> first, or contact support above.</div>';

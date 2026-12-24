@@ -24,7 +24,6 @@
   <link rel="icon" type="image/png" sizes="96x96" href="https://knite.in/favicon-96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="https://knite.in/favicon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="https://knite.in/icon-512.png">
-  <link rel="icon" type="image/svg+xml" href="https://knite.in/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="https://knite.in/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -178,7 +177,7 @@
     .review-locked a{color:#0369a1;font-weight:600;text-decoration:none}
     .review-locked a:hover{text-decoration:underline}
   </style>
-  <script src="/nav.js?v=20260705" defer></script>
+  <script src="/nav.js?v=20261224" defer></script>
 </head>
 <body>
 
@@ -189,6 +188,7 @@
 </div>
 
 <main id="pdp-root"><div class="loading">Loading product…</div></main>
+<!--SSR:related-->
 
 <div class="toast" id="toast"></div>
 
@@ -248,72 +248,20 @@ async function loadProduct() {
 }
 
 function render(p) {
-  document.title = p.name + ' — Knite';
   document.getElementById('crumb-name').textContent = p.name;
-
-  // ── SEO: update meta, canonical, OG, JSON-LD dynamically ──
-  const url = 'https://knite.in/product.html?slug=' + encodeURIComponent(p.slug);
-  const desc = (p.short_desc || p.long_desc || '').slice(0, 160);
-  const setMeta = (id, attr, val) => { const el = document.getElementById(id); if (el) el.setAttribute(attr, val); };
-  setMeta('meta-desc', 'content', desc);
-  setMeta('canonical-link', 'href', url);
-  setMeta('og-url', 'content', url);
-  setMeta('og-title', 'content', p.name + ' — Knite');
-  setMeta('og-desc', 'content', desc);
-
-  // Inject Product + Breadcrumb JSON-LD
-  const productLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": p.name,
-    "description": p.long_desc || p.short_desc || '',
-    "sku": p.sku || ('KNITE-' + (p.slug || '').toUpperCase()),
-    "brand": { "@type": "Brand", "name": "Knite" },
-    "image": HERO_SLUGS.includes(p.slug) ? ("https://knite.in/products/" + p.slug + ".jpg") : "https://knite.in/favicon.svg",
-    "url": url,
-    "offers": {
-      "@type": "Offer",
-      "url": url,
-      "priceCurrency": "INR",
-      "price": String(p.selling_price),
-      "availability": p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      "seller": { "@type": "Organization", "name": "Knite" }
-    }
-  };
-  if (p.review_count > 0 && p.rating_avg > 0) {
-    productLd.aggregateRating = {
-      "@type": "AggregateRating",
-      "ratingValue": Number(p.rating_avg).toFixed(1),
-      "reviewCount": p.review_count,
-      "bestRating": "5",
-      "worstRating": "1"
-    };
-  }
-  const crumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://knite.in/" },
-      { "@type": "ListItem", "position": 2, "name": "Shop", "item": "https://knite.in/#products" },
-      { "@type": "ListItem", "position": 3, "name": p.name, "item": url }
-    ]
-  };
-  const s1 = document.createElement('script'); s1.type = 'application/ld+json'; s1.textContent = JSON.stringify(productLd); document.head.appendChild(s1);
-  const s2 = document.createElement('script'); s2.type = 'application/ld+json'; s2.textContent = JSON.stringify(crumbLd); document.head.appendChild(s2);
 
   const discount = p.mrp > p.selling_price ? Math.round(((p.mrp - p.selling_price)/p.mrp)*100) : 0;
   const out = p.stock <= 0;
   const features = Array.isArray(p.features) ? p.features : [];
   const specs = p.specs && typeof p.specs === 'object' ? p.specs : {};
   const wm = Number(p.warranty_months) || 12;
-  const warrYears = wm >= 12 ? (Math.round(wm / 12) + '-Year') : (wm + '-Month');
+  const covYears = Math.max(1, Math.round(wm / 12));
+  const covText = covYears + (covYears === 1 ? ' Year' : ' Years') + ' of Coverage';
+  const isSpare = p.category === 'Spares';
   const isEdge = (p.slug || '').startsWith('knite-edge');
-  const warrLabel = isEdge ? 'Conditional' : 'Comprehensive';
   const warrPerk = isEdge
-    ? 'Conditional warranty — covers major components, subject to terms &amp; conditions'
-    : (wm >= 24
-        ? 'Filter set + RO membrane covered under warranty'
-        : 'Includes 1 spun-filter replacement under warranty');
+    ? 'Free installation and free service visits'
+    : (specs.filter_life ? specs.filter_life + ' filter life' : 'Free pre-filter set in the box');
 
   document.getElementById('pdp-root').innerHTML = `
     <section class="pdp">
@@ -341,15 +289,15 @@ function render(p) {
           <span class="price-now">${FMT(p.selling_price)}</span>
           ${discount > 0 ? `<span class="price-mrp">${FMT(p.mrp)}</span><span class="price-off">${discount}% OFF</span>` : ''}
         </div>
-        <div class="price-incl">Inclusive of all taxes · ${warrYears.toLowerCase()} warranty · installation &amp; service chargeable</div>
+        <div class="price-incl">Inclusive of all taxes${isSpare ? '' : isEdge ? ' · installation &amp; service free' : ' · installation ₹500–700 by area'}</div>
 
-        <div class="warranty-highlight">
+        ${isSpare ? '' : `<div class="warranty-highlight">
           <span class="wh-ic">🛡️</span>
           <div class="wh-text">
-            <strong>${warrYears} ${warrLabel} Warranty</strong>
+            <strong>${covText}</strong>
             <span>${warrPerk}</span>
           </div>
-        </div>
+        </div>`}
 
         <div class="pdp-actions">
           <div class="qty-box">
@@ -369,8 +317,8 @@ function render(p) {
 
         <div class="trust">
           <div class="trust-item"><span class="ic">🚚</span>Free Delivery</div>
-          <div class="trust-item"><span class="ic">🔧</span>Installation (chargeable)</div>
-          <div class="trust-item"><span class="ic">🛡️</span>${warrYears} Warranty</div>
+          <div class="trust-item"><span class="ic">🔧</span>${isSpare ? 'Fits most RO purifiers' : isEdge ? 'Free Installation' : 'Installation ₹500–700'}</div>
+          <div class="trust-item"><span class="ic">🛡️</span>${isSpare ? 'Secure Payment' : covText}</div>
         </div>
       </div>
     </section>
@@ -405,8 +353,8 @@ function render(p) {
         ['installation','Installation'],
         ['filter_life','Filter Life'],
         ['in_the_box','In the Box'],
-        ['warranty','Warranty'],
-        ['warranty_filters','Warranty Filters'],
+        ['warranty','Coverage'],
+        ['warranty_filters','Filter Coverage'],
         ['country_of_origin','Country of Origin'],
         ['marketed_by','Marketed By'],
       ];
@@ -627,6 +575,6 @@ fetch('/api/shop/me').then(r => r.json()).then(d => {
   }
 }).catch(()=>{});
 </script>
-<script src="/knite-sync.js?v=20261222" defer></script>
+<script src="/knite-sync.js?v=20261224" defer></script>
 </body>
 </html>

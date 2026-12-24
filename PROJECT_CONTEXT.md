@@ -109,3 +109,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Admin sessions stop working as soon as an account is deactivated. Unsigned payment webhooks are rejected in production.
 - `.gitignore` now covers server secrets, uploads and product backups. This repository is public.
 - Validation: the real server was run against a temporary database with forged tokens, injected scripts and repeated requests; all checks passed. Deployed with a backup.
+
+## Public pages and SEO (24 Dec 2026)
+- `backend/src/controllers/seoPages.js` renders `/`, `/product.html?slug=…`, `/blog/<name>.html` and `/sitemap.xml` on the server: title, description, canonical, product cards, prices and structured data come from the `products` table (60-second cache; falls back to `backend/scripts/amazon-sync-products.json`).
+- In `index.html` and `blog/*.html`, write prices as tokens: `{{price:knite-core}}`, `{{min_price}}`, `{{model_count}}`, `{{max_coverage}}`. Never type a price into these files.
+- FAQ structured data is built from the FAQ visible on the page. Edit the visible text only.
+- `www.knite.in`, `/blog`, `/product` and old model addresses redirect (301) to the current page. Add renamed models to `OLD_SLUGS`.
+- `sitemap.xml` in `frontend/` is only a static fallback; the live one is generated.
+- Do not publish ratings, household counts, city counts or health claims without proof. Say "coverage", not "warranty".
+- `blog/ro-for-borewell-water.html` contains a paid sponsored paragraph (12 months). Do not edit or remove it.

@@ -78,7 +78,7 @@
 
   function homepage() {
     var grid = document.querySelector('#products .products-grid');
-    if (!grid) return;
+    if (!grid || grid.children.length && grid.hasAttribute('data-ssr')) return;   // already rendered on the server
     fetch('/api/shop/products').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (list) {
         if (!Array.isArray(list) || !list.length) return;
@@ -123,7 +123,7 @@
         pdp.replaceChild(wrap.firstChild, first);
       }
       var spare = isSpare(p), free = freeInstall(p), y = years(p);
-      var inst = spare ? '' : (free ? ' · Free installation' : ' · Installation chargeable (Rs 500-700 by area)');
+      var inst = spare ? '' : (free ? ' · Free installation' : ' · Installation chargeable (₹500–700 by area)');
       var pi = pdp.querySelector('.price-incl');
       if (pi) pi.textContent = 'Inclusive of all taxes' + inst + (spare ? '' : ' · ' + y.toLowerCase() + ' coverage');
       var wh = pdp.querySelector('.warranty-highlight');
@@ -136,7 +136,7 @@
         }
       }
       [].forEach.call(pdp.querySelectorAll('.trust-item'), function (t) {
-        if (/Installation/i.test(t.textContent) && !free) t.innerHTML = '<span class="ic">🔧</span>' + (spare ? 'Easy DIY fit' : 'Installation Rs 500-700');
+        if (/Installation/i.test(t.textContent) && !free) t.innerHTML = '<span class="ic">🔧</span>' + (spare ? 'Easy DIY fit' : 'Installation ₹500–700');
         if (/Warranty|Coverage/i.test(t.textContent)) {
           if (spare) t.style.display = 'none'; else t.innerHTML = '<span class="ic">🛡️</span>' + y + ' Coverage';
         }
