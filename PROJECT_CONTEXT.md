@@ -1,6 +1,6 @@
 # Knite project context
 
-Last updated: 25 October 2026 (India time).
+Last updated: 24 December 2026 (India time).
 
 This is the shared handoff document for contributors. Read it before planning or changing the platform. Keep current facts here and append completed work to the activity log below. The older README describes the initial MVP and is not a complete description of production.
 
@@ -99,3 +99,13 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Added this document as the canonical team handoff and linked it from the README.
 - Defined the ongoing update convention above so investigations and changes travel with the repository.
 - Validation: documentation diff and whitespace checks; no runtime changes or deployment required.
+
+### 24 December 2026 — Production sync and security hardening
+
+- `master` now matches production. Added the code that existed only on the server: partner onboarding, team board, installation payments, private invoice storage, five blog posts, `partner.html`, `pay.html`, `warranty.html` and the 22 December Amazon product sync. Compared by file hash after deployment: identical.
+- Internal message, simulator and uploaded-file addresses now require an admin login. A logged-in shop customer can open only their own invoice.
+- `admin.html` escapes all customer, technician and listing text (`_esc`, `_js` for onclick arguments, `_url` for links). Use these helpers for any new field.
+- Added `backend/src/middleware/security.js`: response headers, rate limits and WhatsApp webhook checks. Set `WHATSAPP_APP_SECRET` in the server environment to enforce Meta's signature.
+- Admin sessions stop working as soon as an account is deactivated. Unsigned payment webhooks are rejected in production.
+- `.gitignore` now covers server secrets, uploads and product backups. This repository is public.
+- Validation: the real server was run against a temporary database with forged tokens, injected scripts and repeated requests; all checks passed. Deployed with a backup.
