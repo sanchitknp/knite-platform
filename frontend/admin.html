@@ -891,7 +891,7 @@ function renderPartnerApp(a) {
           <span style="color:${sc};font-weight:700;margin-left:8px;text-transform:uppercase;font-size:11px">${paEsc(a.status)}</span><br>
           <a href="${wa}" target="_blank" style="color:#25d366">💬 ${paEsc(a.phone)}</a>${a.experience_years != null ? ' · ' + a.experience_years + ' yr exp' : ''}${a.specializations ? ' · ' + paEsc(a.specializations) : ''}
         </div>
-        <div style="text-align:right;font-size:13px;color:#aaa">${paEsc([a.city, a.state].filter(Boolean).join(', '))}${a.pincode ? ' - ' + paEsc(a.pincode) : ''}${map ? ` · <a href="${map}" target="_blank" style="color:#64b5f6">📍 map</a>` : ''}</div>
+        <div style="text-align:right;font-size:13px;color:#aaa">${paEsc([a.city, a.state].filter(Boolean).join(', '))}${a.pincode ? ' - ' + paEsc(a.pincode) : ''}${map ? ` · <a href="${_url(map)}" target="_blank" style="color:#64b5f6">📍 map</a>` : ''}</div>
       </div>
       <div style="margin-top:8px"><b>Installs:</b> ${ro}</div>
       <div style="margin-top:8px"><b>Free service within 15 days:</b> ${free}</div>
@@ -950,7 +950,7 @@ async function loadStats() {
     `;
     document.getElementById('lastUpdate').textContent = 'Updated: ' + new Date().toLocaleTimeString();
   } catch (err) {
-    document.getElementById('statsGrid').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('statsGrid').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -969,8 +969,8 @@ async function loadUnits() {
           <tr>
             <td><strong>${u.unit_id}</strong><br><small style="color:#4a6a8c">${u.model || ''}</small></td>
             <td>${statusBadge(u.status)}</td>
-            <td>${u.customer_phone || '<span style="color:#4a6a8c">–</span>'}<br><small>${u.customer_name || ''}</small></td>
-            <td>${u.zone_name || '<span style="color:#4a6a8c">–</span>'}</td>
+            <td>${_esc(u.customer_phone) || '<span style="color:#4a6a8c">–</span>'}<br><small>${_esc(u.customer_name || '')}</small></td>
+            <td>${_esc(u.zone_name) || '<span style="color:#4a6a8c">–</span>'}</td>
             <td>${u.install_date ? new Date(u.install_date).toLocaleDateString() : '<span style="color:#4a6a8c">–</span>'}</td>
             <td>${u.warranty_expires_at ? `<span class="${new Date(u.warranty_expires_at) > new Date() ? 'badge badge-green' : 'badge badge-red'}">${new Date(u.warranty_expires_at) > new Date() ? 'Active' : 'Expired'}</span>` : '<span style="color:#4a6a8c">–</span>'}</td>
             <td><button class="btn btn-secondary" onclick="showUnitDetail('${u.id}')">View</button></td>
@@ -978,7 +978,7 @@ async function loadUnits() {
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('unitsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('unitsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -988,8 +988,8 @@ async function showUnitDetail(id) {
   showModal('Unit: ' + u.unit_id, `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Status</label><div style="margin-top:4px">${statusBadge(u.status)}</div></div>
-      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Customer</label><div style="margin-top:4px;color:#e0e0e0">${u.customer_phone || '–'}</div></div>
-      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Zone</label><div style="margin-top:4px;color:#e0e0e0">${u.zone_name || '–'}</div></div>
+      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Customer</label><div style="margin-top:4px;color:#e0e0e0">${_esc(u.customer_phone || '–')}</div></div>
+      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Zone</label><div style="margin-top:4px;color:#e0e0e0">${_esc(u.zone_name || '–')}</div></div>
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Maintenance Cycle</label><div style="margin-top:4px;color:#e0e0e0">${u.maintenance_cycle || 0}</div></div>
     </div>
     <div style="margin-bottom:16px"><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Install Address</label><pre style="margin-top:8px">${JSON.stringify(u.install_address, null, 2) || 'None'}</pre></div>
@@ -1021,8 +1021,8 @@ async function loadJobs() {
             <td>${typeIcon(j.type)} <strong>${j.type}</strong></td>
             <td>${j.unit_code || '–'}</td>
             <td>${statusBadge(j.status)}</td>
-            <td>${j.customer_phone || '–'}</td>
-            <td>${j.tech_name || '<span style="color:#4a6a8c">Unassigned</span>'}</td>
+            <td>${_esc(j.customer_phone || '–')}</td>
+            <td>${_esc(j.tech_name) || '<span style="color:#4a6a8c">Unassigned</span>'}</td>
             <td>₹${Math.round((j.payout_paise || 0) / 100)}</td>
             <td>${j.scheduled_start ? new Date(j.scheduled_start).toLocaleString() : 'ASAP'}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1034,7 +1034,7 @@ async function loadJobs() {
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('jobsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('jobsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1094,19 +1094,19 @@ Please confirm if you can take this job. Thank you!
               <div style="display:flex;align-items:flex-start;gap:12px">
                 <div style="flex:1;min-width:0">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <div style="font-size:13px;font-weight:600;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${s.business_name}">${s.business_name}</div>
+                    <div style="font-size:13px;font-weight:600;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_esc(s.business_name)}">${_esc(s.business_name)}</div>
                     <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;color:${s.whether_contacted ? '#4caf50' : '#888'};white-space:nowrap">
                       <input type="checkbox" ${s.whether_contacted ? 'checked' : ''} onchange="updateLead(${safeLeadId},{whether_contacted:this.checked},this)" style="accent-color:#4caf50;cursor:pointer">
                       Contacted
                     </label>
                   </div>
-                  <div style="font-size:11px;color:#888;margin-top:2px">${s.full_address || '–'}</div>
+                  <div style="font-size:11px;color:#888;margin-top:2px">${_esc(s.full_address || '–')}</div>
                   <div style="display:flex;align-items:center;gap:10px;margin-top:5px;flex-wrap:wrap">
                     ${s.rating ? `<span style="font-size:11px;color:#f59e0b">⭐ ${s.rating} <span style="color:#666">(${s.total_ratings || 0})</span></span>` : ''}
-                    ${s.pincode ? `<span style="font-size:11px;color:#4a6a8c">📍 ${s.pincode}</span>` : ''}
-                    ${s.opening_hours ? `<span style="font-size:10px;color:#4a6a8c" title="${s.opening_hours.replace(/\|/g,'\n')}">🕐 See hours</span>` : ''}
-                    ${s.website ? `<a href="${s.website}" target="_blank" style="font-size:10px;color:#64b5f6;text-decoration:none">🌐 Website</a>` : ''}
-                    ${s.google_maps_link ? `<a href="${s.google_maps_link}" target="_blank" style="font-size:10px;color:#64b5f6;text-decoration:none">🗺 Maps</a>` : ''}
+                    ${s.pincode ? `<span style="font-size:11px;color:#4a6a8c">📍 ${_esc(s.pincode)}</span>` : ''}
+                    ${s.opening_hours ? `<span style="font-size:10px;color:#4a6a8c" title="${_esc(s.opening_hours.replace(/\|/g, "\n"))}">🕐 See hours</span>` : ''}
+                    ${s.website ? `<a href="${_url(s.website)}" target="_blank" style="font-size:10px;color:#64b5f6;text-decoration:none">🌐 Website</a>` : ''}
+                    ${s.google_maps_link ? `<a href="${_url(s.google_maps_link)}" target="_blank" style="font-size:10px;color:#64b5f6;text-decoration:none">🗺 Maps</a>` : ''}
                   </div>
                   <div style="margin-top:7px;display:flex;align-items:center;gap:6px">
                     <input type="text" placeholder="Add remark…" value="${s.remark ? s.remark.replace(/"/g,'&quot;') : ''}"
@@ -1117,9 +1117,9 @@ Please confirm if you can take this job. Thank you!
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;max-width:160px">
-                  <div style="font-size:13px;font-weight:600;color:#4caf50">${s.intl_phone || s.phone}</div>
-                  <button onclick="copyToClipboard('${s.intl_phone || s.phone}')" style="font-size:11px;padding:4px 10px;background:#1e3a5a;border:1px solid #2a4a6a;border-radius:4px;color:#e0e0e0;cursor:pointer">📋 Copy</button>
-                  <button onclick="sendJobOffer('${id}','${normPhone}','${s.business_name.replace(/'/g,"&#39;")}')" id="offer-btn-${normPhone}" style="font-size:11px;padding:4px 10px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:4px;color:#4caf50;cursor:pointer;text-align:center">📨 Send Offer</button>
+                  <div style="font-size:13px;font-weight:600;color:#4caf50">${_esc(s.intl_phone || s.phone)}</div>
+                  <button onclick="copyToClipboard('${_js(s.intl_phone || s.phone)}')" style="font-size:11px;padding:4px 10px;background:#1e3a5a;border:1px solid #2a4a6a;border-radius:4px;color:#e0e0e0;cursor:pointer">📋 Copy</button>
+                  <button onclick="sendJobOffer('${id}','${normPhone}','${_js(s.business_name)}')" id="offer-btn-${normPhone}" style="font-size:11px;padding:4px 10px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:4px;color:#4caf50;cursor:pointer;text-align:center">📨 Send Offer</button>
                   <div id="offer-err-${normPhone}" style="display:none;font-size:10px;color:#ef4444;line-height:1.4;word-break:break-word"></div>
                 </div>
               </div>
@@ -1133,8 +1133,8 @@ Please confirm if you can take this job. Thank you!
   showModal('Job: ' + j.type + ' · ' + j.unit_code, `
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Status</label><div style="margin-top:4px">${statusBadge(j.status)}</div></div>
-      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Customer</label><div style="margin-top:4px;color:#e0e0e0">${j.customer_phone || '–'}</div></div>
-      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Technician</label><div style="margin-top:4px;color:#e0e0e0">${j.tech_name || '–'}</div></div>
+      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Customer</label><div style="margin-top:4px;color:#e0e0e0">${_esc(j.customer_phone || '–')}</div></div>
+      <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Technician</label><div style="margin-top:4px;color:#e0e0e0">${_esc(j.tech_name || '–')}</div></div>
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Payout</label><div style="margin-top:4px;color:#4caf50">₹${Math.round((j.payout_paise||0)/100)}</div></div>
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Customer Charge</label><div style="margin-top:4px;color:#e0e0e0">₹${Math.round((j.customer_charge_paise||0)/100)}</div></div>
       <div><label style="font-size:11px;color:#64b5f6;text-transform:uppercase">Warranty</label><div style="margin-top:4px">${j.is_warranty ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-red">No</span>'}</div></div>
@@ -1143,7 +1143,7 @@ Please confirm if you can take this job. Thank you!
     ${suggestionsHtml}
     <div style="margin-bottom:16px"><label style="font-size:12px;color:#64b5f6;font-weight:600">Broadcasts (${(j.broadcasts||[]).length})</label>
     <table style="margin-top:8px"><thead><tr><th>Tech</th><th>Phone</th><th>Status</th><th>Sent At</th></tr></thead>
-    <tbody>${(j.broadcasts||[]).map(b => `<tr><td>${b.name}</td><td>${b.phone}</td><td>${statusBadge(b.status)}</td><td>${new Date(b.sent_at).toLocaleTimeString()}</td></tr>`).join('')||'<tr><td colspan="4" style="color:#4a6a8c;text-align:center">None</td></tr>'}</tbody></table></div>
+    <tbody>${(j.broadcasts||[]).map(b => `<tr><td>${_esc(b.name)}</td><td>${_esc(b.phone)}</td><td>${statusBadge(b.status)}</td><td>${new Date(b.sent_at).toLocaleTimeString()}</td></tr>`).join('')||'<tr><td colspan="4" style="color:#4a6a8c;text-align:center">None</td></tr>'}</tbody></table></div>
     <div><label style="font-size:12px;color:#64b5f6;font-weight:600">Event History</label>
     <div class="timeline" style="margin-top:12px">
       ${(j.events||[]).map(e => `<div class="timeline-item"><div class="time">${new Date(e.created_at).toLocaleString()}</div><div class="event">${e.type} · ${e.from_status||'–'} → ${e.to_status||'–'}</div><div class="meta">Actor: ${e.actor_type}</div></div>`).join('')||'<div style="color:#4a6a8c;font-size:13px">No events</div>'}
@@ -1266,9 +1266,9 @@ async function loadTechnicians() {
         </tr></thead>
         <tbody>${techs.map(t => `
           <tr>
-            <td><strong>${t.name || 'Unknown'}</strong></td>
-            <td>${t.phone}</td>
-            <td>${t.home_zone_name || '–'}</td>
+            <td><strong>${_esc(t.name || 'Unknown')}</strong></td>
+            <td>${_esc(t.phone)}</td>
+            <td>${_esc(t.home_zone_name || '–')}</td>
             <td>
               ${t.is_active && t.is_verified ? '<span class="badge badge-green">Active</span>' :
                 !t.is_verified ? '<span class="badge badge-orange">Pending KYC</span>' :
@@ -1277,7 +1277,7 @@ async function loadTechnicians() {
             <td>⭐ ${t.rating}</td>
             <td>${t.jobs_completed}</td>
             <td>${t.dispute_count > 0 ? `<span class="badge badge-red">${t.dispute_count}</span>` : '0'}</td>
-            <td>${t.bank_upi || '–'}</td>
+            <td>${_esc(t.bank_upi || '–')}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">
               ${!t.is_verified ? `<button class="btn btn-primary" onclick="approveTech('${t.id}', true)">✅ Approve</button><button class="btn btn-danger" onclick="approveTech('${t.id}', false)">❌ Reject</button>` : ''}
               ${t.is_active ? `<button class="btn btn-secondary" onclick="toggleTech('${t.id}', false)">Deactivate</button>` : `<button class="btn btn-primary" onclick="toggleTech('${t.id}', true)">Activate</button>`}
@@ -1290,13 +1290,13 @@ async function loadTechnicians() {
     const pending = techs.filter(t => !t.is_verified);
     document.getElementById('pendingApprovals').innerHTML = pending.length > 0 ?
       `<table><thead><tr><th>Name</th><th>Phone</th><th>Zone</th><th>Actions</th></tr></thead><tbody>
-        ${pending.map(t => `<tr><td>${t.name || '?'}</td><td>${t.phone}</td><td>${t.home_zone_name||'–'}</td>
+        ${pending.map(t => `<tr><td>${_esc(t.name || '?')}</td><td>${_esc(t.phone)}</td><td>${_esc(t.home_zone_name || '–')}</td>
           <td><button class="btn btn-primary" onclick="approveTech('${t.id}', true)">✅ Approve</button>
               <button class="btn btn-danger" onclick="approveTech('${t.id}', false)">❌ Reject</button></td></tr>`).join('')}
       </tbody></table>` :
       `<div style="padding:20px;text-align:center;color:#4a6a8c">No pending approvals ✅</div>`;
   } catch (err) {
-    document.getElementById('techsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('techsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1329,15 +1329,15 @@ async function loadCustomers() {
         <thead><tr><th>Phone</th><th>Name</th><th>Units</th><th>Registered</th></tr></thead>
         <tbody>${customers.map(c => `
           <tr>
-            <td>${c.phone}</td>
-            <td>${c.name || '<span style="color:#4a6a8c">–</span>'}</td>
+            <td>${_esc(c.phone)}</td>
+            <td>${_esc(c.name) || '<span style="color:#4a6a8c">–</span>'}</td>
             <td>${c.unit_count || 0} units</td>
             <td>${new Date(c.created_at).toLocaleDateString()}</td>
           </tr>`).join('')}
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('customersTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('customersTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1421,15 +1421,15 @@ async function findNearestTechs() {
           <tr>
             <td class="nt-hide-mobile">${i + 1}</td>
             <td><strong>${t.distance_km} km</strong></td>
-            <td>${t.business_name || '–'}</td>
+            <td>${_esc(t.business_name || '–')}</td>
             <td>${(t.intl_phone || t.phone) ? `<a href="tel:${(t.intl_phone || t.phone).replace(/[^+\d]/g, '')}" style="color:#00d4aa;text-decoration:none;white-space:nowrap">📞 ${_esc(t.phone || t.intl_phone)}</a>${!window._assignTarget && _waNum(t) ? ` <a href="https://wa.me/${_waNum(t)}" target="_blank" style="color:#25D366;text-decoration:none;white-space:nowrap;margin-left:10px">🟢 WhatsApp</a>` : ''}` : '<span style="color:#4a6a8c">–</span>'}</td>
-            <td class="nt-hide-mobile" style="max-width:260px">${t.full_address || '–'}</td>
-            <td class="nt-hide-mobile">${t.city || '–'}</td>
-            <td class="nt-hide-mobile">${t.pincode || '–'}</td>
+            <td class="nt-hide-mobile" style="max-width:260px">${_esc(t.full_address || '–')}</td>
+            <td class="nt-hide-mobile">${_esc(t.city || '–')}</td>
+            <td class="nt-hide-mobile">${_esc(t.pincode || '–')}</td>
             <td>${t.rating ? (t.rating + ' ★ (' + (t.total_ratings || 0) + ')') : '–'}</td>
             <td style="white-space:nowrap">${(t.install_count || 0) > 0 ? `<span title="Knite installations assigned to this technician${(t.completed_count||0)>0 ? ' · '+t.completed_count+' marked installed' : ''}" style="color:#4caf50;font-weight:600">🔧 ${t.install_count}</span>${(t.completed_count||0) > 0 ? `<span style="color:#888;font-size:11px"> (${t.completed_count}✓)</span>` : ''}` : '<span style="color:#4a6a8c">0</span>'}</td>
-            <td class="nt-hide-mobile">${t.primary_category || '–'}</td>
-            <td class="nt-hide-mobile">${t.google_maps_link ? `<a href="${t.google_maps_link}" target="_blank" style="color:#64b5f6;text-decoration:none">🗺 Map</a>` : '–'}</td>
+            <td class="nt-hide-mobile">${_esc(t.primary_category || '–')}</td>
+            <td class="nt-hide-mobile">${t.google_maps_link ? `<a href="${_url(t.google_maps_link)}" target="_blank" style="color:#64b5f6;text-decoration:none">🗺 Map</a>` : '–'}</td>
             <td class="nt-info"><button class="btn btn-secondary" style="padding:4px 8px" onclick="toggleInfo(${i})">ℹ️ Info</button></td>
             <td><button class="btn btn-secondary" style="padding:4px 8px" onclick="toggleComments(${i})">💬 <span id="cbadge-${i}">${(t.comments || []).length}</span></button>${window._assignTarget ? ` <button onclick="assignNearest(${i})" style="padding:4px 8px;margin-left:6px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 WhatsApp</button> <button onclick="techFollowup(${i})" title="Send a post-install follow-up: ask for TDS + a photo of the installed unit, share the customer review link, and invite them to join the Knite network" style="padding:4px 8px;margin-left:6px;background:#0a2436;border:1px solid #2a6a9a;border-radius:6px;color:#64b5f6;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📩 Follow-up</button>` : ''}</td>
           </tr>
@@ -1441,8 +1441,8 @@ async function findNearestTechs() {
                 <div><span style="color:#6a8aac">Category:</span> ${_esc(t.primary_category) || '–'}</div>
                 <div><span style="color:#6a8aac">Status:</span> ${_esc(t.business_status) || '–'}</div>
                 <div><span style="color:#6a8aac">Full phone:</span> ${_esc(t.intl_phone || t.phone) || '–'}</div>
-                ${t.website ? `<div><span style="color:#6a8aac">Website:</span> <a href="${t.website}" target="_blank" style="color:#64b5f6">${_esc(t.website)}</a></div>` : ''}
-                ${t.google_maps_link ? `<div><span style="color:#6a8aac">Map:</span> <a href="${t.google_maps_link}" target="_blank" style="color:#64b5f6">🗺 Open in Google Maps</a></div>` : ''}
+                ${t.website ? `<div><span style="color:#6a8aac">Website:</span> <a href="${_url(t.website)}" target="_blank" style="color:#64b5f6">${_esc(t.website)}</a></div>` : ''}
+                ${t.google_maps_link ? `<div><span style="color:#6a8aac">Map:</span> <a href="${_url(t.google_maps_link)}" target="_blank" style="color:#64b5f6">🗺 Open in Google Maps</a></div>` : ''}
               </div>
             </td>
           </tr>
@@ -1458,11 +1458,15 @@ async function findNearestTechs() {
         </tbody>
       </table>`;
   } catch (err) {
-    box.innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    box.innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
-function _esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])); }
+function _esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+// For values placed inside a quoted string in an onclick="..." attribute
+function _js(s) { return (s == null ? '' : String(s)).replace(/[^\w .:@+-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); }
+// For links: only http(s) addresses, so a javascript: link can never be clicked
+function _url(u) { return /^https?:\/\//i.test(String(u || '').trim()) ? _esc(String(u).trim()) : '#'; }
 function _waNum(t) {
   let n = (t.intl_phone || t.phone || '').replace(/\D/g, '');  // digits only (drops +, spaces)
   if (!n) return '';
@@ -1512,7 +1516,7 @@ async function loadInviteTechs() {
       <tbody>${d.rows.map(t => inviteRowHtml(t, proximity)).join('')}</tbody></table>`;
     renderInvPager();
   } catch (err) {
-    box.innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    box.innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1672,7 +1676,7 @@ async function loadMaintenance() {
         <tbody>${schedules.map(s => `
           <tr>
             <td><strong>${s.unit_code}</strong></td>
-            <td>${s.customer_phone}</td>
+            <td>${_esc(s.customer_phone)}</td>
             <td>#${s.cycle_number}</td>
             <td>${new Date(s.due_at).toLocaleDateString()}</td>
             <td>${statusBadge(s.status)}</td>
@@ -1681,7 +1685,7 @@ async function loadMaintenance() {
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('maintenanceTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('maintenanceTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1703,8 +1707,8 @@ async function loadLedger() {
         <thead><tr><th>Technician</th><th>Phone</th><th>Unsettled Amount</th><th>Entries</th><th>Action</th></tr></thead>
         <tbody>${(unsettled_summary || []).map(s => `
           <tr>
-            <td><strong>${s.tech_name}</strong></td>
-            <td>${s.phone}</td>
+            <td><strong>${_esc(s.tech_name)}</strong></td>
+            <td>${_esc(s.phone)}</td>
             <td style="color:#4caf50;font-weight:700">₹${Math.round(s.total_paise / 100)}</td>
             <td>${s.entries} jobs</td>
             <td><button class="btn btn-primary" onclick="settle('${s.technician_id}')">💰 Mark Settled</button></td>
@@ -1719,7 +1723,7 @@ async function loadLedger() {
           <tr>
             <td>${e.type}</td>
             <td>${e.job_id?.substring(0,8)}...</td>
-            <td>${e.tech_name || '–'}</td>
+            <td>${_esc(e.tech_name || '–')}</td>
             <td style="color:${e.type === 'tech_payout' ? '#4caf50' : '#ff9800'}">₹${Math.round(e.amount_paise / 100)}</td>
             <td>${e.settled ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-orange">No</span>'}</td>
             <td>${new Date(e.created_at).toLocaleDateString()}</td>
@@ -1727,7 +1731,7 @@ async function loadLedger() {
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('ledgerSummary').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('ledgerSummary').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1747,14 +1751,14 @@ async function loadZones() {
         <thead><tr><th>Name</th><th>City</th><th>Pincodes</th></tr></thead>
         <tbody>${zones.map(z => `
           <tr>
-            <td><strong>${z.name}</strong></td>
-            <td>${z.city}</td>
+            <td><strong>${_esc(z.name)}</strong></td>
+            <td>${_esc(z.city)}</td>
             <td style="font-size:12px;color:#64b5f6">${(z.pincodes || []).join(', ')}</td>
           </tr>`).join('')}
         </tbody>
       </table>`;
   } catch (err) {
-    document.getElementById('zonesTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('zonesTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -1912,17 +1916,17 @@ async function loadUsers() {
       return `
       <tr>
         <td>
-          <b>${u.username}</b>
+          <b>${_esc(u.username)}</b>
           ${u.is_superuser ? ' <span class="badge badge-teal">⭐ superuser</span>' : ''}
           ${isSelf ? ' <span class="badge badge-blue">you</span>' : ''}
         </td>
         <td><span class="badge ${u.is_active ? 'badge-green' : 'badge-red'}">${u.is_active ? 'active' : 'inactive'}</span></td>
-        <td>${u.created_by_username || '—'}</td>
+        <td>${_esc(u.created_by_username || '—')}</td>
         <td>${new Date(u.created_at).toLocaleString()}</td>
         <td>${u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '—'}</td>
         <td style="text-align:right;white-space:nowrap">
-          ${canResetThis ? `<button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="resetUserPassword(${u.id}, '${u.username.replace(/'/g,"\\'")}')">Reset PW</button>` : ''}
-          ${canDeactivate ? `<button class="btn btn-secondary" style="padding:4px 10px;font-size:12px;color:#ff7770" onclick="deactivateUser(${u.id}, '${u.username.replace(/'/g,"\\'")}')">Deactivate</button>` : ''}
+          ${canResetThis ? `<button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="resetUserPassword(${u.id}, '${_js(u.username)}')">Reset PW</button>` : ''}
+          ${canDeactivate ? `<button class="btn btn-secondary" style="padding:4px 10px;font-size:12px;color:#ff7770" onclick="deactivateUser(${u.id}, '${_js(u.username)}')">Deactivate</button>` : ''}
         </td>
       </tr>
       `;
@@ -1934,7 +1938,7 @@ async function loadUsers() {
       </table>
     `;
   } catch (err) {
-    document.getElementById('usersTable').innerHTML = `<div class="empty">Error: ${err.message}</div>`;
+    document.getElementById('usersTable').innerHTML = `<div class="empty">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -2020,13 +2024,13 @@ async function loadWebsiteLeads() {
           ${leads.map(l => `
             <tr>
               <td style="white-space:nowrap;font-size:11px;color:#888">${new Date(l.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
-              <td style="font-weight:600">${l.name}</td>
-              <td><a href="tel:+${l.phone}" style="color:#4caf50">+${l.phone}</a></td>
-              <td style="font-size:12px;color:#888">${l.email || '–'}</td>
-              <td style="font-size:12px">${l.enquiry_type || '–'}</td>
-              <td style="font-size:12px">${l.city || '–'}</td>
+              <td style="font-weight:600">${_esc(l.name)}</td>
+              <td><a href="tel:+${_esc(l.phone)}" style="color:#4caf50">+${_esc(l.phone)}</a></td>
+              <td style="font-size:12px;color:#888">${_esc(l.email || '–')}</td>
+              <td style="font-size:12px">${_esc(l.enquiry_type || '–')}</td>
+              <td style="font-size:12px">${_esc(l.city || '–')}</td>
               <td style="color:#f59e0b">${l.rating ? '★'.repeat(l.rating) : '–'}</td>
-              <td style="max-width:200px;font-size:12px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${l.message}">${l.message}</td>
+              <td style="max-width:200px;font-size:12px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_esc(l.message)}">${_esc(l.message)}</td>
               <td><span style="background:${WL_STATUS_COLORS[l.status] || '#888'}22;color:${WL_STATUS_COLORS[l.status] || '#888'};border:1px solid ${WL_STATUS_COLORS[l.status] || '#888'}44;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:600;text-transform:uppercase">${l.status}</span></td>
               <td>
                 <select onchange="updateWebsiteLead('${l.id}', this.value)" style="padding:4px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px">
@@ -2041,7 +2045,7 @@ async function loadWebsiteLeads() {
         </tbody>
       </table>`;
   } catch(err) {
-    document.getElementById('websiteLeadsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('websiteLeadsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 
@@ -2710,9 +2714,9 @@ async function loadInstallations() {
           ${rows.map(l => `
             <tr>
               <td style="white-space:nowrap;font-size:11px;color:#888">${new Date(l.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
-              <td style="font-family:monospace;font-size:11px;color:#00d4aa">${l.ref}</td>
-              <td style="font-weight:600">${l.name}</td>
-              <td><a href="tel:+${l.phone}" style="color:#4caf50">+${l.phone}</a></td>
+              <td style="font-family:monospace;font-size:11px;color:#00d4aa">${_esc(l.ref)}</td>
+              <td style="font-weight:600">${_esc(l.name)}</td>
+              <td><a href="tel:+${_esc(l.phone)}" style="color:#4caf50">+${_esc(l.phone)}</a></td>
               <td style="font-size:12px">
                 ${(() => { const hasProd = !!(l.product_slug || l.product_name); const matched = (window._catalog || []).some(p => p.slug === l.product_slug);
                   return `<select onchange="setInstallProduct('${l.id}', this.value, this.options[this.selectedIndex].text)" title="${hasProd ? 'Product: ' + _esc(l.product_name || '') : 'Customer did not specify a product — select one'}" style="max-width:150px;padding:3px 6px;background:${hasProd ? '#0d1f2d' : '#2a1f10'};border:1px solid ${hasProd ? '#2a4a6a' : '#f59e0b'};border-radius:5px;color:#e0e0e0;font-size:11px">
@@ -2720,33 +2724,33 @@ async function loadInstallations() {
                     ${(window._catalog || []).map(p => `<option value="${p.slug}"${l.product_slug === p.slug ? ' selected' : ''}>${_esc(p.name)}</option>`).join('')}
                   </select>`; })()}
               </td>
-              <td style="font-size:12px">${l.purchased_from || '–'}</td>
+              <td style="font-size:12px">${_esc(l.purchased_from || '–')}</td>
               <td class="addr-cell" data-full="${_esc(fullAddr(l))}" title="${_esc(fullAddr(l))}" style="max-width:200px;font-size:12px;color:#ccc">
                 <div style="display:flex;align-items:center;gap:6px">
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;flex:1 1 auto;min-width:0">${l.address || '–'}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;flex:1 1 auto;min-width:0">${_esc(l.address || '–')}</span>
                   ${l.address ? `<button onclick="copyAddr('${l.id}')" title="Copy full address" style="flex:0 0 auto;padding:2px 6px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:5px;color:#64b5f6;font-size:11px;cursor:pointer;line-height:1.4">📋</button>` : ''}
                 </div>
               </td>
               <td style="font-size:12px;color:#ccc;white-space:nowrap">${l.city ? _esc(l.city) : '<span style="color:#4a6a8c">–</span>'}${stateFor(l) ? `<div style="font-size:11px;color:#888">${_esc(stateFor(l))}</div>` : ''}</td>
-              <td style="font-size:12px">${l.pincode || '–'}</td>
+              <td style="font-size:12px">${_esc(l.pincode || '–')}</td>
               <td style="font-size:11px">${(l.latitude && l.longitude)
                 ? `<a href="https://maps.google.com/?q=${l.latitude},${l.longitude}" target="_blank" style="color:#64b5f6" title="${l.geo_source === 'pincode' ? 'Approximate — pincode area centre' : l.geo_source === 'geocoded' ? 'Approximate — derived from typed address' : 'Precise — customer-dropped pin'}">📍 ${l.geo_source === 'pincode' ? 'Area~' : l.geo_source === 'geocoded' ? 'Approx~' : 'Pin'}</a>`
                 : (l.maps_link
-                    ? `<a href="${l.maps_link}" target="_blank" style="color:#64b5f6">📍 Link</a>`
+                    ? `<a href="${_url(l.maps_link)}" target="_blank" style="color:#64b5f6">📍 Link</a>`
                     : `<button onclick="geocodeInstall('${l.id}')" style="padding:3px 7px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:10px;cursor:pointer;white-space:nowrap" title="Derive approximate coordinates from the typed address">📍 Locate</button>`)}</td>
               <td><select onchange="setInstallOwner('${l.id}', this.value)" title="Owner" style="padding:3px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px;cursor:pointer">${!l.owner ? '<option value="" selected>—</option>' : ''}${['Anmol','Sanchit'].map(o => `<option value="${o}"${l.owner === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
               <td><button onclick="installPaymentInfo('${l.id}')" title="Payment details" style="background:transparent;border:none;cursor:pointer;padding:0">${installPayBadge(l)}</button></td>
               <td><select onchange="updateInstallation('${l.id}', this.value)" title="Change status" style="padding:3px 10px;background:#0d1f2d;border:1px solid ${INST_STATUS_COLORS[l.status] || '#888'};border-radius:50px;color:${INST_STATUS_COLORS[l.status] || '#e0e0e0'};font-size:11px;font-weight:600;text-transform:uppercase;cursor:pointer">${['new','contacted','scheduled','installed','cancelled'].map(s => `<option value="${s}"${l.status === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
-              <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.assigned_tech_name||'').replace(/"/g,'&quot;')}">${l.assigned_tech_name}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${l.assigned_tech_phone}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+l.assigned_by : ''}</div>` : '<span style="color:#4a6a8c">–</span>'}</td>
+              <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_esc(l.assigned_tech_name)}">${_esc(l.assigned_tech_name)}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${_esc(l.assigned_tech_phone)}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+l.assigned_by : ''}</div>` : '<span style="color:#4a6a8c">–</span>'}</td>
               <td>
                 <div style="display:flex;flex-direction:column;gap:6px">
-                  <button onclick="viewInstallTechnicians('${l.id}','${l.ref}','${l.pincode||''}','${l.zone_id||''}')" style="padding:4px 8px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:11px;cursor:pointer;white-space:nowrap">🔧 Find Techs</button>
-                  ${(l.latitude && l.longitude) ? `<button onclick="nearestFromInstall('${l.latitude}','${l.longitude}','${l.id}','${l.ref}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
+                  <button onclick="viewInstallTechnicians('${l.id}','${_js(l.ref)}','${_js(l.pincode||'')}','${l.zone_id||''}')" style="padding:4px 8px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:11px;cursor:pointer;white-space:nowrap">🔧 Find Techs</button>
+                  ${(l.latitude && l.longitude) ? `<button onclick="nearestFromInstall('${l.latitude}','${l.longitude}','${l.id}','${_js(l.ref)}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
                   <button onclick="customTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
                   <button onclick="goToComms('${l.id}')" title="Open this customer's communications" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💬 Comms${(() => { const n = [l.notified_at, l.status_asked_at, l.review_sent_at].filter(Boolean).length; return n ? ' · ' + n + '/3' : ''; })()}</button>
                   <button onclick="editInstallNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this installation'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
-                  <button onclick="managePayments('installation','${l.id}','${l.ref}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
-                  <button onclick="deleteInstallation('${l.id}','${_esc(l.ref)}')" title="Permanently delete this installation request" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
+                  <button onclick="managePayments('installation','${l.id}','${_js(l.ref)}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
+                  <button onclick="deleteInstallation('${l.id}','${_js(l.ref)}')" title="Permanently delete this installation request" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
                 </div>
               </td>
             </tr>
@@ -2754,7 +2758,7 @@ async function loadInstallations() {
         </tbody>
       </table>`;
   } catch(err) {
-    document.getElementById('installationsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('installationsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 async function updateInstallation(id, status) {
@@ -2925,7 +2929,7 @@ async function customerHistory(id) {
       <div style="font-size:13px;font-weight:700;color:#64b5f6;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px">🎫 Support Ticket History (${tks.length})</div>
       <div style="border:1px solid #1e3a5a;border-radius:8px;max-height:230px;overflow-y:auto">${tktRows}</div>`;
   } catch (e) {
-    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`;
   }
 }
 function openNoteModal(initial, ref, onSave) {
@@ -2983,7 +2987,7 @@ async function loadCommunications() {
       if (!window._catalog.some(p => p.slug === 'knite-aqua-flux')) window._catalog.unshift({ slug: 'knite-aqua-flux', name: 'Knite Aqua Flux' });
     }
     renderCommTable();
-  } catch (err) { el.innerHTML = `<div class="loading">Error: ${err.message}</div>`; }
+  } catch (err) { el.innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`; }
 }
 function commCell(sentAt, onclick, label, color) {
   const btn = onclick
@@ -3016,8 +3020,8 @@ function renderCommTable() {
       <thead><tr><th>Ref</th><th>Customer</th><th>Assigned Tech</th><th>Notify Customer</th><th>Ask Status</th><th>Review</th></tr></thead>
       <tbody>${rows.map(l => `
         <tr data-id="${l.id}">
-          <td style="font-family:monospace;font-size:11px;color:#00d4aa">${l.ref}<div style="color:#888;font-size:10px">${new Date(l.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</div></td>
-          <td><div style="font-weight:600">${_esc(l.name || '')}</div><a href="tel:+${l.phone}" style="color:#4caf50;font-size:11px">+${l.phone}</a>${l.product_name ? `<div style="color:#888;font-size:10px">${_esc(l.product_name)}</div>` : ''}</td>
+          <td style="font-family:monospace;font-size:11px;color:#00d4aa">${_esc(l.ref)}<div style="color:#888;font-size:10px">${new Date(l.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</div></td>
+          <td><div style="font-weight:600">${_esc(l.name || '')}</div><a href="tel:+${_esc(l.phone)}" style="color:#4caf50;font-size:11px">+${_esc(l.phone)}</a>${l.product_name ? `<div style="color:#888;font-size:10px">${_esc(l.product_name)}</div>` : ''}</td>
           <td style="font-size:11px">${l.assigned_tech_name ? `<span style="color:#4caf50;font-weight:600">✅ ${_esc(l.assigned_tech_name)}</span>${l.assigned_at ? `<div style="color:#888;font-size:10px">${timeAgo(l.assigned_at)}</div>` : ''}` : '<span style="color:#f59e0b">⏳ assign on Installations</span>'}</td>
           <td>${commCell(l.notified_at, l.assigned_tech_name ? `notifyCustomer('${l.id}')` : null, '📲 Notify', '#25d366')}</td>
           <td>${commCell(l.status_asked_at, l.assigned_tech_name ? `askStatus('${l.id}')` : null, '✅ Ask', '#f59e0b')}</td>
@@ -3134,7 +3138,7 @@ async function loadSafetyClaims() {
     const rows = await fetch(`${API}/api/admin/safety-claims${status ? '?status=' + status : ''}`).then(r => r.json());
     window._safetyClaims = Array.isArray(rows) ? rows : [];
     renderSafetyClaims();
-  } catch (e) { el.innerHTML = `<div class="loading">Error: ${e.message}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`; }
 }
 function renderSafetyClaims() {
   const rows = window._safetyClaims || [];
@@ -3149,7 +3153,7 @@ function renderSafetyClaims() {
         const expired = c.images_expired || c.image_count === 0;
         const expDays = Math.ceil((new Date(c.expires_at).getTime() - Date.now()) / 86400000);
         return `<tr>
-          <td style="font-family:monospace;font-weight:600"><a onclick="openSafeT('${_esc(c.order_id)}')" title="Copy Order ID & open Amazon SAFE-T claim to file" style="color:#00d4aa;text-decoration:underline;cursor:pointer">${_esc(c.order_id)} ↗</a><a onclick="editClaimOrderId('${_esc(c.order_id)}')" title="Edit Order ID" style="color:#8aa;cursor:pointer;margin-left:8px;font-size:11px;text-decoration:none">✎</a>${c.notes ? `<div style="color:#888;font-size:10px;font-weight:400;font-family:inherit">${_esc(c.notes)}</div>` : ''}</td>
+          <td style="font-family:monospace;font-weight:600"><a onclick="openSafeT('${_js(c.order_id)}')" title="Copy Order ID & open Amazon SAFE-T claim to file" style="color:#00d4aa;text-decoration:underline;cursor:pointer">${_esc(c.order_id)} ↗</a><a onclick="editClaimOrderId('${_js(c.order_id)}')" title="Edit Order ID" style="color:#8aa;cursor:pointer;margin-left:8px;font-size:11px;text-decoration:none">✎</a>${c.notes ? `<div style="color:#888;font-size:10px;font-weight:400;font-family:inherit">${_esc(c.notes)}</div>` : ''}</td>
           <td>${c.status === 'filed'
             ? `<span style="color:#10b981;font-weight:600">✅ Filed</span>${c.filed_at ? `<div style="color:#888;font-size:10px">${new Date(c.filed_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</div>` : ''}`
             : '<span style="color:#f59e0b;font-weight:600">⏳ Pending</span>'}</td>
@@ -3247,8 +3251,8 @@ async function viewInstallTechnicians(id, ref, pincode, zoneId, type) {
         ${techs.map((t, i) => `
           <div style="padding:10px 12px;border-bottom:1px solid #16304a;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
             <div style="min-width:0">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#e0e0e0">${t.name || 'Technician'}</span>${matchBadge(t.match)}${t.is_home ? '<span style="font-size:10px;color:#8b5cf6">🏠 home</span>' : ''}</div>
-              <div style="font-size:11px;color:#888;margin-top:3px">⭐ ${t.rating ?? '–'} · ${t.jobs_completed || 0} jobs · zones: ${(t.zones||[]).join(', ')}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#e0e0e0">${_esc(t.name || 'Technician')}</span>${matchBadge(t.match)}${t.is_home ? '<span style="font-size:10px;color:#8b5cf6">🏠 home</span>' : ''}</div>
+              <div style="font-size:11px;color:#888;margin-top:3px">⭐ ${t.rating ?? '–'} · ${t.jobs_completed || 0} jobs · zones: ${_esc((t.zones||[]).join(', '))}</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${phoneBtns(t.phone)}<button onclick="assignFromModal('tech', ${i})" style="padding:3px 10px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 WhatsApp</button></div>
           </div>`).join('')}
@@ -3264,12 +3268,12 @@ async function viewInstallTechnicians(id, ref, pincode, zoneId, type) {
         ${parts.map((s, i) => `
           <div style="padding:10px 12px;border-bottom:1px solid #16304a;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
             <div style="min-width:0;flex:1">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px" title="${(s.business_name||'').replace(/"/g,'&quot;')}">${s.business_name}</span>${matchBadge(s.match)}</div>
-              <div style="font-size:11px;color:#888;margin-top:3px">${s.full_address || s.city || '–'}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px" title="${_esc(s.business_name)}">${_esc(s.business_name)}</span>${matchBadge(s.match)}</div>
+              <div style="font-size:11px;color:#888;margin-top:3px">${_esc(s.full_address || s.city || '–')}</div>
               <div style="font-size:11px;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap">
                 ${s.rating ? `<span style="color:#f59e0b">⭐ ${s.rating} <span style="color:#666">(${s.total_ratings||0})</span></span>` : ''}
-                ${s.pincode ? `<span style="color:#4a6a8c">📍 ${s.pincode}</span>` : ''}
-                ${s.google_maps_link ? `<a href="${s.google_maps_link}" target="_blank" style="color:#64b5f6;text-decoration:none">🗺 Maps</a>` : ''}
+                ${s.pincode ? `<span style="color:#4a6a8c">📍 ${_esc(s.pincode)}</span>` : ''}
+                ${s.google_maps_link ? `<a href="${_url(s.google_maps_link)}" target="_blank" style="color:#64b5f6;text-decoration:none">🗺 Maps</a>` : ''}
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${phoneBtns(s.intl_phone || s.phone)}<button onclick="assignFromModal('partner', ${i})" style="padding:3px 10px;background:#0d3320;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 WhatsApp</button></div>
@@ -3283,7 +3287,7 @@ async function viewInstallTechnicians(id, ref, pincode, zoneId, type) {
     document.getElementById('modalBody').innerHTML =
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap"><div style="font-size:12px;color:#90a4ae">Area: ${areaLine}</div>${addBtn}</div>` + techHtml + partHtml;
   } catch (e) {
-    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`;
   }
 }
 
@@ -3292,7 +3296,7 @@ async function showAddTechForm(reqId, ref, pincode, zoneId) {
   let zones = [];
   try { zones = await fetch(`${API}/api/admin/zones`).then(r => r.json()); } catch (e) {}
   const zoneOpts = ['<option value="">Select service zone…</option>']
-    .concat((zones || []).map(z => `<option value="${z.id}" ${z.id === zoneId ? 'selected' : ''}>${z.name}${(z.pincodes||[]).includes(pincode) ? ' — covers '+pincode : ''}</option>`))
+    .concat((zones || []).map(z => `<option value="${z.id}" ${z.id === zoneId ? 'selected' : ''}>${_esc(z.name)}${(z.pincodes||[]).includes(pincode) ? ' — covers '+pincode : ''}</option>`))
     .join('');
   const inp = 'width:100%;padding:9px 11px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:13px;outline:none';
   const lbl = 'font-size:11px;color:#64b5f6;text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px';
@@ -3374,11 +3378,11 @@ async function loadTickets() {
           ${rows.map(l => `
             <tr>
               <td style="white-space:nowrap;font-size:11px;color:#888">${new Date(l.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
-              <td style="font-family:monospace;font-size:11px;color:#00d4aa">${l.ref}</td>
-              <td style="font-weight:600">${l.name}</td>
-              <td><a href="tel:+${l.phone}" style="color:#4caf50">+${l.phone}</a></td>
-              <td style="font-size:12px">${(l.category||'').replace(/_/g,' ')}</td>
-              <td style="font-family:monospace;font-size:11px;color:#e0e0e0">${l.serial_no || '–'}</td>
+              <td style="font-family:monospace;font-size:11px;color:#00d4aa">${_esc(l.ref)}</td>
+              <td style="font-weight:600">${_esc(l.name)}</td>
+              <td><a href="tel:+${_esc(l.phone)}" style="color:#4caf50">+${_esc(l.phone)}</a></td>
+              <td style="font-size:12px">${_esc((l.category||'').replace(/_/g,' '))}</td>
+              <td style="font-family:monospace;font-size:11px;color:#e0e0e0">${_esc(l.serial_no || '–')}</td>
               <td class="desc-cell" style="max-width:160px;font-size:12px;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-full="${_esc(l.subject||'')}">${_esc(l.subject||'')}</td>
               <td class="desc-cell" style="max-width:220px;font-size:12px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-full="${_esc(l.description||'')}">${_esc(l.description||'')}</td>
               <td class="desc-cell" data-full="${_esc([l.address,l.city,l.pincode].filter(Boolean).join(', '))}" title="${_esc([l.address,l.city,l.pincode].filter(Boolean).join(', '))}" style="max-width:210px;font-size:11px;color:#9db8d8">
@@ -3391,7 +3395,7 @@ async function loadTickets() {
               </td>
               <td><select onchange="setTicketOwner('${l.id}', this.value)" title="Owner" style="padding:3px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px;cursor:pointer">${!l.owner ? '<option value="" selected>—</option>' : ''}${['Anmol','Sanchit'].map(o => `<option value="${o}"${l.owner === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
               <td><span style="background:${TKT_STATUS_COLORS[l.status] || '#888'}22;color:${TKT_STATUS_COLORS[l.status] || '#888'};border:1px solid ${TKT_STATUS_COLORS[l.status] || '#888'}44;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:600;text-transform:uppercase">${(l.status||'').replace(/_/g,' ')}</span></td>
-              <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.assigned_tech_name||'').replace(/"/g,'&quot;')}">${_esc(l.assigned_tech_name)}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${_esc(l.assigned_tech_phone)}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+_esc(l.assigned_by) : ''}</div>${(l.visit_charge != null && String(l.visit_charge).trim() !== '') ? `<div style="color:#ffd166;font-size:10px">₹${_esc(String(l.visit_charge))} visit</div>` : ''}` : '<span style="color:#4a6a8c">–</span>'}</td>
+              <td style="font-size:11px">${l.assigned_tech_name ? `<div style="color:#4caf50;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_esc(l.assigned_tech_name)}">${_esc(l.assigned_tech_name)}</div>${l.assigned_tech_phone ? `<a href="tel:+${(l.assigned_tech_phone||'').replace(/[^0-9]/g,'')}" style="color:#4caf50;font-size:10px">${_esc(l.assigned_tech_phone)}</a> ` : ''}<div style="color:#888;font-size:10px">${l.assigned_at ? new Date(l.assigned_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : ''}${l.assigned_by ? ' · '+_esc(l.assigned_by) : ''}</div>${(l.visit_charge != null && String(l.visit_charge).trim() !== '') ? `<div style="color:#ffd166;font-size:10px">₹${_esc(String(l.visit_charge))} visit</div>` : ''}` : '<span style="color:#4a6a8c">–</span>'}</td>
               <td>
                 <div style="display:flex;flex-direction:column;gap:6px">
                   <select onchange="updateTicket('${l.id}', this.value)" style="padding:4px 8px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:11px">
@@ -3402,13 +3406,13 @@ async function loadTickets() {
                     <option value="closed">🚫 Close</option>
                   </select>
                   <button onclick="customerHistory('${l.id}')" title="See this customer's installation & support history by mobile number" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🧾 History</button>
-                  <button onclick="viewTicketTechnicians('${l.id}','${l.ref}','${l.pincode||''}')" style="padding:4px 8px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:11px;cursor:pointer;white-space:nowrap">🔧 Find Techs</button>
-                  ${(l.latitude && l.longitude) ? `<button onclick="nearestFromTicket('${l.latitude}','${l.longitude}','${l.id}','${l.ref}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
+                  <button onclick="viewTicketTechnicians('${l.id}','${_js(l.ref)}','${_js(l.pincode||'')}')" style="padding:4px 8px;background:#1a3a2a;border:1px solid #2a5a3a;border-radius:6px;color:#4caf50;font-size:11px;cursor:pointer;white-space:nowrap">🔧 Find Techs</button>
+                  ${(l.latitude && l.longitude) ? `<button onclick="nearestFromTicket('${l.latitude}','${l.longitude}','${l.id}','${_js(l.ref)}')" style="padding:4px 8px;background:#1a2a3a;border:1px solid #2a4a6a;border-radius:6px;color:#64b5f6;font-size:11px;cursor:pointer;white-space:nowrap">🧭 Nearest Techs</button>` : ''}
                   <button onclick="customTicketTech('${l.id}')" style="padding:4px 8px;background:#2a1f3a;border:1px solid #6a4a8c;border-radius:6px;color:#b98cf6;font-size:11px;cursor:pointer;white-space:nowrap">➕ Custom Tech</button>
                   <button onclick="notifyTicketCustomer('${l.id}')" style="padding:4px 8px;background:#0d2a33;border:1px solid #25d366;border-radius:6px;color:#25d366;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📲 Notify Customer</button>
                   <button onclick="editTicketNote('${l.id}')" ${l.admin_notes ? `data-full="${_esc(l.admin_notes)}"` : ''} title="${l.admin_notes ? '' : 'Add an admin comment for this ticket'}" style="padding:4px 8px;background:${l.admin_notes ? '#0d2a1a' : '#1a2a3a'};border:1px solid ${l.admin_notes ? '#2a5a3a' : '#2a4a6a'};border-radius:6px;color:${l.admin_notes ? '#4caf50' : '#64b5f6'};font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📝 ${l.admin_notes ? 'Note ✓' : 'Add Note'}</button>
-                  <button onclick="managePayments('ticket','${l.id}','${l.ref}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
-                  <button onclick="deleteTicket('${l.id}','${_esc(l.ref)}')" title="Permanently delete this support ticket" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
+                  <button onclick="managePayments('ticket','${l.id}','${_js(l.ref)}')" title="Log an amount we paid for this (technician payout, parts, travel)" style="padding:4px 8px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">💸 ${Number(l.paid_total) > 0 ? '₹' + Number(l.paid_total).toLocaleString('en-IN') : 'Pay'}</button>
+                  <button onclick="deleteTicket('${l.id}','${_js(l.ref)}')" title="Permanently delete this support ticket" style="padding:4px 8px;background:#2a1414;border:1px solid #ff6b6b;border-radius:6px;color:#ff6b6b;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🗑️ Delete</button>
                 </div>
               </td>
             </tr>
@@ -3416,7 +3420,7 @@ async function loadTickets() {
         </tbody>
       </table>`;
   } catch(err) {
-    document.getElementById('ticketsTable').innerHTML = `<div class="loading">Error: ${err.message}</div>`;
+    document.getElementById('ticketsTable').innerHTML = `<div class="loading">Error: ${_esc(err.message)}</div>`;
   }
 }
 async function updateTicket(id, status) {
@@ -3482,7 +3486,7 @@ async function loadMetrics() {
       </div>
       <div style="color:#6a8aa8;font-size:12px;margin-top:16px">Counts reflect current status. Average times are measured from the status-change log and fill in as records move through their stages.</div>`;
   } catch (e) {
-    box.innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+    box.innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`;
   }
 }
 
@@ -3518,7 +3522,7 @@ async function renderPayments() {
       </div>`;
     setTimeout(() => document.getElementById('pay-amount')?.focus(), 50);
   } catch (e) {
-    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+    document.getElementById('modalBody').innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`;
   }
 }
 async function addPayment() {
@@ -3584,7 +3588,7 @@ async function loadBoard() {
         <div class="kb-col-head"><span><span style="color:${col.color}">●</span> ${col.label}</span><span style="color:#6a8aa8;font-weight:600">${(by[col.key] || []).length}</span></div>
         <div class="kb-col-body">${(by[col.key] || []).map(boardCard).join('') || '<div style="color:#33516e;font-size:12px;text-align:center;padding:14px 0">Drop here</div>'}</div>
       </div>`).join('');
-  } catch (e) { wrap.innerHTML = `<div class="loading">Error: ${e.message}</div>`; }
+  } catch (e) { wrap.innerHTML = `<div class="loading">Error: ${_esc(e.message)}</div>`; }
 }
 function boardCard(t) {
   const pc = BOARD_PRIO[t.priority] || '#6b7280';
@@ -3876,7 +3880,7 @@ async function loadShopProducts() {
           ${products.map(p => `
             <tr style="border-top:1px solid #1a3a5c">
               <td style="padding:12px 8px;color:#6a8aa8;font-family:monospace;font-size:11px">${p.sku}</td>
-              <td style="padding:12px 8px">${p.name}</td>
+              <td style="padding:12px 8px">${_esc(p.name)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">${FMT(p.mrp)}</td>
               <td style="padding:12px 8px;font-weight:600">
                 <input type="number" value="${p.selling_price}" min="0" step="0.01"
@@ -3963,8 +3967,8 @@ async function loadShopOrders() {
             <tr style="border-top:1px solid #1a3a5c">
               <td style="padding:12px 8px;font-family:monospace;font-size:11px;color:#00d4aa">${o.order_number}</td>
               <td style="padding:12px 8px">
-                <div>${o.customer_name}</div>
-                <div style="color:#6a8aa8;font-size:11px">+91 ${o.customer_phone} · ${o.customer_email}</div>
+                <div>${_esc(o.customer_name)}</div>
+                <div style="color:#6a8aa8;font-size:11px">+91 ${_esc(o.customer_phone)} · ${_esc(o.customer_email)}</div>
               </td>
               <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">

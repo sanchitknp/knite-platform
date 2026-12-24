@@ -4,6 +4,11 @@
 
 const jwt = require('jsonwebtoken');
 
+const db = require('../db');
+
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set in production');   // the fallback below is public
+}
 const JWT_SECRET = process.env.JWT_SECRET || 'knite-dev-secret-change-in-prod';
 const COOKIE_NAME = 'admin_token';
 
@@ -15,18 +20,22 @@ function signAdminToken(user) {
   );
 }
 
-function adminAuth(req, res, next) {
+async function adminAuth(req, res, next) {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) {
     return res.status(401).json({ error: 'unauthenticated' });
   }
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.adminUser = { id: payload.id, username: payload.username };
-    next();
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
   } catch (err) {
-    return res.status(401).json({ error: 'invalid_token', message: err.message });
+    return res.status(401).json({ error: 'invalid_token' });
   }
+  // A deactivated admin loses access at once, not when the 7-day token expires.
+  const { rows } = await db.query(`SELECT id, username FROM admin_users WHERE id = $1 AND is_active = true`, [payload.id]);
+  if (!rows.length) return res.status(401).json({ error: 'user_inactive_or_missing' });
+  req.adminUser = { id: rows[0].id, username: rows[0].username };
+  next();
 }
 
 module.exports = { adminAuth, signAdminToken, COOKIE_NAME, JWT_SECRET };

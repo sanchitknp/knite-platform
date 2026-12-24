@@ -20,6 +20,7 @@ const payment = require('./src/controllers/paymentController');
 const adminAuth = require('./src/controllers/adminAuthController');
 const partner = require('./src/controllers/partnerController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
+const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
 const crons = require('./src/jobs/cronJobs');
 const { handleFlowExchange } = require('./src/services/flowExchangeService');
@@ -27,7 +28,10 @@ const { handleFlowExchange } = require('./src/services/flowExchangeService');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+app.set('trust proxy', 1);          // Caddy sits in front; makes req.ip the visitor's address
+app.disable('x-powered-by');
+app.use(securityHeaders);
+app.use(cors({ origin: ['https://knite.in', 'https://www.knite.in'] }));
 app.use(morgan('dev'));
 app.use(cookieParser());
 
@@ -51,7 +55,15 @@ app.use(express.json({
 // Serve frontend files (mounted at /app/frontend in Docker, or ../frontend locally)
 // `extensions: ['html']` enables clean URLs — e.g. /support → support.html.
 const frontendPath = process.env.FRONTEND_PATH || path.join(__dirname, 'frontend');
+app.get(['/simulator', '/simulator.html'], requireAdmin);   // internal test tool
 app.use(express.static(frontendPath, { extensions: ['html'] }));
+
+// Limits on public endpoints that accept input or look up customer data
+const formLimit   = rateLimit({ max: 30, minutes: 10 });
+const lookupLimit = rateLimit({ max: 30, minutes: 10 });
+const otpLimit    = rateLimit({ max: 20, minutes: 10 });
+const loginLimit  = rateLimit({ max: 10, minutes: 15, onlyFailures: true,
+  key: (req) => req.ip + '|' + String(req.body?.username || '').toLowerCase() });
 
 // Serve uploaded media files (KYC docs, proof photos, issue photos)
 const fs = require('fs');
@@ -93,7 +105,6 @@ app.get('/webhook', (req, res) => {
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
-  console.log(`[WEBHOOK VERIFY] mode=${mode} token=${token}`);
 
   if (mode === 'subscribe' && token === process.env.WEBHOOK_VERIFY_TOKEN) {
     console.log('[WEBHOOK VERIFY] ✅ Verified successfully');
@@ -108,7 +119,7 @@ app.get('/webhook', (req, res) => {
  * POST /webhook — Incoming messages from real WhatsApp users
  * Must respond 200 immediately; process async.
  */
-app.post('/webhook', async (req, res) => {
+app.post('/webhook', verifyMetaWebhook([wa.TECH_PHONE_ID, wa.SERVICE_PHONE_ID]), async (req, res) => {
   res.sendStatus(200); // Always ack within 20s or Meta retries
 
   try {
@@ -245,7 +256,7 @@ app.post('/webhook', async (req, res) => {
 /**
  * POST /api/website/lead — Submit feedback / enquiry form from the website
  */
-app.post('/api/website/lead', async (req, res) => {
+app.post('/api/website/lead', formLimit, async (req, res) => {
   const { name, phone, email, enquiry_type, city, rating, message } = req.body;
 
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required' });
@@ -282,13 +293,13 @@ app.post('/api/website/lead', async (req, res) => {
 //   pincode serviceability check for the installation form.
 // ─────────────────────────────────────────────
 app.get ('/api/support/check-pincode', support.checkPincode);
-app.post('/api/support/installation',  support.createInstallation);
-app.get ('/api/support/installation/:ref/public',  support.installationPublic);
-app.post('/api/support/installation/:ref/pay',    support.installationPay);
-app.post('/api/support/installation/:ref/verify', support.installationVerify);
-app.post('/api/support/installation/:ref/invoice', support.uploadInstallationInvoice);
-app.post('/api/support/ticket',        support.createTicket);
-app.get ('/api/warranty',              support.warrantyCheck);
+app.post('/api/support/installation',  formLimit, support.createInstallation);
+app.get ('/api/support/installation/:ref/public',  lookupLimit, support.installationPublic);
+app.post('/api/support/installation/:ref/pay',    formLimit, support.installationPay);
+app.post('/api/support/installation/:ref/verify', formLimit, support.installationVerify);
+app.post('/api/support/installation/:ref/invoice', formLimit, support.uploadInstallationInvoice);
+app.post('/api/support/ticket',        formLimit, support.createTicket);
+app.get ('/api/warranty',              lookupLimit, support.warrantyCheck);
 
 // ─────────────────────────────────────────────
 // PARTNER / TECHNICIAN ONBOARDING — public (served at /partner)
@@ -310,7 +321,7 @@ app.get ('/api/shop/products/:slug/review-eligibility', reviews.getEligibility);
 app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCustomer, reviews.createReview);
 app.post('/api/shop/cart/validate',    shop.validateCart);
 app.post('/api/shop/orders',           shopAuth.requireShopCustomer, shop.placeOrder);
-app.get('/api/shop/orders/:id',        shop.getOrderForCustomer);
+app.get('/api/shop/orders/:id',        lookupLimit, shop.getOrderForCustomer);
 
 // Payments (Cashfree)
 app.post('/api/shop/payment/create-order', shopAuth.requireShopCustomer, payment.createOrder);
@@ -321,8 +332,8 @@ app.post('/api/webhooks/cashfree',         payment.cashfreeWebhook);
 app.post('/api/webhooks/voice', support.voiceWebhook);
 
 // Shop customer auth — OTP via WhatsApp
-app.post('/api/shop/auth/send-otp',    shopAuth.sendOtp);
-app.post('/api/shop/auth/verify-otp',  shopAuth.verifyOtp);
+app.post('/api/shop/auth/send-otp',    otpLimit, shopAuth.sendOtp);
+app.post('/api/shop/auth/verify-otp',  otpLimit, shopAuth.verifyOtp);
 app.post('/api/shop/auth/logout',      shopAuth.logout);
 app.get ('/api/shop/me',               shopAuth.me);
 
@@ -452,7 +463,7 @@ app.get('/api/messages/all/recent', requireAdmin, async (req, res) => {
 // ─────────────────────────────────────────────
 // ADMIN AUTH ENDPOINTS  (public — must come BEFORE the guard)
 // ─────────────────────────────────────────────
-app.post('/api/admin/login', adminAuth.login);
+app.post('/api/admin/login', loginLimit, adminAuth.login);
 app.post('/api/admin/logout', adminAuth.logout);
 app.get('/api/admin/me', adminAuth.me);
 
@@ -659,7 +670,7 @@ app.get('/api/health', async (req, res) => {
     await db.query('SELECT 1');
     res.json({ status: 'ok', db: 'connected', time: new Date() });
   } catch (err) {
-    res.status(500).json({ status: 'error', db: 'disconnected', error: err.message });
+    res.status(500).json({ status: 'error', db: 'disconnected' });
   }
 });
 
@@ -681,7 +692,8 @@ app.use((req, res, next) => {
 // ─────────────────────────────────────────────
 app.use((err, req, res, next) => {
   console.error('[ERROR]', err.message, err.stack);
-  res.status(500).json({ error: err.message });
+  // Details stay in the log: database errors can reveal table and column names.
+  res.status(err.status || 500).json({ error: err.status && err.status < 500 ? err.message : 'Something went wrong. Please try again.' });
 });
 
 // ─────────────────────────────────────────────

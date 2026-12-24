@@ -133,6 +133,10 @@ async function refundOrder({ orderId, refundAmount, refundId, note }) {
  */
 function verifyWebhookSignature(rawBody, timestamp, signature) {
   if (!WEBHOOK_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[CASHFREE] CASHFREE_WEBHOOK_SECRET not set: rejecting webhook');
+      return false;
+    }
     console.warn('[CASHFREE] CASHFREE_WEBHOOK_SECRET not set — skipping signature verification (UNSAFE)');
     return true; // dev fallback; never deploy live without WEBHOOK_SECRET
   }

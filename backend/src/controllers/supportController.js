@@ -281,7 +281,10 @@ async function uploadInstallationInvoice(req, res) {
   const { data, filename } = req.body || {};
   if (!data) return res.status(400).json({ error: 'invoice data (base64) required' });
 
-  const r = await db.query(`SELECT id, ref FROM installation_requests WHERE ref = $1`, [ref]);
+  // Booking numbers are guessable, so only a new booking with no invoice yet can take one.
+  const r = await db.query(
+    `SELECT id, ref FROM installation_requests
+      WHERE ref = $1 AND invoice_name IS NULL AND created_at > now() - INTERVAL '2 hours'`, [ref]);
   if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
   const I = r.rows[0];
 

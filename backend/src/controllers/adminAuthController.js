@@ -49,6 +49,10 @@ async function ensureDefaultAdmin() {
 
     const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM admin_users`);
     if (rows[0].n === 0) {
+      if (IS_PROD && !process.env.DEFAULT_ADMIN_PASSWORD) {
+        console.error('[ADMIN_AUTH] no admin users and DEFAULT_ADMIN_PASSWORD is not set: not creating one');
+        return;
+      }
       const hash = await bcrypt.hash(DEFAULT_ADMIN_PASSWORD, BCRYPT_ROUNDS);
       await db.query(
         `INSERT INTO admin_users (username, password_hash, is_superuser, is_active)
