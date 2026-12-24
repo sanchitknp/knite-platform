@@ -15,8 +15,10 @@ const shopAuth = require('./src/controllers/shopAuthController');
 const reviews = require('./src/controllers/reviewsController');
 const support = require('./src/controllers/supportController');
 const safetyClaims = require('./src/controllers/safetyClaimsController');
+const board = require('./src/controllers/boardController');
 const payment = require('./src/controllers/paymentController');
 const adminAuth = require('./src/controllers/adminAuthController');
+const partner = require('./src/controllers/partnerController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const wa = require('./src/services/whatsappService');
 const crons = require('./src/jobs/cronJobs');
@@ -55,7 +57,22 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 const fs = require('fs');
 const uploadDir = process.env.UPLOAD_DIR || '/app/uploads';
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-app.use('/uploads', express.static(uploadDir));
+// Uploads hold KYC documents, proof photos and GST invoices: never public.
+// Admins see everything; a logged-in customer can open only their own invoice.
+app.use('/uploads', async (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Robots-Tag', 'noindex');
+  const m = /^\/invoices\/([A-Za-z0-9_-]+\.pdf)$/.exec(req.path);
+  if (m && req.shopCustomer) {
+    const own = await db.query(
+      `SELECT 1 FROM shop_orders
+       WHERE invoice_url LIKE '%/' || $1 AND (customer_id = $2 OR (customer_id IS NULL AND customer_phone = $3)) LIMIT 1`,
+      [m[1].replace(/[\\%_]/g, '\\$&'), req.shopCustomer.id, req.shopCustomer.phone]
+    );
+    if (own.rows.length) return next();
+  }
+  return requireAdmin(req, res, next);
+}, express.static(uploadDir));
 
 // Dev only: directory listing so admins can browse uploaded files
 if (process.env.NODE_ENV !== 'production') {
@@ -266,7 +283,20 @@ app.post('/api/website/lead', async (req, res) => {
 // ─────────────────────────────────────────────
 app.get ('/api/support/check-pincode', support.checkPincode);
 app.post('/api/support/installation',  support.createInstallation);
+app.get ('/api/support/installation/:ref/public',  support.installationPublic);
+app.post('/api/support/installation/:ref/pay',    support.installationPay);
+app.post('/api/support/installation/:ref/verify', support.installationVerify);
+app.post('/api/support/installation/:ref/invoice', support.uploadInstallationInvoice);
 app.post('/api/support/ticket',        support.createTicket);
+app.get ('/api/warranty',              support.warrantyCheck);
+
+// ─────────────────────────────────────────────
+// PARTNER / TECHNICIAN ONBOARDING — public (served at /partner)
+// ─────────────────────────────────────────────
+app.get ('/api/partner/geo/states', partner.geoStates);
+app.post('/api/partner/geo/cities', partner.geoCities);
+app.post('/api/partner/geo/areas',  partner.geoAreas);
+app.post('/api/partner/apply',       partner.apply);
 
 // ─────────────────────────────────────────────
 // SHOP / E-COMMERCE — public endpoints (no auth)
@@ -386,7 +416,7 @@ app.post('/api/admin/refresh-coverage', requireAdmin, async (req, res) => {
 /**
  * POST /api/simulate - Main simulator endpoint (simulates incoming WhatsApp message)
  */
-app.post('/api/simulate', async (req, res) => {
+app.post('/api/simulate', requireAdmin, async (req, res) => {
   const { phone, message, media_url, line } = req.body;
   if (!phone || !message) {
     return res.status(400).json({ error: 'phone and message required' });
@@ -406,7 +436,7 @@ app.post('/api/simulate', async (req, res) => {
 /**
  * GET /api/messages/:phone - Poll for outbound messages to this phone
  */
-app.get('/api/messages/:phone', async (req, res) => {
+app.get('/api/messages/:phone', requireAdmin, async (req, res) => {
   const messages = await wa.getPendingMessages(req.params.phone);
   res.json(messages);
 });
@@ -414,7 +444,7 @@ app.get('/api/messages/:phone', async (req, res) => {
 /**
  * GET /api/messages/all/recent - All recent messages for admin
  */
-app.get('/api/messages/all/recent', async (req, res) => {
+app.get('/api/messages/all/recent', requireAdmin, async (req, res) => {
   const messages = await wa.getAllRecentMessages(200);
   res.json(messages);
 });
@@ -452,12 +482,19 @@ app.post('/api/admin/jobs/:id/dispute', admin.resolveDispute);
 app.get('/api/admin/technicians', admin.getTechnicians);
 app.post('/api/admin/technicians', admin.createTechnician);
 app.post('/api/admin/technicians/:id/approve', admin.approveTechnician);
+
+// Technician onboarding applications (from the public /partner page)
+app.get ('/api/admin/partner-applications', partner.adminList);
+app.post('/api/admin/partner-applications/:id/review', partner.adminReview);
 app.get('/api/admin/zones', admin.getZones);
 app.get('/api/admin/maintenance', admin.getMaintenanceSchedules);
 app.get('/api/admin/ledger', admin.getLedger);
 app.post('/api/admin/ledger/:techId/settle', admin.markSettled);
 app.get('/api/admin/customers', admin.getCustomers);
 app.get('/api/admin/nearest-leads', admin.findNearestLeads);
+app.post('/api/admin/ro-leads/fetch', admin.fetchRoLeadsByPincode);
+app.get('/api/admin/ro-leads', admin.listRoLeads);
+app.post('/api/admin/ro-leads/:id/invite', admin.inviteRoLead);
 app.post('/api/admin/nearest-lead-comments', admin.addLeadComment);
 app.patch('/api/admin/nearest-lead-comments/:id', admin.editLeadComment);
 app.delete('/api/admin/nearest-lead-comments/:id', admin.deleteLeadComment);
@@ -465,6 +502,8 @@ app.delete('/api/admin/nearest-lead-comments/:id', admin.deleteLeadComment);
 // Support admin endpoints — installation requests + support tickets
 app.get  ('/api/admin/installations',      support.adminListInstallations);
 app.patch('/api/admin/installations/:id',  support.adminUpdateInstallation);
+app.delete('/api/admin/installations/:id', support.deleteInstallation);
+app.get  ('/api/admin/installations/:ref/invoice', support.getInstallationInvoice);
 app.get  ('/api/admin/installations/:id/technicians', support.getInstallationTechnicians);
 app.post ('/api/admin/installations/:id/geocode', support.geocodeInstallationRequest);
 app.post ('/api/admin/installations/:id/log-comm', support.logCommunication);
@@ -482,6 +521,22 @@ app.delete('/api/admin/safety-claims/:orderId',            safetyClaims.deleteCl
 app.post ('/api/admin/installations/:id/assign', support.assignInstallationTechnician);
 app.get  ('/api/admin/tickets',            support.adminListTickets);
 app.patch('/api/admin/tickets/:id',        support.adminUpdateTicket);
+app.delete('/api/admin/tickets/:id',       support.deleteTicket);
+app.get  ('/api/admin/tickets/:id/technicians', support.getTicketTechnicians);
+app.post ('/api/admin/tickets/:id/assign',      support.assignTicketTechnician);
+app.post ('/api/admin/tickets/:id/geocode',     support.geocodeTicketRequest);
+app.get  ('/api/admin/customer-history',        support.customerHistory);
+app.get  ('/api/admin/metrics',                 support.opsMetrics);
+app.get   ('/api/admin/payments',     support.listPayments);
+app.post  ('/api/admin/payments',     support.addPayment);
+app.delete('/api/admin/payments/:id', support.deletePayment);
+// Team board (internal Jira-style task board)
+app.get   ('/api/admin/board/tasks',              board.listTasks);
+app.post  ('/api/admin/board/tasks',              board.createTask);
+app.patch ('/api/admin/board/tasks/:id',          board.updateTask);
+app.delete('/api/admin/board/tasks/:id',          board.deleteTask);
+app.get   ('/api/admin/board/tasks/:id/comments', board.listComments);
+app.post  ('/api/admin/board/tasks/:id/comments', board.addComment);
 
 // Shop admin endpoints
 app.get('/api/admin/shop/products',         shop.adminListProducts);
@@ -650,6 +705,10 @@ async function start() {
   // Seed default admin user if admin_users is empty (idempotent)
   await adminAuth.ensureDefaultAdmin();
 
+  // Technician onboarding tables (additive; separate from live `technicians`).
+  try { await partner.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] technician_applications:', err.message); }
+
   // Lightweight idempotent schema migrations for columns added after the
   // initial schema.sql bootstrap. schema.sql is only loaded on empty DBs;
   // this keeps long-running RDS instances in sync with new columns.
@@ -662,6 +721,13 @@ async function start() {
     await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS installation_charge NUMERIC`);
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] installation_charge:', err.message);
+  }
+  // Partner-invite tracking on scraped RO leads (admin "Invite Technicians" tool)
+  try {
+    await db.query(`ALTER TABLE ro_service_leads ADD COLUMN IF NOT EXISTS invite_sent_at TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE ro_service_leads ADD COLUMN IF NOT EXISTS invite_sent_by TEXT`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] ro_service_leads invite cols:', err.message);
   }
   try {
     await db.query(`
@@ -707,6 +773,137 @@ async function start() {
     await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cust_lang TEXT`);
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] comm timestamps:', err.message);
+  }
+  try {
+    // Customer address + map location on support tickets (for on-site service dispatch).
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS address   TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS latitude  NUMERIC`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS longitude NUMERIC`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS maps_link TEXT`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] support_tickets address/location:', err.message);
+  }
+  try {
+    // Technician dispatch on support tickets (mirrors installation_requests assignment).
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_name  TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_phone TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_at  TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_by  TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS tech_lang    TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS cust_lang    TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS notified_at  TIMESTAMPTZ`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS geo_source   TEXT`);
+    await db.query(`ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS visit_charge NUMERIC`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] support_tickets dispatch cols:', err.message);
+  }
+  try {
+    // Owner assignment (Anmol/Sanchit) + status-event audit trail for the ops matrix.
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS owner TEXT`);
+    await db.query(`ALTER TABLE support_tickets        ADD COLUMN IF NOT EXISTS owner TEXT`);
+    // Round-robin owner assignment counter (shared across installs + tickets).
+    await db.query(`CREATE SEQUENCE IF NOT EXISTS owner_rr_seq`);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS status_events (
+        id          BIGSERIAL PRIMARY KEY,
+        entity_type TEXT NOT NULL,          -- 'installation' | 'ticket'
+        entity_id   UUID NOT NULL,
+        ref         TEXT,
+        owner       TEXT,
+        status      TEXT NOT NULL,
+        changed_by  TEXT,
+        changed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_status_events_entity ON status_events(entity_type, entity_id, changed_at)`);
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_status_events_type_status ON status_events(entity_type, status, changed_at)`);
+    // Backfill owners for existing rows (random Anmol/Sanchit).
+    await db.query(`UPDATE installation_requests SET owner = CASE WHEN random() < 0.5 THEN 'Anmol' ELSE 'Sanchit' END WHERE owner IS NULL`);
+    await db.query(`UPDATE support_tickets        SET owner = CASE WHEN random() < 0.5 THEN 'Anmol' ELSE 'Sanchit' END WHERE owner IS NULL`);
+    // Seed baseline events for existing rows: "opened" at created_at, and the
+    // current status approximated at updated_at (so the matrix has data to start).
+    await db.query(`
+      INSERT INTO status_events (entity_type, entity_id, ref, owner, status, changed_by, changed_at)
+        SELECT 'installation', i.id, i.ref, i.owner, 'new', 'backfill', i.created_at FROM installation_requests i
+         WHERE NOT EXISTS (SELECT 1 FROM status_events se WHERE se.entity_type='installation' AND se.entity_id=i.id)`);
+    await db.query(`
+      INSERT INTO status_events (entity_type, entity_id, ref, owner, status, changed_by, changed_at)
+        SELECT 'ticket', t.id, t.ref, t.owner, 'open', 'backfill', t.created_at FROM support_tickets t
+         WHERE NOT EXISTS (SELECT 1 FROM status_events se WHERE se.entity_type='ticket' AND se.entity_id=t.id)`);
+    await db.query(`
+      INSERT INTO status_events (entity_type, entity_id, ref, owner, status, changed_by, changed_at)
+        SELECT 'installation', i.id, i.ref, i.owner, i.status, 'backfill', i.updated_at FROM installation_requests i
+         WHERE i.status <> 'new' AND NOT EXISTS (SELECT 1 FROM status_events se WHERE se.entity_type='installation' AND se.entity_id=i.id AND se.status=i.status)`);
+    await db.query(`
+      INSERT INTO status_events (entity_type, entity_id, ref, owner, status, changed_by, changed_at)
+        SELECT 'ticket', t.id, t.ref, t.owner, t.status, 'backfill', t.updated_at FROM support_tickets t
+         WHERE t.status <> 'open' AND NOT EXISTS (SELECT 1 FROM status_events se WHERE se.entity_type='ticket' AND se.entity_id=t.id AND se.status=t.status)`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] owner + status_events:', err.message);
+  }
+  try {
+    // Payments WE make per installation/ticket (technician payout, parts, travel…).
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS entity_payments (
+        id          BIGSERIAL PRIMARY KEY,
+        entity_type TEXT NOT NULL,          -- 'installation' | 'ticket'
+        entity_id   UUID NOT NULL,
+        ref         TEXT,
+        amount      NUMERIC NOT NULL,
+        reason      TEXT,
+        created_by  TEXT,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_entity_payments ON entity_payments(entity_type, entity_id, created_at)`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] entity_payments:', err.message);
+  }
+  try {
+    // Team board (internal Jira-style task board) + its comments.
+    await db.query(`CREATE SEQUENCE IF NOT EXISTS board_task_seq`);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS board_tasks (
+        id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        key         TEXT UNIQUE NOT NULL,
+        title       TEXT NOT NULL,
+        description TEXT,
+        status      TEXT NOT NULL DEFAULT 'todo',      -- todo | in_progress | review | done
+        priority    TEXT NOT NULL DEFAULT 'medium',    -- low | medium | high | urgent
+        assignee    TEXT,                              -- Anmol | Sanchit | null
+        created_by  TEXT,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS board_comments (
+        id         BIGSERIAL PRIMARY KEY,
+        task_id    UUID NOT NULL REFERENCES board_tasks(id) ON DELETE CASCADE,
+        author     TEXT,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_board_tasks_status ON board_tasks(status, updated_at DESC)`);
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_board_comments_task ON board_comments(task_id, created_at)`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] board:', err.message);
+  }
+  try {
+    // Installation booking payment (Cashfree): ₹500 online prepaid / ₹550 COD.
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_method      TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_amount      NUMERIC`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_status      TEXT DEFAULT 'pending'`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cashfree_order_id   TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cashfree_payment_id TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS paid_at             TIMESTAMPTZ`);
+    // Optional Amazon invoice PDF, stored privately in Google Cloud Storage.
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS invoice_name        TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS invoice_url         TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS invoice_filename    TEXT`);
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS invoice_uploaded_at TIMESTAMPTZ`);
+    // Shareable "complete your payment" link token (unguessable); backfill existing rows.
+    await db.query(`ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS pay_token TEXT`);
+    await db.query(`UPDATE installation_requests SET pay_token = md5(random()::text || id::text || clock_timestamp()::text) WHERE pay_token IS NULL`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] installation payment cols:', err.message);
   }
   try {
     // Where a request's coordinates came from: pin (user), geocoded (address), pincode (centroid).

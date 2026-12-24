@@ -81,3 +81,13 @@ frontend/products_bak_*/
 # local scratch
 tmp/
 backend/data/
+
+# ─────────────────────────────────────────────
+# Server-only secrets and customer data (never commit; this repo is public)
+# ─────────────────────────────────────────────
+backend/secrets/
+backend/scripts/products-backup-*.json
+uploads/
+backend/uploads/
+backend/.embedded-pg-data/
+._*

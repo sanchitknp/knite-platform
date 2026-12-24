@@ -49,6 +49,13 @@ ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS status_asked_at TIMES
 ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS review_sent_at  TIMESTAMPTZ;
 ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS tech_lang TEXT;   -- saved WhatsApp language (technician)
 ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cust_lang TEXT;   -- saved WhatsApp language (customer)
+-- Installation booking payment (Cashfree): ₹500 online prepaid / ₹550 COD
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_method      TEXT;   -- online | cod
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_amount      NUMERIC;
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS payment_status      TEXT DEFAULT 'pending';  -- pending | paid
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cashfree_order_id   TEXT;
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS cashfree_payment_id TEXT;
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS paid_at             TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_install_status  ON installation_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_install_pincode ON installation_requests(pincode);
@@ -81,6 +88,51 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 -- Additive migration for already-created tables (idempotent):
 ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS serial_no TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS address   TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS latitude  NUMERIC;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS longitude NUMERIC;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS maps_link TEXT;
+-- Technician dispatch (mirrors installation assignment):
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_name  TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_tech_phone TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_at  TIMESTAMPTZ;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_by  TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS tech_lang    TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS cust_lang    TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS notified_at  TIMESTAMPTZ;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS geo_source   TEXT;   -- pin | geocoded | pincode
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS visit_charge NUMERIC;
+
+-- ── Owner assignment (Anmol/Sanchit) + status-event audit trail (ops matrix) ──
+ALTER TABLE installation_requests ADD COLUMN IF NOT EXISTS owner TEXT;
+ALTER TABLE support_tickets       ADD COLUMN IF NOT EXISTS owner TEXT;
+-- Round-robin owner assignment counter (shared across installs + tickets):
+CREATE SEQUENCE IF NOT EXISTS owner_rr_seq;
+CREATE TABLE IF NOT EXISTS status_events (
+  id          BIGSERIAL PRIMARY KEY,
+  entity_type TEXT NOT NULL,          -- 'installation' | 'ticket'
+  entity_id   UUID NOT NULL,
+  ref         TEXT,
+  owner       TEXT,
+  status      TEXT NOT NULL,
+  changed_by  TEXT,
+  changed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_status_events_entity ON status_events(entity_type, entity_id, changed_at);
+CREATE INDEX IF NOT EXISTS idx_status_events_type_status ON status_events(entity_type, status, changed_at);
+
+-- ── Payments WE make per installation/ticket (technician payout, parts, travel…) ──
+CREATE TABLE IF NOT EXISTS entity_payments (
+  id          BIGSERIAL PRIMARY KEY,
+  entity_type TEXT NOT NULL,          -- 'installation' | 'ticket'
+  entity_id   UUID NOT NULL,
+  ref         TEXT,
+  amount      NUMERIC NOT NULL,
+  reason      TEXT,
+  created_by  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_entity_payments ON entity_payments(entity_type, entity_id, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_ticket_status   ON support_tickets(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ticket_category ON support_tickets(category);

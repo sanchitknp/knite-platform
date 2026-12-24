@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Support & Installation — Knite | Book Installation · Raise a Ticket</title>
-  <meta name="description" content="Knite Support Center — book a free RO installation or raise a service ticket. Certified technicians, on-site support, fast doorstep response. Call +91 91960 68335 or support@knite.in.">
+  <meta name="description" content="Knite Support Center — book an RO installation or raise a service ticket. Certified technicians, on-site support, fast doorstep response. Installation & service chargeable. Call +91 91960 68335 or support@knite.in.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://knite.in/support">
 
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://knite.in/support">
   <meta property="og:title" content="Knite Support Center — Installation & Service">
-  <meta property="og:description" content="Book a free RO installation or raise a support ticket. We install it. We service it.">
+  <meta property="og:description" content="Book an RO installation or raise a support ticket. We install it. We service it. Installation & service chargeable.">
   <meta property="og:image" content="https://knite.in/og-image.png">
   <meta property="og:site_name" content="Knite">
 
@@ -183,6 +183,7 @@
       .footer-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
     }
   </style>
+  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 </head>
 <body>
 
@@ -195,7 +196,7 @@
 <section class="sup-hero">
   <span class="eyebrow">Knite Support Center</span>
   <h1>We install it. <span>We service it.</span></h1>
-  <p>Book a free installation or raise a support ticket — our certified technicians and support team will take it from here.</p>
+  <p>Book an installation or raise a support ticket — our certified technicians and support team will take it from here. Installation and service are chargeable.</p>
   <div class="sup-contacts">
     <a href="tel:+919196068335">📞 +91 91960 68335</a>
     <a href="https://wa.me/919196068335?text=Hi%20Knite%2C%20I%20need%20support" target="_blank" rel="noopener">💬 WhatsApp</a>
@@ -209,7 +210,7 @@
     <div class="flow-card" id="card-install" role="button" tabindex="0" onclick="selectFlow('install')">
       <div class="fc-icon">🔧</div>
       <h3>Book an Installation</h3>
-      <p>Bought a Knite purifier? Register here and we'll schedule a free installation visit.</p>
+      <p>Bought a Knite purifier? Register here and we'll schedule an installation visit (installation chargeable).</p>
       <span class="fc-go">Register installation →</span>
     </div>
     <div class="flow-card" id="card-ticket" role="button" tabindex="0" onclick="selectFlow('ticket')">
@@ -224,7 +225,7 @@
   <div class="panel" id="panel-install">
     <div class="panel-head">
       <h2>🔧 Book an Installation</h2>
-      <p>Free installation by certified technicians. We'll confirm your slot on WhatsApp.</p>
+      <p>Installation by certified technicians (chargeable). We'll confirm your slot on WhatsApp.</p>
     </div>
     <form id="installForm" onsubmit="submitInstall(event)">
       <div class="form-row">
@@ -289,8 +290,26 @@
         <label>Anything we should know? (optional)</label>
         <textarea id="inst-notes" placeholder="e.g. wall-mount preferred, water inlet on the right, call before arriving…"></textarea>
       </div>
-      <button type="submit" class="btn-submit">Register Installation Request →</button>
-      <p class="form-hint">Free installation. No hidden charges. We typically respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
+      <div class="form-group">
+        <label>Amazon invoice <span style="color:#64748b;font-weight:500">(optional)</span></label>
+        <input type="file" id="inst-invoice" accept="application/pdf,.pdf">
+        <div class="form-hint" style="margin-top:4px">Upload your Amazon invoice as a PDF — it helps us verify your purchase and warranty faster. (optional)</div>
+      </div>
+      <div class="form-group">
+        <label>Installation payment</label>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label id="pay-online-lbl" style="display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #0ea5e9;background:#f0f9ff;border-radius:10px;cursor:pointer">
+            <input type="radio" name="inst-pay" value="online" checked onchange="updatePayChoice()" style="margin-top:3px;width:18px;min-width:18px;flex:0 0 auto">
+            <span style="flex:1 1 auto;min-width:0"><b>Pay online — ₹600</b><br><span style="font-size:13px;color:#64748b">UPI / cards / net-banking · secure payment via Cashfree</span></span>
+          </label>
+          <label id="pay-cod-lbl" style="display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;cursor:pointer">
+            <input type="radio" name="inst-pay" value="cod" onchange="updatePayChoice()" style="margin-top:3px;width:18px;min-width:18px;flex:0 0 auto">
+            <span style="flex:1 1 auto;min-width:0"><b>Cash on delivery — ₹600</b><br><span style="font-size:13px;color:#64748b">Pay the technician at the time of the visit</span></span>
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit">Pay ₹600 &amp; Book Installation →</button>
+      <p class="form-hint">Installation charge: <b>₹600</b> — pay online now or cash on delivery. We typically respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
     </form>
     <div class="success" id="installSuccess">
       <div class="s-icon">✅</div>
@@ -352,6 +371,11 @@
         <label>Describe the issue <span class="req">*</span></label>
         <textarea id="tkt-desc" placeholder="Tell us what's happening, when it started, and anything you've already tried…" required></textarea>
       </div>
+      <div class="form-group">
+        <label>Address <span class="req">*</span></label>
+        <textarea id="tkt-address" placeholder="Flat / house no., building, street, area…" style="min-height:80px" required></textarea>
+        <div class="form-hint" style="margin-top:4px">So our technician can reach you if a visit is needed.</div>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label>City (optional)</label>
@@ -361,6 +385,16 @@
           <label>Pincode (optional)</label>
           <input type="text" id="tkt-pincode" placeholder="110017" inputmode="numeric" maxlength="6">
         </div>
+      </div>
+      <div class="form-group">
+        <label>📍 Share your exact location (optional)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" onclick="useMyLocation('tkt')" style="background:#128c3e;color:#fff;border:none;padding:11px 16px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">📍 Use my current location</button>
+          <span id="tkt-loc-status" style="font-size:13px;color:#2e7d32"></span>
+        </div>
+        <input type="text" id="tkt-maps" placeholder="…or paste a Google Maps link" oninput="parseMapsField('tkt')" style="margin-top:8px">
+        <input type="hidden" id="tkt-lat"><input type="hidden" id="tkt-lng">
+        <div class="form-hint" style="margin-top:4px">Helps our technician find you faster — your browser will ask for location permission.</div>
       </div>
       <button type="submit" class="btn-submit">Submit Ticket →</button>
       <p class="form-hint">For urgent issues, WhatsApp us on +91 91960 68335 — we respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
@@ -530,38 +564,111 @@
     if (m) return [m[1], m[2]];
     return null;
   }
-  function _setLoc(lat, lng, msg) {
-    document.getElementById('inst-lat').value = lat;
-    document.getElementById('inst-lng').value = lng;
-    document.getElementById('inst-loc-status').textContent = msg || ('✅ Location set (' + lat + ', ' + lng + ')');
+  function _setLoc(prefix, lat, lng, msg) {
+    document.getElementById(prefix + '-lat').value = lat;
+    document.getElementById(prefix + '-lng').value = lng;
+    document.getElementById(prefix + '-loc-status').textContent = msg || ('✅ Location set (' + lat + ', ' + lng + ')');
   }
-  function parseMapsField() {
-    var v = document.getElementById('inst-maps').value.trim();
+  function parseMapsField(prefix) {
+    prefix = prefix || 'inst';
+    var v = document.getElementById(prefix + '-maps').value.trim();
     var c = _coordsFromMapsUrl(v);
-    if (c) { _setLoc(c[0], c[1], '✅ Location set from link'); }
+    if (c) { _setLoc(prefix, c[0], c[1], '✅ Location set from link'); }
     else {
-      document.getElementById('inst-lat').value = '';
-      document.getElementById('inst-lng').value = '';
-      document.getElementById('inst-loc-status').textContent = v ? 'Link saved (couldn’t read exact coordinates — that’s OK)' : '';
+      document.getElementById(prefix + '-lat').value = '';
+      document.getElementById(prefix + '-lng').value = '';
+      document.getElementById(prefix + '-loc-status').textContent = v ? 'Link saved (couldn’t read exact coordinates — that’s OK)' : '';
     }
   }
-  function useMyLocation() {
-    var st = document.getElementById('inst-loc-status');
+  function useMyLocation(prefix) {
+    prefix = prefix || 'inst';
+    var st = document.getElementById(prefix + '-loc-status');
     if (!navigator.geolocation) { st.textContent = 'Geolocation not supported on this browser.'; return; }
     st.textContent = 'Getting your location…';
     navigator.geolocation.getCurrentPosition(function (pos) {
       var lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
-      _setLoc(lat, lng, '✅ Location captured (' + lat + ', ' + lng + ')');
-      document.getElementById('inst-maps').value = 'https://maps.google.com/?q=' + lat + ',' + lng;
+      _setLoc(prefix, lat, lng, '✅ Location captured (' + lat + ', ' + lng + ')');
+      document.getElementById(prefix + '-maps').value = 'https://maps.google.com/?q=' + lat + ',' + lng;
     }, function (err) {
       st.textContent = 'Could not get location: ' + (err.message || 'permission denied') + '. You can paste a Google Maps link instead.';
     }, { enableHighAccuracy: true, timeout: 10000 });
   }
 
   // ── Submit: installation ──
+  function installBtnLabel() {
+    var m = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
+    return m === 'cod' ? 'Book Installation (₹600 COD) →' : 'Pay ₹600 &amp; Book Installation →';
+  }
+  function updatePayChoice() {
+    var sel = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
+    var btn = document.querySelector('#installForm .btn-submit');
+    if (btn) btn.innerHTML = sel === 'cod' ? 'Book Installation (₹600 COD) →' : 'Pay ₹600 &amp; Book Installation →';
+    ['online', 'cod'].forEach(function (m) {
+      var lbl = document.getElementById('pay-' + m + '-lbl');
+      if (!lbl) return;
+      lbl.style.borderColor = (sel === m) ? '#0ea5e9' : '#cbd5e1';
+      lbl.style.background = (sel === m) ? '#f0f9ff' : '#fff';
+    });
+  }
+  function showInstallSuccess(data, mode) {
+    document.getElementById('installForm').style.display = 'none';
+    document.getElementById('installRef').textContent = data.ref;
+    document.getElementById('installWa').href = waLink(data.ref);
+    var note = document.getElementById('installNote');
+    if (mode === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
+    else if (mode === 'cod') note.innerHTML = '🚚 <b>Cash on delivery — ₹600</b>, payable to the technician at the visit.' + (data.serviceable ? ' Your area is covered.' : '');
+    else note.innerHTML = 'Your booking is saved — our team will contact you on WhatsApp.';
+    document.getElementById('installSuccess').classList.add('show');
+    showToast('✅ Installation booked!');
+    window.scrollTo({ top: document.querySelector('.sup-shell').offsetTop - 40, behavior: 'smooth' });
+  }
+  async function startInstallPayment(ref) {
+    try {
+      var pr = await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/pay', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      var pd = await pr.json();
+      if (!pr.ok || !pd.payment_session_id) throw new Error(pd.error || 'Could not start payment');
+      if (typeof Cashfree !== 'function') throw new Error('Payment could not load — please try again');
+      var cashfree = await Cashfree({ mode: pd.mode === 'production' ? 'production' : 'sandbox' });
+      await cashfree.checkout({ paymentSessionId: pd.payment_session_id, redirectTarget: '_self' });
+      // On _self, Cashfree replaces the page and redirects back to the return URL.
+    } catch (e) {
+      showToast('⚠️ ' + e.message + ' — your booking is saved (ref ' + ref + ').');
+      showInstallSuccess({ ref: ref, serviceable: true }, 'online_failed');
+    }
+  }
+  // Read a File as base64 (strips the data: prefix).
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result).replace(/^data:[^,]+,/, '')); };
+      fr.onerror = reject;
+      fr.readAsDataURL(file);
+    });
+  }
+  // Upload the (optional) Amazon invoice PDF to the booking. Best-effort —
+  // never blocks or fails the booking if storage hiccups.
+  async function uploadInstallInvoice(ref) {
+    var input = document.getElementById('inst-invoice');
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var isPdf = (file.type && file.type.indexOf('pdf') !== -1) || /\.pdf$/i.test(file.name || '');
+    if (!isPdf) { showToast('⚠️ Invoice must be a PDF — skipped.'); return; }
+    if (file.size > 10 * 1024 * 1024) { showToast('⚠️ Invoice too large (max 10 MB) — skipped.'); return; }
+    try {
+      var b64 = await readFileAsBase64(file);
+      await fetch('/api/support/installation/' + encodeURIComponent(ref) + '/invoice', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: b64, filename: file.name }),
+      });
+    } catch (err) { /* best-effort; the booking already succeeded */ }
+  }
+
   async function submitInstall(e) {
     e.preventDefault();
     var btn = e.target.querySelector('.btn-submit');
+    var payMethod = (document.querySelector('input[name="inst-pay"]:checked') || {}).value || 'online';
     btn.disabled = true; btn.textContent = 'Submitting…';
     var payload = {
       name: document.getElementById('inst-name').value.trim(),
@@ -577,6 +684,7 @@
       latitude: document.getElementById('inst-lat').value || null,
       longitude: document.getElementById('inst-lng').value || null,
       maps_link: document.getElementById('inst-maps').value.trim() || null,
+      payment_method: payMethod,
     };
     try {
       var r = await fetch('/api/support/installation', {
@@ -584,25 +692,46 @@
       });
       var data = await r.json();
       if (r.ok && data.ok) {
-        document.getElementById('installForm').style.display = 'none';
-        document.getElementById('installRef').textContent = data.ref;
-        document.getElementById('installWa').href = waLink(data.ref);
-        var note = document.getElementById('installNote');
-        note.textContent = data.serviceable
-          ? '✅ Your area is covered — expect a call to confirm your slot soon.'
-          : '';
-        document.getElementById('installSuccess').classList.add('show');
-        showToast('✅ Installation request registered!');
-        window.scrollTo({ top: document.querySelector('.sup-shell').offsetTop - 40, behavior: 'smooth' });
+        // Attach the optional Amazon invoice before any payment redirect.
+        btn.textContent = 'Finishing up…';
+        await uploadInstallInvoice(data.ref);
+        if (payMethod === 'online') {
+          btn.textContent = 'Redirecting to payment…';
+          await startInstallPayment(data.ref);
+          return;
+        }
+        showInstallSuccess(data, 'cod');
       } else {
-        btn.disabled = false; btn.textContent = 'Register Installation Request →';
+        btn.disabled = false; btn.innerHTML = installBtnLabel();
         showToast('❌ ' + (data.error || 'Something went wrong. Please try again.'));
       }
     } catch (err) {
-      btn.disabled = false; btn.textContent = 'Register Installation Request →';
+      btn.disabled = false; btn.innerHTML = installBtnLabel();
       showToast('❌ Network error. Please check your connection.');
     }
   }
+  // Return from Cashfree after an installation payment → verify server-side & show status.
+  (function handleInstallPayReturn() {
+    try {
+      var ref = new URLSearchParams(location.search).get('installpay');
+      if (!ref) return;
+      var form = document.getElementById('installForm'); if (form) form.style.display = 'none';
+      document.getElementById('installRef').textContent = ref;
+      document.getElementById('installWa').href = waLink(ref);
+      document.getElementById('installNote').textContent = 'Verifying your payment…';
+      document.getElementById('installSuccess').classList.add('show');
+      fetch('/api/support/installation/' + encodeURIComponent(ref) + '/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref }),
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        var note = document.getElementById('installNote');
+        if (d && d.payment_status === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
+        else note.innerHTML = '⏳ Payment status: <b>' + ((d && d.payment_status) || 'pending') + '</b>. If you just paid, it may take a moment — or message us on WhatsApp (ref ' + ref + ').';
+        history.replaceState({}, '', '/support.html');
+      }).catch(function () {
+        document.getElementById('installNote').textContent = 'We could not auto-verify — please message us on WhatsApp with ref ' + ref + '.';
+      });
+    } catch (_) {}
+  })();
 
   // ── Submit: ticket ──
   async function submitTicket(e) {
@@ -616,8 +745,12 @@
       category: document.getElementById('tkt-category').value,
       subject: document.getElementById('tkt-subject').value.trim(),
       description: document.getElementById('tkt-desc').value.trim(),
+      address: document.getElementById('tkt-address').value.trim(),
       city: document.getElementById('tkt-city').value.trim(),
       pincode: document.getElementById('tkt-pincode').value.trim(),
+      latitude: document.getElementById('tkt-lat').value || null,
+      longitude: document.getElementById('tkt-lng').value || null,
+      maps_link: document.getElementById('tkt-maps').value.trim() || null,
     };
     try {
       var r = await fetch('/api/support/ticket', {

@@ -4,6 +4,8 @@
 const db = require('../db');
 const wa = require('../services/whatsappService');
 const { broadcastJob } = require('../services/flows/installationFlow');
+const geocoder = require('../services/geocoder');
+const places = require('../services/placesService');
 
 // ── Dashboard Stats ──
 async function getStats(req, res) {
@@ -570,6 +572,227 @@ async function deleteLeadComment(req, res) {
   res.json({ ok: true });
 }
 
+// ── Fetch RO technicians near a pincode from Google Places → ro_service_leads ──
+// POST /api/admin/ro-leads/fetch  { pincode, radius_km? }
+// Lets admins "backfill" a pincode we never scraped: geocode it, query Google
+// Places for local water-purifier technicians, and upsert them (keyed by
+// place_id) into ro_service_leads so the nearest-technician matching can find them.
+// Pull "lat,lng" out of a Google Maps URL or a pasted coordinate string.
+function parseLatLngFromText(s) {
+  s = String(s || '');
+  const m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)            // place coords in a maps URL
+        || s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)                        // viewport centre @lat,lng
+        || s.match(/[?&](?:q|query|ll|sll|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) // ?q=lat,lng
+        || s.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);          // plain "lat, lng"
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
+async function fetchRoLeadsByPincode(req, res) {
+  const b = req.body || {};
+  if (!places.hasKey()) {
+    return res.status(503).json({ error: 'Google Places API key not configured on the server (GOOGLE_PLACES_KEY).' });
+  }
+  const radiusKm = Math.min(50, Math.max(1, parseInt(b.radius_km, 10) || 15));
+
+  // Search centre: explicit lat/lng (or coords parsed from a pasted Google Maps
+  // link) wins; otherwise geocode the pincode.
+  let center = null, pincode = null, mode = 'pincode';
+  let lat = parseFloat(b.lat), lng = parseFloat(b.lng);
+  if (!(Number.isFinite(lat) && Number.isFinite(lng)) && b.maps_link) {
+    const p = parseLatLngFromText(b.maps_link);
+    if (p) { lat = p.lat; lng = p.lng; }
+  }
+  if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    center = { lat, lng }; mode = 'location';
+  } else {
+    pincode = String(b.pincode || '').replace(/\D/g, '');
+    if (pincode.length !== 6) {
+      return res.status(400).json({ error: 'Provide a valid 6-digit pincode, or paste a Google Maps location (lat, lng).' });
+    }
+    // pincode → map centre (cached in pincode_geo; else Google Geocoding)
+    center = await geocoder.pincodeCentroid(pincode);
+    if (!center) {
+      const g = await geocoder.googleGeocode(pincode + ', India');
+      if (g) center = { lat: g.lat, lng: g.lng };
+    }
+    if (!center) return res.status(422).json({ error: 'Could not locate that pincode on the map. Please try again.' });
+  }
+
+  // 2) Google Places search around the centre
+  let found;
+  try {
+    found = await places.searchTechnicians(center, pincode, { radius: radiusKm * 1000 });
+  } catch (e) {
+    if (e.code === 'NO_KEY') return res.status(503).json({ error: 'Google Places API key not configured (GOOGLE_PLACES_KEY).' });
+    console.error('[RO-LEADS] places search failed:', e.code, e.message);
+    return res.status(502).json({ error: 'Google Places search failed: ' + e.message });
+  }
+
+  // 3) Upsert each business by place_id
+  // phone is NOT NULL in ro_service_leads, and a lead with no number is useless
+  // for dispatch — so skip businesses Google returns without a phone.
+  let inserted = 0, updated = 0, skipped = 0, noPhone = 0;
+  const added = []; // only the brand-new rows — this is what the UI shows
+  for (const L of found.leads) {
+    if (!L.place_id || !L.business_name) { skipped++; continue; }
+    if (!L.phone) { noPhone++; continue; }
+    try {
+      const ex = await db.query('SELECT 1 FROM ro_service_leads WHERE place_id = $1', [L.place_id]);
+      if (ex.rowCount) {
+        await db.query(
+          `UPDATE ro_service_leads SET
+             business_name=$2, phone=$3, intl_phone=COALESCE($4,intl_phone),
+             full_address=$5, city=$6, state=$7, pincode=$8, latitude=$9, longitude=$10,
+             rating=$11, total_ratings=$12, website=COALESCE($13,website),
+             google_maps_link=$14, primary_category=$15, all_types=$16,
+             opening_hours=COALESCE($17,opening_hours), business_status=$18
+           WHERE place_id=$1`,
+          [L.place_id, L.business_name, L.phone, L.intl_phone, L.full_address, L.city, L.state,
+           L.pincode, L.latitude, L.longitude, L.rating, L.total_ratings, L.website,
+           L.google_maps_link, L.primary_category, L.all_types, L.opening_hours, L.business_status]
+        );
+        updated++;
+      } else {
+        await db.query(
+          `INSERT INTO ro_service_leads
+             (place_id, business_name, phone, intl_phone, full_address, city, state, pincode,
+              latitude, longitude, rating, total_ratings, website, google_maps_link,
+              primary_category, all_types, opening_hours, business_status, source)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'google_places_api')`,
+          [L.place_id, L.business_name, L.phone, L.intl_phone, L.full_address, L.city, L.state,
+           L.pincode, L.latitude, L.longitude, L.rating, L.total_ratings, L.website,
+           L.google_maps_link, L.primary_category, L.all_types, L.opening_hours, L.business_status]
+        );
+        inserted++;
+        added.push(L);
+      }
+    } catch (e) {
+      console.error('[RO-LEADS] upsert failed for', L.place_id, e.message);
+      skipped++;
+    }
+  }
+
+  // How many now sit at exactly this pincode (the "exact match" dispatch pool) —
+  // only meaningful when the search was by pincode.
+  let atPincode = null;
+  if (pincode) {
+    const atPin = await db.query(
+      `SELECT COUNT(*)::int AS n FROM ro_service_leads WHERE pincode = $1 AND business_status = 'OPERATIONAL'`,
+      [pincode]
+    );
+    atPincode = atPin.rows[0].n;
+  }
+
+  res.json({
+    ok: true, mode, pincode, center, radius_km: radiusKm,
+    found: found.leads.length, inserted, updated, skipped, no_phone: noPhone,
+    at_pincode: atPincode,
+    google_requests: found.stats.requests,
+    // only the newly-added rows — updated/existing ones are intentionally omitted
+    sample: added.slice(0, 50).map(L => ({
+      business_name: L.business_name, phone: L.phone, pincode: L.pincode,
+      city: L.city, rating: L.rating, total_ratings: L.total_ratings,
+      google_maps_link: L.google_maps_link,
+    })),
+  });
+}
+
+// ── Invite Technicians: list scraped RO leads + mark WhatsApp partner invites ──
+// GET /api/admin/ro-leads
+//   text:      ?q=&status=&limit=&offset=
+//   proximity: ?lat=&lng=&radius_km=...   OR   ?near_pincode=&radius_km=...
+// Proximity returns leads nearest first, each with distance_km.
+async function listRoLeads(req, res) {
+  const q = (req.query.q || '').trim();
+  const status = ['pending', 'invited', 'all'].includes(req.query.status) ? req.query.status : 'all';
+  let limit = parseInt(req.query.limit, 10); if (!Number.isFinite(limit) || limit < 1) limit = 50; if (limit > 200) limit = 200;
+  let offset = parseInt(req.query.offset, 10); if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  const radiusKm = Math.min(200, Math.max(1, parseInt(req.query.radius_km, 10) || 25));
+  const statusCond = status === 'pending' ? ['invite_sent_at IS NULL'] : status === 'invited' ? ['invite_sent_at IS NOT NULL'] : [];
+  const SEL = `id, business_name, phone, intl_phone, full_address, city, state, pincode,
+               rating, total_ratings, google_maps_link, business_status, invite_sent_at, invite_sent_by`;
+
+  // Resolve a proximity centre: explicit lat/lng, else geocode a 6-digit pincode.
+  let center = null;
+  const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    center = { lat, lng };
+  } else {
+    const nearPin = String(req.query.near_pincode || '').replace(/\D/g, '');
+    if (nearPin.length === 6) {
+      center = await geocoder.pincodeCentroid(nearPin);
+      if (!center) { const g = await geocoder.googleGeocode(nearPin + ', India'); if (g) center = { lat: g.lat, lng: g.lng }; }
+      if (!center) return res.status(422).json({ error: 'Could not locate that pincode on the map.' });
+    }
+  }
+
+  if (center) {
+    // ── proximity search (nearest first within radius) ──
+    const distExpr = `(6371 * acos(LEAST(1.0,
+       cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2))
+       + sin(radians($1)) * sin(radians(latitude)))))`;
+    const latDelta = radiusKm / 111.0;
+    const lngDelta = radiusKm / (111.0 * Math.max(0.15, Math.cos(center.lat * Math.PI / 180)));
+    const params = [center.lat, center.lng,
+      center.lat - latDelta, center.lat + latDelta, center.lng - lngDelta, center.lng + lngDelta, radiusKm];
+    const conds = [`business_status = 'OPERATIONAL'`, `phone IS NOT NULL AND phone <> ''`,
+      `latitude IS NOT NULL AND longitude IS NOT NULL`,
+      `latitude BETWEEN $3 AND $4`, `longitude BETWEEN $5 AND $6`, `${distExpr} <= $7`, ...statusCond];
+    const whereSql = conds.join(' AND ');
+    const totalR = await db.query(`SELECT COUNT(*)::int AS n FROM ro_service_leads WHERE ${whereSql}`, params);
+    const lp = params.length + 1, op = params.length + 2;
+    const rowsR = await db.query(
+      `SELECT ${SEL}, ROUND(${distExpr}::numeric, 2) AS distance_km
+         FROM ro_service_leads WHERE ${whereSql}
+        ORDER BY ${distExpr} ASC, (invite_sent_at IS NULL) DESC
+        LIMIT $${lp} OFFSET $${op}`,
+      [...params, limit, offset]
+    );
+    return res.json({ total: totalR.rows[0].n, limit, offset, center, radius_km: radiusKm, rows: rowsR.rows });
+  }
+
+  // ── text search (business / city / pincode) ──
+  const params = [];
+  const conds = [`business_status = 'OPERATIONAL'`, `phone IS NOT NULL AND phone <> ''`];
+  if (q) {
+    params.push('%' + q + '%'); const likeIdx = params.length;
+    const digits = q.replace(/\D/g, '');
+    params.push(digits ? (digits + '%') : '\x00'); const pinIdx = params.length;
+    conds.push(`(business_name ILIKE $${likeIdx} OR city ILIKE $${likeIdx} OR pincode LIKE $${pinIdx})`);
+  }
+  conds.push(...statusCond);
+  const whereSql = conds.join(' AND ');
+  const totalR = await db.query(`SELECT COUNT(*)::int AS n FROM ro_service_leads WHERE ${whereSql}`, params);
+  const lp = params.length + 1, op = params.length + 2;
+  const rowsR = await db.query(
+    `SELECT ${SEL} FROM ro_service_leads WHERE ${whereSql}
+      ORDER BY (invite_sent_at IS NULL) DESC, rating DESC NULLS LAST, total_ratings DESC NULLS LAST, id
+      LIMIT $${lp} OFFSET $${op}`,
+    [...params, limit, offset]
+  );
+  res.json({ total: totalR.rows[0].n, limit, offset, rows: rowsR.rows });
+}
+
+// POST /api/admin/ro-leads/:id/invite — mark a lead invited (first sender/time wins)
+async function inviteRoLead(req, res) {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'valid lead id required' });
+  const who = (req.adminUser && req.adminUser.username) || 'admin';
+  const r = await db.query(
+    `UPDATE ro_service_leads
+        SET invite_sent_at = COALESCE(invite_sent_at, now()),
+            invite_sent_by = COALESCE(invite_sent_by, $2)
+      WHERE id = $1
+      RETURNING id, invite_sent_at, invite_sent_by`,
+    [id, who]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'lead not found' });
+  res.json({ ok: true, ...r.rows[0] });
+}
+
 module.exports = {
   getStats, getUnits, getUnit, seedUnit,
   getJobs, getJob, forceBroadcast, resolveDispute,
@@ -578,4 +801,5 @@ module.exports = {
   getMaintenanceSchedules, getLedger, markSettled,
   getCustomers, getJobSuggestions, sendManualOffer, getJobOffers, updateLeadContact,
   findNearestLeads, addLeadComment, editLeadComment, deleteLeadComment,
+  fetchRoLeadsByPincode, listRoLeads, inviteRoLead,
 };

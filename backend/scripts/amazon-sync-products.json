@@ -1,0 +1,1334 @@
+{
+ "update": [
+  {
+   "slug": "knite-core",
+   "sku": "KNITE-CORE",
+   "name": "Knite Core",
+   "short_desc": "7-stage RO + UV + UF purifier with antiscalant and an 11 L tank. 80 GPD, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "long_desc": "7-stage RO + UV + UF purifier with antiscalant and an 11 L tank. 80 GPD, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "category": "Water Purifier",
+   "mrp": 20999,
+   "selling_price": 7499,
+   "warranty_months": 12,
+   "capacity_litres": 11,
+   "features": [
+    "1-year unconditional coverage at any TDS",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "Built for hard water: antiscalant + 80 GPD membrane",
+    "7-stage RO + UV + UF purification, 11 L tank",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + UF",
+    "total_stages": "7-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "11 L",
+    "purification_capacity": "80 GPD membrane",
+    "uv_sterilisation": "Yes",
+    "ultrafiltration": "Yes",
+    "auto_flush": "No",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Black",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "warranty": "1 year, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41NwNrnjSQL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41wtbZSl8NL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41etQKEQiVL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41L-9wbGmdL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/411v9B4mwaL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41TagJT0DWL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41fVCsUBPlL._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Core"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41j-Y5tz-hL._SL1000_.jpg",
+     "alt": "Knite Core"
+    }
+   ],
+   "sort_order": 1,
+   "stock": null
+  },
+  {
+   "slug": "knite-flux",
+   "sku": "6J-XDSG-JZTT",
+   "name": "Knite Flux",
+   "short_desc": "7-stage RO + UV + UF purifier with a manual TDS controller and a 10 L tank, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "long_desc": "7-stage RO + UV + UF purifier with a manual TDS controller and a 10 L tank, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "category": "Water Purifier",
+   "mrp": 20999,
+   "selling_price": 6749,
+   "warranty_months": 12,
+   "capacity_litres": 10,
+   "features": [
+    "1-year unconditional coverage, no conditions attached",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "7-stage RO + UV + UF purification",
+    "Manual TDS controller to set the taste you like",
+    "10 L tank, wall mountable, no AMC",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + UF",
+    "total_stages": "7-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "10 L",
+    "uv_sterilisation": "Yes",
+    "ultrafiltration": "Yes",
+    "tds_controller": "Manual",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Black",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "warranty": "1 year, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41NZpOB9UML._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41pI48-6y0L._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41etQKEQiVL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41L-9wbGmdL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/411v9B4mwaL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/412xluPAvVL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/412Inmfu0aL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41LkxuMfRwL._SL1000_.jpg",
+     "alt": "Knite Flux"
+    }
+   ],
+   "sort_order": 2,
+   "stock": null
+  },
+  {
+   "slug": "knite-flux-white",
+   "sku": "4N-7C81-XKU9",
+   "name": "Knite Flux White",
+   "short_desc": "7-stage RO + UV + UF purifier with a manual TDS controller and a 10 L tank, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "long_desc": "7-stage RO + UV + UF purifier with a manual TDS controller and a 10 L tank, for water up to 3000 TDS. 1-year unconditional coverage.",
+   "category": "Water Purifier",
+   "mrp": 20999,
+   "selling_price": 7499,
+   "warranty_months": 12,
+   "capacity_litres": 10,
+   "features": [
+    "1-year unconditional coverage, no conditions attached",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "7-stage RO + UV + UF purification",
+    "Manual TDS controller to set the taste you like",
+    "10 L tank, wall mountable, no AMC",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + UF",
+    "total_stages": "7-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "10 L",
+    "uv_sterilisation": "Yes",
+    "ultrafiltration": "Yes",
+    "tds_controller": "Manual",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "White",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "warranty": "1 year, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41WyNsyJadL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41XiL9EkMYL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41Psr-fTl6L._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41FzttEcY2L._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/411v9B4mwaL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41VxApImQVL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41lwiSHgEYL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41EHOkLhWbL._SL1000_.jpg",
+     "alt": "Knite Flux White"
+    }
+   ],
+   "sort_order": 3,
+   "stock": null
+  },
+  {
+   "slug": "knite-prime-white",
+   "sku": "KNITE-PRIME-WHITE",
+   "name": "Knite Prime White",
+   "short_desc": "10-stage RO + copper + alkaline purifier with auto-flush and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "long_desc": "10-stage RO + copper + alkaline purifier with auto-flush and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "category": "Water Purifier",
+   "mrp": 26999,
+   "selling_price": 9999,
+   "warranty_months": 24,
+   "capacity_litres": 9,
+   "features": [
+    "2-year unconditional coverage + 2-year filter life",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "Alkaline and mineral enrichment: copper, calcium and magnesium added back",
+    "10-stage purification with auto-flush",
+    "Handles borewell, tanker and municipal water up to 5000 TDS",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 5000 ppm",
+    "storage_tank": "9 L",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "White",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "filter_life": "2 years",
+    "warranty": "2 years, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41cwoOk1+FL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/417sZrLNxPL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41N2N1esUwL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51A3G0mBQSL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41pCx3-FDIL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41UiYWHZ2fL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41ISXf8x01L._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41dv+bKd9hL._SL1000_.jpg",
+     "alt": "Knite Prime White"
+    }
+   ],
+   "sort_order": 4,
+   "stock": null
+  },
+  {
+   "slug": "knite-prime-black",
+   "sku": "KNITE-PRIME-BLACK",
+   "name": "Knite Prime Black",
+   "short_desc": "10-stage RO + copper + alkaline purifier with auto-flush and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "long_desc": "10-stage RO + copper + alkaline purifier with auto-flush and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "category": "Water Purifier",
+   "mrp": 26999,
+   "selling_price": 9999,
+   "warranty_months": 24,
+   "capacity_litres": 9,
+   "features": [
+    "2-year unconditional coverage + 2-year filter life",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "Alkaline and mineral enrichment: copper, calcium and magnesium added back",
+    "10-stage purification with auto-flush",
+    "Handles borewell, tanker and municipal water up to 5000 TDS",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 5000 ppm",
+    "storage_tank": "9 L",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Black",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "filter_life": "2 years",
+    "warranty": "2 years, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41J0LakkFJL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41vf9oQsOLL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41N2N1esUwL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51A3G0mBQSL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41pCx3-FDIL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41zumra0PGL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41ISXf8x01L._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41dv+bKd9hL._SL1000_.jpg",
+     "alt": "Knite Prime Black"
+    }
+   ],
+   "sort_order": 5,
+   "stock": null
+  },
+  {
+   "slug": "knite-shield-copper",
+   "sku": "KNITE-SHIELD-COPPER",
+   "name": "Knite Shield Copper",
+   "short_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "long_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "category": "Water Purifier",
+   "mrp": 28999,
+   "selling_price": 9999,
+   "warranty_months": 24,
+   "capacity_litres": 9,
+   "features": [
+    "2-year unconditional coverage + 2-year filter life",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "Copper, alkaline and minerals in every glass",
+    "In-tank UV keeps stored water safe",
+    "Handles borewell, tanker and municipal water up to 5000 TDS",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 5000 ppm",
+    "storage_tank": "9 L",
+    "uv_sterilisation": "In-tank UV",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Copper",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "filter_life": "2 years",
+    "warranty": "2 years, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41nvMKcQKyL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51YhJXguwGL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51sPex5txZL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41d66S+f6kL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41ZqYot2HML._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51wng3daNwL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41fli3cywxL._SL1000_.jpg",
+     "alt": "Knite Shield Copper"
+    }
+   ],
+   "sort_order": 6,
+   "stock": null
+  },
+  {
+   "slug": "knite-shield-silver",
+   "sku": "KNITE-SHIELD-SILVER",
+   "name": "Knite Shield Silver",
+   "short_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "long_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV and a 9 L tank, for water up to 5000 TDS. 2-year unconditional coverage plus 2-year filter life.",
+   "category": "Water Purifier",
+   "mrp": 28999,
+   "selling_price": 9999,
+   "warranty_months": 24,
+   "capacity_litres": 9,
+   "features": [
+    "2-year unconditional coverage + 2-year filter life",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "Copper, alkaline and minerals in every glass",
+    "In-tank UV keeps stored water safe",
+    "Handles borewell, tanker and municipal water up to 5000 TDS",
+    "Installation is chargeable (Rs 500-700 by area): scan the QR on the side of the unit or call the number beside it, 9 AM-7 PM, 7 days"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 5000 ppm",
+    "storage_tank": "9 L",
+    "uv_sterilisation": "In-tank UV",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Silver",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "filter_life": "2 years",
+    "warranty": "2 years, unconditional",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41sCoUDhazL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41fPV-c21cL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51YhJXguwGL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51sPex5txZL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41d66S+f6kL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41ZbPZ3LUqL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51wng3daNwL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41DtZ9hhw+L._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41dv+bKd9hL._SL1000_.jpg",
+     "alt": "Knite Shield Silver"
+    }
+   ],
+   "sort_order": 7,
+   "stock": null
+  },
+  {
+   "slug": "knite-edge-black",
+   "sku": "KNITE-EDGE-METAL",
+   "name": "Knite Edge Titanium Gold",
+   "short_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV, auto-flush and a 9 L tank, for water up to 3000 TDS. 4-year unconditional coverage with free installation and free service.",
+   "long_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV, auto-flush and a 9 L tank, for water up to 3000 TDS. 4-year unconditional coverage with free installation and free service.",
+   "category": "Water Purifier",
+   "mrp": 30999,
+   "selling_price": 16999,
+   "warranty_months": 48,
+   "capacity_litres": 9,
+   "features": [
+    "4-year fully unconditional coverage: parts, filters, labour and visits, nothing to pay",
+    "Free installation and free service visits whenever you need them, zero AMC",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "10-stage copper + alkaline purification plus in-tank UV, auto-flush",
+    "9 L tank, for borewell, tanker and municipal water up to 3000 TDS"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "9 L",
+    "uv_sterilisation": "In-tank UV",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Titanium Gold",
+    "installation": "Free",
+    "warranty": "4 years, unconditional, free service visits",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41CKLzSrgML._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41W36ewb2-L._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51EIv+LJ3OL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51nTRugsCeL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/414Rd08JOnL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41T4Wg7OM1L._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41VMgF0-zsL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41Ldg++9+iL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41aZqT-vkGL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51zb-aA3zrL._SL1000_.jpg",
+     "alt": "Knite Edge Titanium Gold"
+    }
+   ],
+   "sort_order": 10,
+   "stock": null
+  },
+  {
+   "slug": "knite-edge-silver",
+   "sku": "KNITE-EDGE-SILVER",
+   "name": "Knite Edge Silver",
+   "short_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV, auto-flush and a 9 L tank, for water up to 3000 TDS. 4-year unconditional coverage with free installation and free service.",
+   "long_desc": "10-stage RO + UV + copper + alkaline purifier with in-tank UV, auto-flush and a 9 L tank, for water up to 3000 TDS. 4-year unconditional coverage with free installation and free service.",
+   "category": "Water Purifier",
+   "mrp": 30999,
+   "selling_price": 16999,
+   "warranty_months": 48,
+   "capacity_litres": 9,
+   "features": [
+    "4-year fully unconditional coverage: parts, filters, labour and visits, nothing to pay",
+    "Free installation and free service visits whenever you need them, zero AMC",
+    "Free pre-filter set worth Rs 2,000 in the box",
+    "10-stage copper + alkaline purification plus in-tank UV, auto-flush",
+    "9 L tank, for borewell, tanker and municipal water up to 3000 TDS"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline + Minerals",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "9 L",
+    "uv_sterilisation": "In-tank UV",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Silver",
+    "installation": "Free",
+    "warranty": "4 years, unconditional, free service visits",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41epPk3mhQL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41eWXWJR1PL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51fQYThDXpL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51nTRugsCeL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/414Rd08JOnL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41T4Wg7OM1L._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/418N5lmZgeL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41Ldg++9+iL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41aZqT-vkGL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51zb-aA3zrL._SL1000_.jpg",
+     "alt": "Knite Edge Silver"
+    }
+   ],
+   "sort_order": 11,
+   "stock": null
+  }
+ ],
+ "insert": [
+  {
+   "slug": "knite-edge-max-silver",
+   "sku": "KNITE-EDGEMAX-SILVER",
+   "name": "Knite Edge Max Silver",
+   "short_desc": "RO + UV + copper + Alkaline+ purifier with a 100 GPD pump, auto-flush and a 9 L tank, for water up to 3000 TDS. 6-year unconditional coverage with free installation and free service anytime.",
+   "long_desc": "RO + UV + copper + Alkaline+ purifier with a 100 GPD pump, auto-flush and a 9 L tank, for water up to 3000 TDS. 6-year unconditional coverage with free installation and free service anytime.",
+   "category": "Water Purifier",
+   "mrp": 36990,
+   "selling_price": 23999,
+   "warranty_months": 72,
+   "capacity_litres": 9,
+   "features": [
+    "6-year unconditional coverage: purifier, RO membrane, all filters, electricals, spares, labour and service visits",
+    "Free installation and free service visits whenever you need them. No AMC, no hidden cost",
+    "Made for hard water up to 3000 TDS: high-rejection RO membrane plus anti-scalant",
+    "5-micron sediment filter and 1100 IV activated carbon",
+    "100 GPD pump with auto-flush; copper, Alkaline+, UV and a 9 L tank"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline+",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "9 L",
+    "purification_capacity": "100 GPD membrane, up to 15 litres per hour",
+    "uv_sterilisation": "Yes",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Silver",
+    "installation": "Free",
+    "warranty": "6 years, unconditional, free service visits (conditions: Home use, no tampering or non-KNITE repair, input water up to 3000 TDS)",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41jyKdK4m9L._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51FV+AUUU+L._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/410GE+vE4vL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41tvmIf+d3L._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51-jfX0DYgL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51B2twR7eEL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41CWPqm5IAL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41rr1qvj+hL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41lOiQdXQeL._SL1000_.jpg",
+     "alt": "Knite Edge Max Silver"
+    }
+   ],
+   "sort_order": 8,
+   "stock": 2
+  },
+  {
+   "slug": "knite-edge-max-titanium",
+   "sku": "KNITE-EDGEMAX-TITANIUM",
+   "name": "Knite Edge Max Titanium Gold",
+   "short_desc": "RO + UV + copper + Alkaline+ purifier with a 100 GPD pump, auto-flush and a 9 L tank, for water up to 3000 TDS. 6-year unconditional coverage with free installation and free service anytime.",
+   "long_desc": "RO + UV + copper + Alkaline+ purifier with a 100 GPD pump, auto-flush and a 9 L tank, for water up to 3000 TDS. 6-year unconditional coverage with free installation and free service anytime.",
+   "category": "Water Purifier",
+   "mrp": 36990,
+   "selling_price": 23999,
+   "warranty_months": 72,
+   "capacity_litres": 9,
+   "features": [
+    "6-year unconditional coverage: purifier, RO membrane, all filters, electricals, spares, labour and service visits",
+    "Free installation and free service visits whenever you need them. No AMC, no hidden cost",
+    "Made for hard water up to 3000 TDS: high-rejection RO membrane plus anti-scalant",
+    "5-micron sediment filter and 1100 IV activated carbon",
+    "100 GPD pump with auto-flush; copper, Alkaline+, UV and a 9 L tank"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + Copper + Alkaline+",
+    "total_stages": "10-stage",
+    "max_input_tds": "Up to 3000 ppm",
+    "storage_tank": "9 L",
+    "purification_capacity": "100 GPD membrane, up to 15 litres per hour",
+    "uv_sterilisation": "Yes",
+    "auto_flush": "Yes",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "finish_colour": "Titanium Gold",
+    "installation": "Free",
+    "warranty": "6 years, unconditional, free service visits (conditions: Home use, no tampering or non-KNITE repair, input water up to 3000 TDS)",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41V1tSTyMxL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51FV+AUUU+L._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/410GE+vE4vL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41tvmIf+d3L._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51-jfX0DYgL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/51B2twR7eEL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41CWPqm5IAL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41rr1qvj+hL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41lOiQdXQeL._SL1000_.jpg",
+     "alt": "Knite Edge Max Titanium Gold"
+    }
+   ],
+   "sort_order": 9,
+   "stock": 2
+  },
+  {
+   "slug": "knite-aqua-flux",
+   "sku": "KNITE-FLUX-LITE-WHITE",
+   "name": "Knite Aqua Flux",
+   "short_desc": "11-stage RO + UV + UF purifier with a 4-in-1 copper and mineral cartridge, a 12 L tank and up to 20 litres an hour. Manual TDS controller, for water up to 2000 TDS.",
+   "long_desc": "11-stage RO + UV + UF purifier with a 4-in-1 copper and mineral cartridge, a 12 L tank and up to 20 litres an hour. Manual TDS controller, for water up to 2000 TDS.",
+   "category": "Water Purifier",
+   "mrp": 14999,
+   "selling_price": 4399,
+   "warranty_months": 12,
+   "capacity_litres": 12,
+   "features": [
+    "11-stage RO + UV + UF + copper + alkaline purification",
+    "4-in-1 copper and mineral cartridge puts back what RO takes out",
+    "80 GPD membrane, up to 20 litres an hour, 12 L tank",
+    "Manual TDS controller to set the taste you like",
+    "Box: purifier, complete pre-filter set, extra spun filter, wall kit",
+    "1-year coverage + 10 days free service. Installation is chargeable (Rs 500-700 by area)"
+   ],
+   "specs": {
+    "purification_technology": "RO + UV + UF + Copper + Alkaline",
+    "total_stages": "11-stage",
+    "max_input_tds": "Up to 2000 ppm",
+    "storage_tank": "12 L",
+    "purification_capacity": "80 GPD membrane, up to 20 litres per hour",
+    "uv_sterilisation": "Yes",
+    "ultrafiltration": "Yes",
+    "tds_controller": "Manual",
+    "suitable_water_source": "Borewell, tanker and municipal",
+    "installation": "Chargeable, Rs 500-700 by area",
+    "warranty": "1 year",
+    "country_of_origin": "India",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/410GOopuoDL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/415PiOb+37L._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41Psr-fTl6L._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41TpM0YqymL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41XOQCYF4aL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/512QhPy2wtL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/512iXU2jvGL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41fli3cywxL._SL1000_.jpg",
+     "alt": "Knite Aqua Flux"
+    }
+   ],
+   "sort_order": 12,
+   "stock": 20
+  },
+  {
+   "slug": "knite-service-kit-80",
+   "sku": "KNITE-KIT-BASIC-80",
+   "name": "Knite Complete RO Service Kit (80 GPD)",
+   "short_desc": "Complete yearly service kit: 80 GPD RO membrane, sediment, carbon, UF, pre-filter with spun and installation accessories. For water up to 2000 TDS; fits most domestic RO purifiers.",
+   "long_desc": "Complete yearly service kit: 80 GPD RO membrane, sediment, carbon, UF, pre-filter with spun and installation accessories. For water up to 2000 TDS; fits most domestic RO purifiers.",
+   "category": "Spares",
+   "mrp": 2499,
+   "selling_price": 999,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Complete yearly service in one box",
+    "80 GPD RO membrane for up to 2000 TDS",
+    "Fits most domestic RO purifiers",
+    "Flow arrow on every cartridge"
+   ],
+   "specs": {
+    "max_input_tds": "Up to 2000 ppm",
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/411jv7ELo4L._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit (80 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/318xK61gtQL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit (80 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/413BvxWNs0L._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit (80 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41Yv-XCazwL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit (80 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41N679NWUKL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit (80 GPD)"
+    }
+   ],
+   "sort_order": 30,
+   "stock": 20
+  },
+  {
+   "slug": "knite-service-kit-alkaline-100",
+   "sku": "KNITE-KIT-ALK-100",
+   "name": "Knite Complete RO Service Kit with Alkaline (100 GPD)",
+   "short_desc": "Complete service kit with an alkaline mineralizer, 100 GPD RO membrane, sediment, carbon, UF, pre-filter and accessories. For water up to 3000 TDS.",
+   "long_desc": "Complete service kit with an alkaline mineralizer, 100 GPD RO membrane, sediment, carbon, UF, pre-filter and accessories. For water up to 3000 TDS.",
+   "category": "Spares",
+   "mrp": 3499,
+   "selling_price": 1349,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Complete kit with an alkaline stage",
+    "100 GPD membrane for up to 3000 TDS",
+    "Alkaline mineralizer",
+    "Universal 1/4 inch push-fit"
+   ],
+   "specs": {
+    "max_input_tds": "Up to 3000 ppm",
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/41SnDoIF7LL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit with Alkaline (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31N54d+zAYL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit with Alkaline (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/419RdB+YoiL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit with Alkaline (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41MiRhdvLOL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit with Alkaline (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41n-3N75muL._SL1000_.jpg",
+     "alt": "Knite Complete RO Service Kit with Alkaline (100 GPD)"
+    }
+   ],
+   "sort_order": 31,
+   "stock": 20
+  },
+  {
+   "slug": "knite-service-kit-uv-alkaline-100",
+   "sku": "KNITE-KIT-UV-ALK-100",
+   "name": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)",
+   "short_desc": "Complete service kit: 100 GPD RO membrane, 24V UV-C LED chamber, alkaline mineralizer, sediment, carbon, UF, pre-filter and accessories. For water up to 3000 TDS.",
+   "long_desc": "Complete service kit: 100 GPD RO membrane, 24V UV-C LED chamber, alkaline mineralizer, sediment, carbon, UF, pre-filter and accessories. For water up to 3000 TDS.",
+   "category": "Spares",
+   "mrp": 4999,
+   "selling_price": 1899,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "RO + UV + alkaline in one kit",
+    "Mercury-free UV-C LED",
+    "100 GPD, up to 3000 TDS",
+    "Alkaline mineralizer"
+   ],
+   "specs": {
+    "max_input_tds": "Up to 3000 ppm",
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/31j9cU1UhbL._SL1000_.jpg",
+     "alt": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41AffVU8aZL._SL1000_.jpg",
+     "alt": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41iUVPG8hzL._SL1000_.jpg",
+     "alt": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41mw3RRHZ1L._SL1000_.jpg",
+     "alt": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41uZxHhCAVL._SL1000_.jpg",
+     "alt": "Knite RO + UV LED + Alkaline Service Kit (100 GPD)"
+    }
+   ],
+   "sort_order": 32,
+   "stock": 20
+  },
+  {
+   "slug": "knite-ro-membrane-100",
+   "sku": "KNITE-MEMB-100-3000",
+   "name": "Knite RO Membrane 100 GPD with Housing",
+   "short_desc": "100 GPD RO membrane in its housing with a flow restrictor. Works up to 3000 TDS, 98% salt rejection; fits all RO purifiers.",
+   "long_desc": "100 GPD RO membrane in its housing with a flow restrictor. Works up to 3000 TDS, 98% salt rejection; fits all RO purifiers.",
+   "category": "Spares",
+   "mrp": 1999,
+   "selling_price": 899,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "100 GPD, up to 3000 TDS",
+    "98% salt rejection",
+    "Comes in its housing",
+    "Universal 1/4 inch fit"
+   ],
+   "specs": {
+    "max_input_tds": "Up to 3000 ppm",
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/21nF8BPJbhL._SL1000_.jpg",
+     "alt": "Knite RO Membrane 100 GPD with Housing"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31qaj4EI1lL._SL1000_.jpg",
+     "alt": "Knite RO Membrane 100 GPD with Housing"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41WSdpsOswL._SL1000_.jpg",
+     "alt": "Knite RO Membrane 100 GPD with Housing"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31FN7f8yinL._SL1000_.jpg",
+     "alt": "Knite RO Membrane 100 GPD with Housing"
+    }
+   ],
+   "sort_order": 33,
+   "stock": 20
+  },
+  {
+   "slug": "knite-inline-filter-set",
+   "sku": "KNITE-INLINE-SET-3",
+   "name": "Knite RO Inline Filter Set (Set of 3)",
+   "short_desc": "Sediment filter, pre carbon and post carbon inline filters with elbows. Coconut-shell carbon, 5 micron; fits all RO purifiers.",
+   "long_desc": "Sediment filter, pre carbon and post carbon inline filters with elbows. Coconut-shell carbon, 5 micron; fits all RO purifiers.",
+   "category": "Spares",
+   "mrp": 1499,
+   "selling_price": 749,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Set of 3 inline filters",
+    "5 micron sediment",
+    "Coconut shell carbon",
+    "7,000 L capacity"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/31sXA1klC-L._SL1000_.jpg",
+     "alt": "Knite RO Inline Filter Set (Set of 3)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31Nl-nR996L._SL1000_.jpg",
+     "alt": "Knite RO Inline Filter Set (Set of 3)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41tFs56cp7L._SL1000_.jpg",
+     "alt": "Knite RO Inline Filter Set (Set of 3)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31qRmg3S3BL._SL1000_.jpg",
+     "alt": "Knite RO Inline Filter Set (Set of 3)"
+    }
+   ],
+   "sort_order": 34,
+   "stock": 20
+  },
+  {
+   "slug": "knite-alkaline-mineralizer",
+   "sku": "KNITE-ALK-MIN",
+   "name": "Knite Alkaline Mineralizer Cartridge",
+   "short_desc": "Inline alkaline cartridge that adds calcium, magnesium and potassium, pH 8.5-9.5. Bio-ceramic + carbon, 7,000 L.",
+   "long_desc": "Inline alkaline cartridge that adds calcium, magnesium and potassium, pH 8.5-9.5. Bio-ceramic + carbon, 7,000 L.",
+   "category": "Spares",
+   "mrp": 1299,
+   "selling_price": 449,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Adds minerals back",
+    "pH 8.5 - 9.5",
+    "Carbon polish",
+    "7,000 L / up to 1 year"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/21TpezlXLNL._SL1000_.jpg",
+     "alt": "Knite Alkaline Mineralizer Cartridge"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31THv9fxFZL._SL1000_.jpg",
+     "alt": "Knite Alkaline Mineralizer Cartridge"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41c4BoJKndL._SL1000_.jpg",
+     "alt": "Knite Alkaline Mineralizer Cartridge"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31Xzo3F4P1L._SL1000_.jpg",
+     "alt": "Knite Alkaline Mineralizer Cartridge"
+    }
+   ],
+   "sort_order": 35,
+   "stock": 20
+  },
+  {
+   "slug": "knite-uv-led-chamber",
+   "sku": "KNITE-UVLED-24V",
+   "name": "Knite UV LED Chamber for RO (24V DC)",
+   "short_desc": "Mercury-free 275 nm UV-C LED inline disinfection chamber with push-fit ports, 24V DC, for all RO purifiers.",
+   "long_desc": "Mercury-free 275 nm UV-C LED inline disinfection chamber with push-fit ports, 24V DC, for all RO purifiers.",
+   "category": "Spares",
+   "mrp": 1999,
+   "selling_price": 749,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "275 nm UV-C LED",
+    "Mercury-free",
+    "Runs on 24V DC",
+    "Inline fit"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/21ppTtZq3fL._SL1000_.jpg",
+     "alt": "Knite UV LED Chamber for RO (24V DC)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31cSjIpeWdL._SL1000_.jpg",
+     "alt": "Knite UV LED Chamber for RO (24V DC)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41WW0EucTBL._SL1000_.jpg",
+     "alt": "Knite UV LED Chamber for RO (24V DC)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31WbPyc3epL._SL1000_.jpg",
+     "alt": "Knite UV LED Chamber for RO (24V DC)"
+    }
+   ],
+   "sort_order": 36,
+   "stock": 20
+  },
+  {
+   "slug": "knite-pre-filter-kit",
+   "sku": "KNITE-PF-KIT-3",
+   "name": "Knite External Pre-Filter Kit",
+   "short_desc": "10 inch transparent housing with 3 PP spun candles (1 fitted, 2 spare), pipe, elbows and spanner. 5 micron sediment pre-filter for any RO.",
+   "long_desc": "10 inch transparent housing with 3 PP spun candles (1 fitted, 2 spare), pipe, elbows and spanner. 5 micron sediment pre-filter for any RO.",
+   "category": "Spares",
+   "mrp": 1299,
+   "selling_price": 499,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Complete pre-filter kit",
+    "Stops sand, rust and mud",
+    "See when to change",
+    "Fits any RO"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/31N1JaXkw9L._SL1000_.jpg",
+     "alt": "Knite External Pre-Filter Kit"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31wzNl08TEL._SL1000_.jpg",
+     "alt": "Knite External Pre-Filter Kit"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41lZ-uM-afL._SL1000_.jpg",
+     "alt": "Knite External Pre-Filter Kit"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31cyLUo1EbL._SL1000_.jpg",
+     "alt": "Knite External Pre-Filter Kit"
+    }
+   ],
+   "sort_order": 37,
+   "stock": 20
+  },
+  {
+   "slug": "knite-spun-filter-4pk",
+   "sku": "KNITE-SPUN-10-4PK",
+   "name": "Knite PP Spun Filter Candle 10 inch (Pack of 4)",
+   "short_desc": "5 micron high-density PP spun sediment cartridges, standard 10 inch, for all RO and UV pre-filter housings.",
+   "long_desc": "5 micron high-density PP spun sediment cartridges, standard 10 inch, for all RO and UV pre-filter housings.",
+   "category": "Spares",
+   "mrp": 999,
+   "selling_price": 299,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Pack of 4",
+    "5 micron PP spun",
+    "Standard 10 inch",
+    "Protects your RO"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/31TRp1-HnnL._SL1000_.jpg",
+     "alt": "Knite PP Spun Filter Candle 10 inch (Pack of 4)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31JxVkIeTBL._SL1000_.jpg",
+     "alt": "Knite PP Spun Filter Candle 10 inch (Pack of 4)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41E2AEYc9iL._SL1000_.jpg",
+     "alt": "Knite PP Spun Filter Candle 10 inch (Pack of 4)"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31CqNvSu2GL._SL1000_.jpg",
+     "alt": "Knite PP Spun Filter Candle 10 inch (Pack of 4)"
+    }
+   ],
+   "sort_order": 38,
+   "stock": 20
+  },
+  {
+   "slug": "knite-booster-pump-100",
+   "sku": "KNITE-PUMP-100-SMPS",
+   "name": "Knite RO Booster Pump 100 GPD + 24V SMPS",
+   "short_desc": "Diaphragm self-priming booster pump with copper winding, 70-80 PSI, with a 24V 2.5A SMPS adapter. For all domestic RO purifiers.",
+   "long_desc": "Diaphragm self-priming booster pump with copper winding, 70-80 PSI, with a 24V 2.5A SMPS adapter. For all domestic RO purifiers.",
+   "category": "Spares",
+   "mrp": 3999,
+   "selling_price": 1599,
+   "warranty_months": 12,
+   "capacity_litres": null,
+   "features": [
+    "Pump + power supply combo",
+    "Steady RO pressure",
+    "Copper winding",
+    "Protected SMPS"
+   ],
+   "specs": {
+    "installation": "Fits most domestic RO purifiers",
+    "marketed_by": "Axios Enterprise LLP"
+   },
+   "images": [
+    {
+     "url": "https://m.media-amazon.com/images/I/31jUWuPLjvL._SL1000_.jpg",
+     "alt": "Knite RO Booster Pump 100 GPD + 24V SMPS"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41YbaF6ZfdL._SL1000_.jpg",
+     "alt": "Knite RO Booster Pump 100 GPD + 24V SMPS"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/41lRD4tYxgL._SL1000_.jpg",
+     "alt": "Knite RO Booster Pump 100 GPD + 24V SMPS"
+    },
+    {
+     "url": "https://m.media-amazon.com/images/I/31dU2Koq5KL._SL1000_.jpg",
+     "alt": "Knite RO Booster Pump 100 GPD + 24V SMPS"
+    }
+   ],
+   "sort_order": 39,
+   "stock": 20
+  }
+ ]
+}
