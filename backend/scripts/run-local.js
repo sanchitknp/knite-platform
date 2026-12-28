@@ -7,6 +7,8 @@
  * Has its own small database in ~/.knite-local (delete that folder to start fresh). It never touches knite.in's data,
  * reads no .env file, sends no WhatsApp messages and takes no payments. Products are copied from knite.in on every start.
  * Admin panel: http://localhost:3000/admin   user: admin   password: knite-local
+ *
+ * Shadowfax: with the TESTING token in ~/.knite-local/shadowfax-testing-token.txt, bookings go to Shadowfax's testing system (no real pickup).
  */
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 const { spawn } = require('child_process');
@@ -61,11 +63,15 @@ async function copyProducts(db) {
   const key = path.join(HOME, 'flow_private_key.pem');
   if (!fs.existsSync(key)) fs.writeFileSync(key, require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } }).privateKey, { mode: 0o600 });
 
+  const sfx = path.join(HOME, 'shadowfax-testing-token.txt');
+  const sfxToken = fs.existsSync(sfx) ? fs.readFileSync(sfx, 'utf8').trim() : '';
+  console.log('Shadowfax: ' + (sfxToken ? 'testing system' : 'not connected (no testing token)'));
+
   // A clean environment, and a working folder without a .env file, so no real keys can be picked up
   const keep = Object.fromEntries(['PATH', 'HOME', 'USER', 'LANG', 'TMPDIR', 'SystemRoot'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   const log = fs.createWriteStream(path.join(HOME, 'server.log'));
   const server = spawn(process.execPath, [path.join(BACKEND, 'server.js')], { cwd: HOME, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...keep, NODE_ENV: 'development', HOST: 'localhost', PORT: String(PORT), DATABASE_URL: URL, WHATSAPP_MODE: 'simulator', JWT_SECRET: 'local-only', DEFAULT_ADMIN_PASSWORD: 'knite-local', FLOW_PRIVATE_KEY_PATH: key,
+    env: { ...keep, NODE_ENV: 'development', HOST: 'localhost', PORT: String(PORT), DATABASE_URL: URL, WHATSAPP_MODE: 'simulator', SHADOWFAX_MODE: 'staging', SHADOWFAX_TOKEN: sfxToken, JWT_SECRET: 'local-only', DEFAULT_ADMIN_PASSWORD: 'knite-local', FLOW_PRIVATE_KEY_PATH: key,
       UPLOAD_DIR: path.join(HOME, 'uploads'), FRONTEND_PATH: path.join(BACKEND, '..', 'frontend') } });
   server.stdout.pipe(log); server.stderr.pipe(log);
   let closing = false;

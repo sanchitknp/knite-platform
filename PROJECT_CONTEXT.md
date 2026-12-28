@@ -98,6 +98,16 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Enter real counts only: customers read it as a fact. The colours of one model share the highest number.
 - `?test=1` on a product, shop or home link shows sample numbers with a SAMPLE tag, for checking the layout. They are never shown to customers.
 
+### Shadowfax bookings
+
+- Admin > Shop Orders > View > Courier: book, open the label, refresh, cancel. Code: `courierController.js`, `shadowfaxService.js`. Tables: `courier_bookings`, `courier_pickup` (the pickup address, entered in the admin panel).
+- Server `.env`: `SHADOWFAX_TOKEN` (production token from Shadowfax 360 > Integrations) and `SHADOWFAX_MODE=production`. Without both the live site shows "not connected". The testing system is only used with `NODE_ENV=development`, so real customers' details never go there. On a Mac, `run-local.js` reads the testing token from `~/.knite-local/shadowfax-testing-token.txt`.
+- No weight is sent. The full address with the pincode goes in the address line, because Shadowfax has changed a pincode by itself before; the panel warns when its pincode differs.
+- Double bookings: a unique index allows one open booking per order. Shadowfax only recognises a repeated reference for 5 minutes, so a booking without a clear answer stays "unsure" until an admin has looked on their website.
+- A parcel booked by hand on the Shadowfax website is linked with its tracking number ("Already booked" or "Get parcel details from Shadowfax"). Its order ID there must start with our order number.
+- Every 20 minutes the parcels are checked: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
+- Not bookable: unpaid online orders, orders with a tracking number, and orders of ₹50,000 or more (e-way bill).
+
 ### Website tracking
 
 - `frontend/insights.js` sends visits, clicks, reading time, page speed, errors and checkout steps to `site_events`. What each event may carry is listed in `TYPES` in `insightsController.js`; anything else is dropped. Never add typed values, names, numbers or full links.
@@ -218,3 +228,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - `site.webmanifest` now has `"display": "browser"`, so Chrome no longer offers "Install app" to shoppers. Don't set it back to `standalone`.
 - Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
 - Deployment: live on knite.in since 28 December 2026, evening (2 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/install-20261228/rollback.sh`.
+
+### 28 December 2026 — Copy buttons and Shadowfax booking in Shop Orders
+
+- The order details open in a window with Copy buttons instead of a browser alert. Shadowfax can be booked from the same window. Tested against a stand-in for the Shadowfax API, not yet with a real booking.
+- (`infra/shadowfax-token.sh`) The production token is entered on the server with `sudo bash /home/sanchit.agrawal/knite-tools/shadowfax-token.sh`. It asks for the token (hidden), checks it without booking anything, saves it in `.env` and restarts the site.
+- Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/shadowfax-20261228/rollback.sh`.

@@ -372,6 +372,16 @@
   .rb:disabled, .btn:disabled { opacity: .65; cursor: default; }
   .modal-overlay { z-index: 1100; }
   .modal { width: min(660px, calc(100vw - 24px)); max-height: 86vh; }
+  .so-all { width: 100%; padding: 13px 18px; font-size: 15px; margin-bottom: 10px; }
+  .so-r { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; min-height: 48px; padding: 7px 0; border-top: 1px solid #1a3148; font-size: 14px; }
+  .so-r > span { color: #9aa7b4; } .so-r b { font-weight: 500; color: #fff; overflow-wrap: anywhere; user-select: text; } .so-r i { font-style: normal; color: #9aa7b4; margin-left: 6px; }
+  .so-note { font-size: 14px; line-height: 1.5; color: #b9c6d2; padding: 10px 0; } .so-note.bad, .so-note.warn { padding: 10px 14px; border-radius: 8px; margin: 8px 0; }
+  .so-note.bad { background: #3a1a22; color: #ffc9cf; } .so-note.warn { background: #33290f; color: #ffe2a3; } .so-bad { color: #ffb3bb !important; }
+  .so-act { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; } .so-act .btn { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
+  .so-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .so-f label { font-size: 13px; color: #9aa7b4; display: grid; gap: 5px; } .so-f .w { grid-column: 1 / -1; }
+  .so-f input, .so-f textarea { background: #0a1e30; border: 1px solid #2a4a6c; border-radius: 8px; color: #fff; font: inherit; font-size: 16px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+  .so-r .rb { min-width: 74px; } .so-h { font-size: 15px; color: #fff; margin: 20px 0 8px; }
+  @media (max-width: 600px) { .so-r { grid-template-columns: minmax(0, 1fr) auto; } .so-r > span { grid-column: 1; font-size: 12px; } .so-r b { grid-column: 1; } .so-r .rb { grid-column: 2; grid-row: 1 / span 2; } }
 
   @media (min-width: 821px) and (max-width: 1400px) {
     .sidebar { width: 200px; } .main { margin-left: 200px; padding: 20px; }
@@ -2142,8 +2152,11 @@ function hideModal() {
   document.getElementById('modalOverlay').classList.remove('show');
 }
 
+let _modalDown = null;   // dragging to select text and letting go outside must not close the window
+document.addEventListener('mousedown', (e) => { _modalDown = e.target; });
 function closeModal(e) {
-  if (e.target === document.getElementById('modalOverlay')) hideModal();
+  const o = document.getElementById('modalOverlay');
+  if (e.target === o && _modalDown === o) hideModal();
 }
 
 function showToast(msg) {
@@ -4173,47 +4186,178 @@ async function updateOrderStatus(id, field, value) {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
     showToast('Order updated → ' + value);
     loadShopOrders();
+    // A cancelled order must not leave its parcel booked
+    if (value === 'cancelled') courierCall(`orders/${id}/courier`).then(s => { if (s.booking && s.booking.state === 'booked' && !s.booking.ended) viewShopOrder(id); }).catch(() => {});
   } catch (e) {
     showToast('Failed: ' + e.message); loadShopOrders();
   }
 }
 
+// Order details in a window: everything can be selected, and each part has its own Copy button
+let _soCopy = [];
+const _cap = (t) => String(t).replace(/^./, c => c.toUpperCase());
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {   // older browsers, or a page that is not in focus
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+    if (!ok) { showToast('Could not copy. Select the text and copy it yourself.'); return false; }
+  }
+  return true;
+}
+async function copyOrderPart(i, btn) {
+  if (!await copyText(_soCopy[i])) return;
+  const was = btn.textContent; btn.textContent = 'Copied'; btn.disabled = true;
+  setTimeout(() => { btn.textContent = was; btn.disabled = false; }, 1500);
+}
 async function viewShopOrder(id) {
   try {
     const r = await fetch(`${API}/api/admin/shop/orders/${id}`, { credentials:'include' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const o = await r.json();
+    const o = await r.json(), addr = o.shipping_address || {};
     const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
-    const addr = o.shipping_address || {};
-    const itemsTxt = (o.items||[]).map(i => `• ${i.product_name} × ${i.quantity} = ${FMT(i.line_total)}`).join('\n');
-    alert(
-`Order ${o.order_number}
-─────────────────────────
-Customer: ${o.customer_name}
-Phone: +91 ${o.customer_phone}${o.alt_phone ? '\nAlternate: +91 ' + o.alt_phone : ''}
-Email: ${o.customer_email || 'not given'}
-
-Items:
-${itemsTxt}
-
-Subtotal: ${FMT(o.subtotal)}
-GST:      ${FMT(o.tax_amount)}
-Total:    ${FMT(o.total_amount)}
-
-Status: ${o.status}
-Payment: ${soPay(o).join(', ')}
-${o.tracking_number ? '\nTracking: ' + o.tracking_number + ' (' + o.shipping_carrier + ')' : ''}
-
-Address:
-${addr.line1 || ''}${addr.line2 ? ', '+addr.line2 : ''}
-${addr.city || ''}, ${addr.state || ''} ${addr.pincode || ''}
-
-Placed: ${new Date(o.created_at).toLocaleString('en-IN')}
-Notes: ${o.notes || '—'}`
-    );
+    const street = [addr.line1, addr.line2].filter(Boolean).join(', '), place = [addr.city, addr.state].filter(Boolean).join(', ');
+    const full = [street, place].filter(Boolean).join(', ') + (addr.pincode ? ' - ' + addr.pincode : '');
+    // Mobile numbers are copied as 10 digits, the way courier forms want them
+    const all = [o.customer_name, 'Mobile: ' + o.customer_phone, o.alt_phone && 'Alternate mobile: ' + o.alt_phone, full].filter(Boolean).join('\n');
+    _soCopy = [all];
+    const row = (label, value, shown) => value ? `<div class="so-r"><span>${label}</span><b>${shown || _esc(value)}</b><button class="rb" aria-label="Copy ${label.toLowerCase()}" onclick="copyOrderPart(${_soCopy.push(String(value)) - 1}, this)">Copy</button></div>` : '';
+    const line = (label, value) => value ? `<div class="so-r"><span>${label}</span><b>${value}</b></div>` : '';
+    showModal('Order ' + o.order_number, `
+      <button class="btn btn-primary so-all" onclick="copyOrderPart(0, this)">Copy name, mobile and address</button>
+      ${row('Name', o.customer_name)}
+      ${row('Mobile', o.customer_phone, _tel(o.customer_phone))}
+      ${row('Alternate mobile', o.alt_phone, o.alt_phone && _tel(o.alt_phone))}
+      ${row('Email', o.customer_email)}
+      ${row('Address', street)}
+      ${row('Pincode', addr.pincode)}
+      ${line('City and state', _esc(place))}
+      ${row('Full address', full)}
+      <div id="soCourier"><h4 class="so-h">Courier</h4><div class="so-note">Loading…</div></div>
+      <h4 class="so-h">Order</h4>
+      ${line('Items', (o.items || []).map(i => `${_esc(i.product_name)} × ${Number(i.quantity)} <i>${FMT(i.line_total)}</i>`).join('<br>'))}
+      ${line('Total', FMT(o.total_amount) + ` <i>includes ${FMT(o.tax_amount)} GST</i>`)}
+      ${line('Payment', `<span id="soPayTxt">${_esc(soPay(o).join(', '))}</span>`)}
+      ${line('Status', `<span id="soStatusTxt">${_esc(_cap(o.status))}</span>`)}
+      ${line('Ordered', new Date(o.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}
+      ${line('Customer’s note', _esc(o.notes))}`);
+    _sfx = { id, o, full }; courierLoad();
   } catch (e) {
     showToast('Failed: ' + e.message);
   }
+}
+
+// ── Shadowfax booking, inside the order window ──
+let _sfx = null, _sfxBusy = false;
+const _sfxBox = (html) => { const el = document.getElementById('soCourier'); if (el) el.innerHTML = '<h4 class="so-h">Courier</h4>' + html; };
+const _rs = (n) => '₹' + Number(n).toLocaleString('en-IN');
+async function courierCall(path, method = 'GET', body) {
+  const r = await fetch(`${API}/api/admin/shop/${path}`, { method, credentials: 'include', ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+async function courierLoad() {
+  const me = _sfx;
+  try { const s = await courierCall(`orders/${me.id}/courier`); if (_sfx === me) { me.s = s; courierDraw(); } }
+  catch (e) { if (_sfx === me) _sfxBox(`<div class="so-note bad">Could not load the courier details: ${_esc(e.message)}</div>`); }
+}
+// One action at a time; the answer is the new state
+async function courierDo(btn, path, body, busy, done) {
+  if (_sfxBusy) return; _sfxBusy = true;
+  const me = _sfx, was = btn.textContent, all = [...document.querySelectorAll('#soCourier button')]; all.forEach(b => { b.disabled = true; }); btn.textContent = busy;
+  try {
+    const s = await courierCall(`orders/${me.id}/courier/${path}`, 'POST', body || {});
+    if (done) showToast(typeof done === 'function' ? done(s) : done);
+    loadShopOrders();
+    if (_sfx === me) { me.s = s; courierDraw(); }
+  } catch (e) {
+    showToast(e.message); all.forEach(b => { b.disabled = false; }); btn.textContent = was;
+    if (_sfx === me) { const n = document.getElementById('sfxMsg'); if (n) { n.className = 'so-note bad'; n.textContent = e.message; } }
+  } finally { _sfxBusy = false; }
+}
+function courierDraw() {
+  // The order moves with its parcel
+  Object.assign(_sfx.o, _sfx.s.order);
+  const st = document.getElementById('soStatusTxt'), pay = document.getElementById('soPayTxt'); if (st) st.textContent = _cap(_sfx.o.status); if (pay) pay.textContent = soPay(_sfx.o).join(', ');
+  const { s, o, id } = _sfx, b = s.booking, open = b && ['booking', 'booked', 'unsure'].includes(b.state);
+  const line = (l, v) => v ? `<div class="so-r"><span>${l}</span><b>${v}</b></div>` : '';
+  const copy = (l, v, shown) => `<div class="so-r"><span>${l}</span><b>${shown || _esc(v)}</b><button class="rb" aria-label="Copy ${l.toLowerCase()}" onclick="copyOrderPart(${_soCopy.push(String(v)) - 1}, this)">Copy</button></div>`;
+  const test = s.testing && s.connected ? '<div class="so-note warn">Shadowfax testing system: no real pickup and no charge.</div>' : '', msg = '<div id="sfxMsg" role="status"></div>';
+  if (open && b.state === 'booked') {
+    const date = b.expected_at && new Date(b.expected_at).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+    return _sfxBox(`${test}
+      ${b.pincode_changed && !b.ended ? `<div class="so-note bad"><b>Check the pincode.</b> The customer gave ${_esc(b.pincode)}, but Shadowfax has ${_esc(b.courier_pincode)}${b.courier_city ? ' (' + _esc(b.courier_city) + ')' : ''}. Ask Shadowfax to correct it before pickup.</div>` : ''}
+      ${o.status === 'cancelled' && !b.ended ? '<div class="so-note bad">This order is cancelled, but the parcel is still booked.</div>' : ''}
+      ${copy('Tracking number', b.awb, _esc(b.awb) + ' <i>Shadowfax</i>')}
+      ${line('Parcel', _esc(b.status === 'new' ? 'Booked, waiting for pickup' : b.status_text || 'Booked'))}
+      ${b.ended ? '' : line('Expected delivery', date)}
+      ${line('Cash to collect', (b.cod_amount ? _rs(b.cod_amount) : 'None') + (b.cod_amount === s.collect ? '' : ` <span class="so-bad">The order says ${s.collect ? _rs(s.collect) : 'paid online'}</span>`))}
+      <div class="so-act">${b.before_pickup ? `<a class="btn btn-primary" href="${API}/api/admin/shop/orders/${id}/courier/label" target="_blank" rel="noopener">Open label</a>` : ''}
+        ${b.ended ? '' : `<button class="btn btn-secondary" onclick="courierDo(this, 'refresh', null, 'Checking…')">Refresh</button>`}
+        ${b.before_pickup ? '<button class="btn btn-secondary" onclick="courierAskCancel()">Cancel booking</button>' : ''}</div>${msg}`);
+  }
+  if (open) return _sfxBox(`${test}<div class="so-note warn"><b>${b.state === 'booking' ? 'This order is being booked.' : 'Shadowfax gave no clear answer.'}</b> Search for ${_esc(b.ref)} on the Shadowfax website before you try again, so that it isn’t booked twice.</div>
+      ${b.state === 'booking' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierLoad()">Check again</button></div>` : `
+      <div class="so-f"><label>Tracking number, if it is there<input id="sfxAwb" autocomplete="off" placeholder="SF…"></label></div>
+      <div class="so-act"><button class="btn btn-primary" onclick="courierFound(this)">Save tracking number</button>
+        <button class="btn btn-secondary" onclick="courierDo(this, 'resolve', {}, 'Saving…')">It is not there</button></div>`}${msg}`);
+  const manual = o.tracking_number ? copy('Tracking number', o.tracking_number, _esc(o.tracking_number) + (o.shipping_carrier ? ` <i>${_esc(o.shipping_carrier)}</i>` : '')) : '';
+  const last = b && b.state === 'failed' && b.error ? `<div class="so-note bad">Not booked. Shadowfax said: ${_esc(b.error)}</div>` : b && b.state === 'cancelled' ? `<div class="so-note">Booking ${_esc(b.awb)} was cancelled.</div>` : '';
+  if (s.blocked) return _sfxBox(last + (manual || `<div class="so-note">${_esc(s.blocked)}.</div>`)
+    + (s.connected && /^SF/i.test(o.tracking_number || '') && o.status !== 'cancelled' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierDo(this, 'link', { awb: _sfx.o.tracking_number }, 'Checking…', 'Parcel details added')">Get parcel details from Shadowfax</button></div>${msg}` : ''));
+  if (!s.connected) return _sfxBox('<div class="so-note">Shadowfax is not connected yet.</div>');
+  _sfxBox(`${test}${last}<div class="so-act"><button class="btn btn-primary" onclick="courierReview()">Book Shadowfax</button>
+    <button class="btn btn-secondary" onclick="courierHand()">Already booked</button></div>`);
+}
+function courierPickup() {
+  const p = _sfx.s.pickup || {}, f = (k, l, extra = '') => `<label>${l}<input id="pk-${k}" value="${_esc(p[k] || '')}" ${extra}></label>`;
+  _sfxBox(`<div class="so-note">Where Shadowfax picks up your parcels. Returned parcels come back here too.</div>
+    <div class="so-f">${f('name', 'Contact name')}${f('phone', 'Mobile number', 'inputmode="tel"')}
+      <label class="w">Address<textarea id="pk-address" rows="2">${_esc(p.address || '')}</textarea></label>${f('city', 'City')}${f('pincode', 'Pincode', 'inputmode="numeric" maxlength="6"')}</div>
+    <div class="so-act"><button class="btn btn-primary" onclick="courierSavePickup(this)">Save pickup address</button><button class="btn btn-secondary" onclick="${_sfx.s.pickup ? 'courierReview' : 'courierDraw'}()">Back</button></div><div id="sfxMsg" role="status"></div>`);
+}
+async function courierSavePickup(btn) {
+  btn.disabled = true;
+  try {
+    const v = Object.fromEntries(['name', 'phone', 'address', 'city', 'pincode'].map(k => [k, document.getElementById('pk-' + k).value]));
+    _sfx.s.pickup = (await courierCall('courier-pickup', 'PUT', v)).pickup; showToast('Pickup address saved'); courierReview();
+  } catch (e) { btn.disabled = false; const n = document.getElementById('sfxMsg'); n.className = 'so-note bad'; n.textContent = e.message; }
+}
+// What will be booked, before anything is booked
+async function courierReview() {
+  if (!_sfx.s.pickup) return courierPickup();
+  const me = _sfx, { s, o, full } = me, p = s.pickup, line = (l, v, id) => `<div class="so-r"><span>${l}</span><b${id ? ` id="${id}"` : ''}>${v}</b></div>`;
+  _sfxBox(`${s.testing ? '<div class="so-note warn">Shadowfax testing system: no real pickup and no charge.</div>' : ''}
+    ${line('Deliver to', `${_esc(o.customer_name)}, ${_esc(o.customer_phone)}<br>${_esc(full)}`)}
+    <div class="so-r"><span>Pick up from</span><b>${_esc(p.name)}, ${_esc(p.phone)}<br>${_esc(p.address)}, ${_esc(p.city)} - ${_esc(p.pincode)}</b><button class="rb" onclick="courierPickup()">Change</button></div>
+    ${line('Cash to collect', s.collect ? _rs(s.collect) : 'None, paid online')}
+    ${line('Courier charge', 'Checking…', 'sfxRate')}
+    ${s.collect ? '<div class="so-note">Call the customer to confirm the order first.</div>' : ''}
+    <div class="so-act"><button class="btn btn-primary" id="sfxGo" disabled onclick="courierDo(this, 'book', {}, 'Booking…', s => s.booking.state === 'booked' ? 'Booked: ' + s.booking.awb : s.booking.state === 'failed' ? 'Not booked' : 'No clear answer from Shadowfax')">Confirm booking</button>
+      <button class="btn btn-secondary" onclick="courierDraw()">Back</button></div><div id="sfxMsg" role="status"></div>`);
+  const put = (rate, bad) => { const r = document.getElementById('sfxRate'), g = document.getElementById('sfxGo'); if (_sfx !== me || !r || !g) return; r.innerHTML = rate; g.disabled = !!bad; };
+  try {
+    const q = await courierCall(`orders/${me.id}/courier/quote`);
+    if (!q.delivers) return put('<span class="so-bad">Shadowfax does not deliver to this pincode</span>', true);
+    put(q.price == null ? 'Shadowfax gave no price' : `About ${_rs(q.price)} <i>for up to 1 kg. It can be more after they weigh the parcel.</i>`);
+  } catch (e) { put('Could not check: ' + _esc(e.message)); }
+}
+// Booked on the Shadowfax website: only the tracking number is needed
+function courierHand() {
+  _sfxBox(`<div class="so-note">Did you book this order on the Shadowfax website? Add its tracking number, so that the parcel can be followed here.</div>
+    <div class="so-f"><label>Tracking number<input id="sfxAwb" autocomplete="off" placeholder="SF…"></label></div>
+    <div class="so-act"><button class="btn btn-primary" onclick="courierFound(this, 'link')">Save tracking number</button><button class="btn btn-secondary" onclick="courierDraw()">Back</button></div><div id="sfxMsg" role="status"></div>`);
+}
+function courierAskCancel() {
+  const b = _sfx.s.booking;
+  _sfxBox(`<div class="so-note warn">Cancel Shadowfax booking ${_esc(b.awb)}? This can’t be undone, but you can book again. The order itself stays open.</div>
+    <div class="so-act"><button class="btn btn-danger" onclick="courierDo(this, 'cancel', {}, 'Cancelling…', 'Booking cancelled')">Yes, cancel booking</button><button class="btn btn-secondary" onclick="courierDraw()">Keep it</button></div><div id="sfxMsg" role="status"></div>`);
+}
+function courierFound(btn, path = 'resolve') {
+  const awb = document.getElementById('sfxAwb').value.trim();
+  if (!awb) { document.getElementById('sfxAwb').focus(); return; }
+  courierDo(btn, path, { awb }, 'Checking…', 'Tracking number saved');
 }
 
 // Floating hover tooltip — shows the FULL text of any element with [data-full]

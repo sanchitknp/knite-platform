@@ -23,6 +23,7 @@ const partner = require('./src/controllers/partnerController');
 const insights = require('./src/controllers/insightsController');
 const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
+const courier = require('./src/controllers/courierController');
 const callback      = require('./src/controllers/callbackController');
 const homesBadge    = require('./src/data/homesBadge');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
@@ -619,6 +620,17 @@ app.get('/api/admin/shop/orders',           shop.adminListOrders);
 app.get('/api/admin/shop/orders/:id',       shop.adminGetOrder);
 app.patch('/api/admin/shop/orders/:id',     shop.adminUpdateOrder);
 
+// Shadowfax courier
+app.get ('/api/admin/shop/orders/:id/courier',         courier.get);
+app.get ('/api/admin/shop/orders/:id/courier/quote',   courier.quote);
+app.get ('/api/admin/shop/orders/:id/courier/label',   courier.label);
+app.post('/api/admin/shop/orders/:id/courier/book',    courier.book);
+app.post('/api/admin/shop/orders/:id/courier/refresh', courier.refresh);
+app.post('/api/admin/shop/orders/:id/courier/cancel',  courier.cancel);
+app.post('/api/admin/shop/orders/:id/courier/resolve', courier.resolve);
+app.post('/api/admin/shop/orders/:id/courier/link',    courier.link);
+app.put ('/api/admin/shop/courier-pickup',             courier.savePickup);
+
 // Manually regenerate + resend invoice for an order (admin tool)
 app.post('/api/admin/shop/orders/:id/invoice', async (req, res) => {
   try {
@@ -1048,6 +1060,10 @@ async function start() {
   // Google sign-in for customers, and private order links
   try { await shopAuth.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] shop_customers google:', err.message); }
+
+  // Shadowfax bookings (Admin > Shop Orders)
+  try { await courier.ensureSchema(); courier.start(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] courier_bookings:', err.message); }
 
   // Unfinished checkouts (Admin > Unfinished Checkouts)
   try { await checkoutLeads.ensureSchema(); }
