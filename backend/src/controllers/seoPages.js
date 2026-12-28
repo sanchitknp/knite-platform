@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
+const { homesBadge } = require('../data/homesBadge');
 
 const SITE = 'https://knite.in';
 const TTL_MS = 60 * 1000;
@@ -149,7 +150,7 @@ module.exports = function seoPages(frontendPath) {
     const note = freeInstall(p) ? `${yr(p)}, free installation` : yr(p);
     const tags = [f.name, f.line, s.purification_technology, s.total_stages, s.uv_sterilisation === 'In-tank UV' ? 'in-tank uv' : '', 'ro water purifier', ...v.map((x) => x[1])].join(' ').toLowerCase();
     return `<article class="pc" data-min="${Math.min(...v.map((x) => Number(by[x[0]].selling_price)))}" data-years="${years(p)}" data-free="${freeInstall(p) ? 1 : 0}" data-copper="${/copper/i.test(s.purification_technology || '') ? 1 : 0}" data-tag="${esc(tags)}">
-      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async"></div>
+      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async">${homesBadge(f, by, { test: opt.test, small: true })}</div>
       <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(f.name)}</a></h3>${v.length > 1 ? `<div class="sw" role="group" aria-label="Colour">${v.map((x, i) => {
         const q = by[x[0]];
         return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}" data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
@@ -196,11 +197,12 @@ module.exports = function seoPages(frontendPath) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/store.css?v=20261226b">
+  <link rel="stylesheet" href="/store.css?v=20261228h">
   <script src="/nav.js?v=20261229" defer></script>
   <script src="/store.js?v=20261229" defer></script>`;
 
-  function fill(html, list) {
+  const isTest = (req) => req.query.test === '1';          // sample badge numbers, see data/homesBadge.js
+  function fill(html, list, test) {
     const by = Object.fromEntries(list.map((p) => [p.slug, p]));
     const spares = list.filter(isSpare);
     const data = () => FAMILIES.map((f) => {
@@ -212,8 +214,8 @@ module.exports = function seoPages(frontendPath) {
     }).filter(Boolean);
     return applyTokens(html, list)
       .replace('<!--SSR:head-->', () => HEAD)
-      .replace('<!--SSR:families-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3 })).join('\n'))
-      .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true })).join('\n'))
+      .replace('<!--SSR:families-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, test })).join('\n'))
+      .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true, test })).join('\n'))
       .replace('<!--SSR:spares-4-->', () => spares.slice(0, 4).map((p) => spareCard(p)).join('\n'))
       .replace('<!--SSR:spares-->', () => spares.map((p) => spareCard(p, { amazon: true })).join('\n'))
       .replace('<!--SSR:compare-->', () => compareTable(by))
@@ -228,7 +230,7 @@ module.exports = function seoPages(frontendPath) {
       itemListElement: purifiers.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: nice(p), url: SITE + productUrl(p) })) };
     const org = { '@context': 'https://schema.org', '@type': 'Organization', name: 'KNITE', legalName: 'Axios Enterprise LLP', url: `${SITE}/`, logo: `${SITE}/icon-512.png`,
       sameAs: ['https://www.instagram.com/knite.india/', STORE], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+91-91960-68335', email: 'support@knite.in', areaServed: 'IN' } };
-    send(res, fill(read('index.html'), list).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
+    send(res, fill(read('index.html'), list, isTest(req)).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
   }
 
   // GET /shop, /find, /about, /contact, /faq
@@ -236,7 +238,7 @@ module.exports = function seoPages(frontendPath) {
   async function page(req, res) {
     const name = String(req.path || '').replace(/^\//, '').replace(/\.html$/, '');
     if (!PAGES.includes(name)) return notFound(res);
-    const html = fill(read(`${name}.html`), await products());
+    const html = fill(read(`${name}.html`), await products(), isTest(req));
     send(res, html.replace('</head>', () => `${faqSchema(html)}\n</head>`));
   }
 
@@ -305,6 +307,7 @@ module.exports = function seoPages(frontendPath) {
         <h1>${esc(name)}</h1>
         ${p.review_count > 0 ? `<a class="pd-rate" href="#reviews">★ ${Number(p.rating_avg).toFixed(1)} from ${p.review_count} review${p.review_count === 1 ? '' : 's'}</a>` : ''}
         <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
+        ${fam ? homesBadge(fam, by, { test: isTest(req) }) : ''}
         <div data-section="price"><div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
         <p class="pd-tax">Includes all taxes. Free delivery across India.${Number(p.selling_price) <= COD_MAX ? ' Pay online or cash on delivery.' : ''}</p></div>
         ${key.length ? `<ul class="pd-key" data-section="key_specs">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
@@ -330,7 +333,7 @@ module.exports = function seoPages(frontendPath) {
 
     const others = spare ? list.filter((x) => x.slug !== slug && isSpare(x)).slice(0, 4).map((x) => spareCard(x)).join('')
       : FAMILIES.filter((f) => f !== fam).map((f) => ({ f, d: Math.abs(Number(by[f.v[0][0]]?.selling_price || 1e9) - Number(p.selling_price)) })).sort((x, y) => x.d - y.d).slice(0, 4)
-        .sort((x, y) => FAMILIES.indexOf(x.f) - FAMILIES.indexOf(y.f)).map((x) => familyCard(x.f, by)).join('');
+        .sort((x, y) => FAMILIES.indexOf(x.f) - FAMILIES.indexOf(y.f)).map((x) => familyCard(x.f, by, { test: isTest(req) })).join('');
     const related = `<section class="pd-sec" data-section="related"><div class="sec-h"><h2>${spare ? 'Other spares' : 'Compare with'}</h2><a class="link" href="${spare ? '/shop#spares' : '/shop#compare'}">${spare ? 'All spares and kits' : 'Compare all side by side'}</a></div><div class="grid">${others}</div></section>`;
 
     const set = (html, re, value) => html.replace(re, (_, x) => x + esc(value));

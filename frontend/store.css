@@ -33,6 +33,16 @@ h1,h2,h3{font-family:'Poppins',sans-serif;font-weight:600;line-height:1.15;lette
 .tile{position:relative;background:var(--tile);border-radius:var(--r);aspect-ratio:1;overflow:hidden}
 .tile img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s cubic-bezier(.2,.7,.3,1)}
 .pc:hover .tile img{transform:scale(1.035)}
+/* "Installed in N homes" badge: number is products.homes_installed, 0 = hidden (backend/src/data/homesBadge.js) */
+.hb{position:relative;display:inline-flex;align-items:center;gap:10px;max-width:100%;margin-top:16px;padding:5px 16px 5px 5px;border:1px solid #e6d3c5;border-radius:20px;background:linear-gradient(100deg,#fbf3ed,#fff 70%);font-size:15px;line-height:1.3;color:var(--ink)}
+.hb i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#e0a47c}
+.hb span{text-wrap:balance}
+.hb b{font:600 16px 'Poppins',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb-s{position:absolute;left:10px;top:10px;gap:6px;max-width:calc(100% - 20px);margin:0;padding:3px 10px 3px 3px;border-radius:15px;background:#fff;font-size:13px;white-space:nowrap}
+.hb-s span{text-wrap:nowrap}
+.hb-s i{width:22px;height:22px}.hb-s i svg{width:12px;height:12px}.hb-s b{font-size:13px}
+.hb[data-sample]::after{content:'SAMPLE';position:absolute;right:12px;top:-8px;padding:2px 5px;border-radius:4px;background:#b91c1c;color:#fff;font:600 9px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em}
+.hb-s[data-sample]::after{right:auto;left:26px;top:auto;bottom:-9px}
 .pc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;min-height:28px}
 .pc h3{font-size:19px}
 .pc h3 a{text-decoration:none}
