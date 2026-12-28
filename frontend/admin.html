@@ -1175,7 +1175,7 @@ async function loadOverview() {
   const open = tkt && tkt.filter(t => ['open', 'in_progress', 'waiting'].includes(t.status));
   const noTech = inst ? n(inst, i => !i.assigned_tech_name) : 0, fresh = open ? n(open, t => t.status === 'open') : 0;
   const left = (claims || []).filter(c => !c.images_expired && c.image_count > 0).map(c => Math.ceil((new Date(c.expires_at) - Date.now()) / 864e5)).filter(isFinite).sort((a, b) => a - b)[0];
-  const todo = orders && orders.filter(o => ['pending', 'confirmed', 'processing'].includes(o.status));
+  const todo = orders && orders.filter(o => !o.test && ['pending', 'confirmed', 'processing'].includes(o.status));
   box.innerHTML =
     tile('installations', 'Open installations', inst, !inst || !inst.length ? 'All done' : noTech ? noTech + ' without a technician' : 'All have a technician', noTech) +
     tile('tickets', 'Open support tickets', open, !open || !open.length ? 'All done' : fresh ? fresh + ' not started' : 'All in progress', fresh) +
