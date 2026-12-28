@@ -3998,7 +3998,7 @@ async function loadShopOrders() {
               <td style="padding:12px 8px;font-family:monospace;font-size:11px;color:#00d4aa">${o.order_number}</td>
               <td style="padding:12px 8px">
                 <div>${_esc(o.customer_name)}</div>
-                <div style="color:#90a4ae;font-size:11px">+91 ${_esc(o.customer_phone)} · ${_esc(o.customer_email)}</div>
+                <div style="color:#90a4ae;font-size:11px">+91 ${_esc(o.customer_phone)}${o.alt_phone ? ' · alternate +91 ' + _esc(o.alt_phone) : ''} · ${_esc(o.customer_email)}</div>
               </td>
               <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">
@@ -4062,7 +4062,7 @@ async function viewShopOrder(id) {
 `Order ${o.order_number}
 ─────────────────────────
 Customer: ${o.customer_name}
-Phone: +91 ${o.customer_phone}
+Phone: +91 ${o.customer_phone}${o.alt_phone ? '\nAlternate: +91 ' + o.alt_phone : ''}
 Email: ${o.customer_email}
 
 Items:

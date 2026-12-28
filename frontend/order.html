@@ -267,7 +267,7 @@ function render(order, isNew){
         <strong>${E(addr.full_name || order.customer_name)}</strong>
         ${E(addr.line1)}${addr.line2 ? '<br>' + E(addr.line2) : ''}<br>
         ${E(addr.city)}, ${E(addr.state)} ${E(addr.pincode)}<br>
-        +91 ${E(order.customer_phone)}<br>
+        +91 ${E(order.customer_phone)}${order.alt_phone ? '<br>Alternate: +91 ' + E(order.alt_phone) : ''}<br>
         ${E(order.customer_email)}
       </div>
     </div>`}

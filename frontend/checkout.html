@@ -168,9 +168,12 @@ function render(){
           <h2><span class="num">1</span>Contact</h2>
           <div class="row">
             <div class="field"><label for="c-name">Full name *</label><input id="c-name" name="name" required maxlength="120" autocomplete="name" placeholder="As on your address"></div>
-            <div class="field"><label for="c-phone">Mobile number *</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="18" placeholder="10-digit number"><p class="hint">For delivery, installation and tracking your order.</p></div>
+            <div class="field"><label for="c-email">Email *</label><input id="c-email" name="email" type="email" autocomplete="email" required placeholder="For your invoice"></div>
           </div>
-          <div class="field"><label for="c-email">Email *</label><input id="c-email" name="email" type="email" autocomplete="email" required placeholder="For your invoice"></div>
+          <div class="row">
+            <div class="field"><label for="c-phone">Mobile number *</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="18" placeholder="10-digit number"><p class="hint">For delivery, installation and tracking your order.</p></div>
+            <div class="field"><label for="c-alt">Alternate mobile number (optional)</label><input id="c-alt" name="alt_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="10-digit number"><p class="hint">We call this one if we can’t reach you on the first.</p></div>
+          </div>
         </div>
 
         <div class="card">
@@ -247,13 +250,17 @@ async function placeOrder(e){
   const err = document.getElementById('err-bar');
   err.style.display = 'none';
 
-  let phone = '';
+  const ten = v => { const d = String(v || '').replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,''); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
+  let phone = '', alt = '';
   if (!PLACED) {
-  phone = String(data.get('phone')).replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,'');
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-    err.textContent = 'Please enter a valid 10-digit mobile number.'; err.style.display = 'block';
-    form.elements.phone.focus(); return;
-  }
+    phone = ten(data.get('phone')); alt = ten(data.get('alt_phone'));
+    const bad = !phone ? ['phone', 'Please enter a valid 10-digit mobile number.']
+      : String(data.get('alt_phone')).trim() && !alt ? ['alt_phone', 'Please check the alternate number: it needs 10 digits. You can also leave it empty.']
+      : alt === phone ? ['alt_phone', 'The alternate number is the same as your mobile number. Enter a different one or leave it empty.'] : null;
+    if (bad) {
+      err.textContent = bad[1]; err.style.display = 'block';
+      form.elements[bad[0]].focus(); return;
+    }
   }
 
   const payload = PLACED ? null : {
@@ -262,6 +269,7 @@ async function placeOrder(e){
       name: data.get('name').trim(),
       email: data.get('email').trim(),
       phone,
+      alt_phone: alt,
     },
     shipping_address: {
       line1: data.get('line1'),

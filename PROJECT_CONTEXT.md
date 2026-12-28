@@ -148,3 +148,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Deployment: live on knite.in since 28 December 2026, about 2:31 pm, on top of the guest checkout release (17 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/google-20261228/rollback.sh`. The Google sign-in is published for all users.
 - Not tested yet on the live site: a real Google sign-in and a real payment.
 - Before changing files on the server, pull `master` first and tell the other person, so releases do not overwrite each other.
+
+### 28 December 2026 — Alternate mobile number at checkout
+
+- Optional second number (`shop_orders.alt_phone`), shown on the full order page, in Shop Orders and in the owner's WhatsApp alert. It is never used to look up or open an order.
+- Live on knite.in since about 2:51 pm. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/altphone-20261228/rollback.sh`.
+- Checked on the live site: real Google sign-in, checkout and the Cashfree payment page. A completed payment has not been tested yet.

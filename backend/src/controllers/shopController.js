@@ -168,6 +168,13 @@ async function placeOrder(req, res) {
     if (!customer.name) return res.status(400).json({ error: 'Enter your full name' });
     const phone10 = normalizePhone(customer.phone);
     if (!phone10) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+    // Optional second number for the courier or technician. It is never used to look up orders.
+    let altPhone = null;
+    if (String(customer.alt_phone || '').trim()) {
+      altPhone = normalizePhone(customer.alt_phone);
+      if (!altPhone) return res.status(400).json({ error: 'Enter a valid 10-digit alternate number, or leave it empty' });
+      if (altPhone === phone10) altPhone = null;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email).trim())) return res.status(400).json({ error: 'Enter a valid email address' });
     if (!/^[1-9]\d{5}$/.test(String(shipping_address.pincode).trim())) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
@@ -237,8 +244,8 @@ async function placeOrder(req, res) {
       `INSERT INTO shop_orders
          (order_number, customer_id, customer_name, customer_email, customer_phone,
           subtotal, tax_amount, shipping_amount, total_amount,
-          shipping_address, payment_method, payment_status, status, notes, access_key)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13)
+          shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14)
        RETURNING id, order_number, total_amount, created_at`,
       [
         order_number,
@@ -254,6 +261,7 @@ async function placeOrder(req, res) {
         payment_method,
         notes ? String(notes).slice(0, 1000) : null,
         accessKey,
+        altPhone,
       ]
     );
     const order = oR.rows[0];
@@ -296,7 +304,7 @@ async function placeOrder(req, res) {
     wa.sendText(
       adminPhone,
       `🛒 *New order started, payment pending — ${order.order_number}*\n` +
-      `${customer.name} · ${customer.email} · +91${phone10}\n` +
+      `${customer.name} · ${customer.email} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
       `Total: ₹${total.toLocaleString('en-IN')} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
       `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
@@ -340,7 +348,7 @@ async function getOrderForCustomer(req, res) {
   try {
     const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
     const r = await db.query(
-      `SELECT ${STATUS_COLS}, customer_id, access_key, customer_name, customer_email, customer_phone, shipping_address,
+      `SELECT ${STATUS_COLS}, customer_id, access_key, customer_name, customer_email, customer_phone, alt_phone, shipping_address,
               subtotal, tax_amount, shipping_amount, total_amount, invoice_number, invoice_url,
               ${ITEMS(`'product_name', product_name, 'quantity', quantity, 'line_total', line_total`)}
          FROM shop_orders o WHERE id = $1`, [id]);
@@ -436,7 +444,7 @@ async function adminListOrders(req, res) {
   let where = '';
   if (status) { params.push(status); where = `WHERE status = $${params.length}`; }
   const r = await db.query(
-    `SELECT id, order_number, customer_name, customer_email, customer_phone,
+    `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone,
             subtotal, tax_amount, shipping_amount, total_amount,
             status, payment_status, payment_method,
             tracking_number, shipping_carrier, created_at
