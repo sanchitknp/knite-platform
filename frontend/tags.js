@@ -46,7 +46,16 @@
     document.addEventListener('kn:checkout', begin); begin();
   }
 
+  // Meta's terms ask for a visible notice, with a link, on every page that has the Pixel
+  function notice(t) {
+    var base = document.querySelector('.kn-foot-base'); if (!base) return;
+    var p = document.createElement('span'); p.id = 'knNotice'; p.style.flexBasis = '100%';
+    p.innerHTML = 'We use cookies, including ' + (t.pixel && t.clarity ? 'Meta’s and Microsoft’s' : t.pixel ? 'Meta’s' : 'Microsoft’s') + ', to measure visits' + (t.pixel ? ' and show relevant ads' : '') + '. <a href="/privacy" style="text-decoration:underline">Read more</a>';
+    base.insertBefore(p, base.firstChild);
+  }
+
   fetch('/api/tags').then(function (r) { return r.json(); }).then(function (t) {
+    if (t.clarity || t.pixel) notice(t);
     if (t.clarity) clarity(t.clarity);
     if (t.pixel && !TEST) pixel(t.pixel);         // test visits never reach the ad account
   }).catch(function () {});
