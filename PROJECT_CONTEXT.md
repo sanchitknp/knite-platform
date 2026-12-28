@@ -1,6 +1,6 @@
 # Knite project context
 
-Last updated: 24 December 2026 (India time).
+Last updated: 28 December 2026 (India time).
 
 This is the shared handoff document for contributors. Read it before planning or changing the platform. Keep current facts here and append completed work to the activity log below. The older README describes the initial MVP and is not a complete description of production.
 
@@ -76,6 +76,12 @@ The project includes a GCP Compose overlay and an older AWS deployment path. Con
 
 An authorized deployment inspection was completed on 25 October 2026. This public document records its scope without publishing infrastructure details. Deployment verification does not establish parity for files that were not compared.
 
+### Direct shop checkout
+
+- Checkout works with or without signing in: name, mobile number, email and address are collected on `/checkout.html`. Payment is online only (Cashfree).
+- Customers sign in with Google. Do not turn a typed phone number into a signed-in session: order history, saved addresses and profile expose personal data.
+- Full order details, payment and invoice need the signed-in owner or the order's private key (`?key=`). A phone number alone shows only status and items. Unpaid orders are capped at 5 per phone per hour.
+
 ## Open items before deployment changes
 
 - Confirm recovery procedures for both database records and filesystem evidence before deployment changes.
@@ -118,3 +124,25 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - `sitemap.xml` in `frontend/` is only a static fallback; the live one is generated.
 - Do not publish ratings, household counts, city counts or health claims without proof. Say "coverage", not "warranty".
 - `blog/ro-for-borewell-water.html` contains a paid sponsored paragraph (12 months). Do not edit or remove it.
+
+### 28 December 2026 — Guest checkout (OTP removed from checkout)
+
+- Why: WhatsApp OTP was reported as not arriving, and checkout required an OTP login, so customers could not buy.
+- Cart and checkout no longer redirect to login. Order, payment-create and payment-verify endpoints accept guests (order id + matching phone).
+- Payment verification now looks orders up in Cashfree by our order number, not Cashfree's internal id. A failed payment start can be retried without creating a second order.
+- Guest name/email are validated; customer text is escaped in the order page and admin orders table.
+- Validation: end-to-end browser run on a local PostgreSQL database with a simulated Cashfree API (guest, signed-in, retry, wrong phone, order cap, invoice).
+- Finding: Meta accepts the `knite_login_otp` template but codes were not being used by customers, and SMS OTP is not configured. Order confirmations use the `service` WhatsApp line, which is a Meta test number and rejects customer numbers.
+- Finding: the deployed site is newer than both `master` and `feat/seller-service-portal`. Never deploy a branch over it; apply changes to the deployed files, and bring the deployed code back into the repository.
+- Deployment: applied to the deployed site on 28 December 2026 by patching the deployed files (previous versions backed up on the server). Verified cart to checkout form without login, and that order history and addresses still return 401. A live payment by a guest has not been tested yet.
+- Remaining: restore OTP delivery for account sign-in; move order confirmations to a real WhatsApp number.
+
+### 28 December 2026 — Google sign-in, merged with guest checkout
+
+- Google sign-in replaces the OTP login (`/login.html`, `POST /api/shop/auth/google`). Only a public client ID is used; there is no secret. A number typed by a Google customer goes in `contact_phone` and never decides whose order something is.
+- Guest checkout is kept, with the 5 unpaid orders per phone per hour cap and the cleaned-up name. Each new order also gets a private `access_key`; full details, payment and invoice need that key or the signed-in owner. Order id + phone shows the status only, because that link otherwise exposed the address.
+- `/order.html` tracks by mobile number (status and items only). New `/privacy` page. Stock goes down when the payment arrives, not when the order is placed.
+- Website Clicks leaves out devices that have signed in to the admin panel.
+- `master` also holds the Nearest Technicians panel and the Smart TDS system, which are not released on knite.in. Do not deploy `master` as a whole.
+- Validation: API and browser tests on a local PostgreSQL database with stand-ins for Google and Cashfree.
+- Deployment: check the server before assuming this is live.

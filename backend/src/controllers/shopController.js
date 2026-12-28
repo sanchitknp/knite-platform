@@ -11,6 +11,7 @@ const invoiceGen = require('../services/invoiceGenerator');
 
 const GST_RATE = 18;          // % default
 const FREE_SHIPPING_OVER = 0;  // ₹0 = free shipping for everyone (no surprises at checkout)
+const UNPAID_PER_HOUR = 5;      // unpaid orders allowed per mobile number
 const FLAT_SHIPPING = 0;       // ₹0 — included in price for now
 
 // ─────────────────────────────────────────────────────────
@@ -162,11 +163,17 @@ async function placeOrder(req, res) {
     if (!shipping_address.line1 || !shipping_address.city || !shipping_address.state || !shipping_address.pincode)
       return res.status(400).json({ error: 'Complete shipping address is required' });
 
+    // This text ends up in the admin panel and WhatsApp messages: keep it plain
+    customer.name = String(customer.name).replace(/[<>"]/g, '').trim().slice(0, 100);
+    if (!customer.name) return res.status(400).json({ error: 'Enter your full name' });
     const phone10 = normalizePhone(customer.phone);
     if (!phone10) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email).trim())) return res.status(400).json({ error: 'Enter a valid email address' });
     if (!/^[1-9]\d{5}$/.test(String(shipping_address.pincode).trim())) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
+    const recent = await client.query(
+      `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_status <> 'paid' AND created_at > NOW() - INTERVAL '1 hour'`, [phone10]);
+    if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or WhatsApp us on +91 91960 68335.' });
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);

@@ -126,7 +126,7 @@ async function init(){
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_id: parseInt(id, 10), order_key: key || '' }),
+        body: JSON.stringify({ order_id: parseInt(id, 10), order_key: key || '', phone: phone || '' }),
       });
     } catch {}
   }

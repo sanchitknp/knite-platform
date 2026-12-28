@@ -17,13 +17,15 @@ function returnUrlFor(order) {
 }
 
 // The order, if it belongs to the signed-in customer or the private order key was sent
-async function ownOrder(req, res) {
+async function ownOrder(req, res, phoneIsEnough) {
   const id = parseInt(req.body.order_id, 10);
   if (!id) { res.status(400).json({ error: 'order_id required' }); return null; }
   const r = await pool.query(
     `SELECT id, order_number, total_amount, customer_id, customer_name, customer_email, customer_phone, payment_status, payment_method, cashfree_order_id, access_key
        FROM shop_orders WHERE id = $1`, [id]);
-  if (!r.rows.length || !ownsOrder(r.rows[0], req, req.body.order_key)) { res.status(404).json({ error: 'Order not found' }); return null; }
+  // Checking a payment gives nothing away, so there the order's mobile number is enough (links from before the private key)
+  const phoneOk = phoneIsEnough && r.rows.length && /^\d{10}$/.test(String(req.body.phone || '')) && String(req.body.phone) === r.rows[0].customer_phone;
+  if (!r.rows.length || !(phoneOk || ownsOrder(r.rows[0], req, req.body.order_key))) { res.status(404).json({ error: 'Order not found' }); return null; }
   return r.rows[0];
 }
 
@@ -94,7 +96,7 @@ async function createOrder(req, res) {
 async function verifyPayment(req, res) {
   try {
     if (!cf.isConfigured()) return res.status(503).json({ error: 'Payments unavailable' });
-    const order = await ownOrder(req, res);
+    const order = await ownOrder(req, res, true);
     if (!order) return;
 
     if (order.payment_status === 'paid') {
