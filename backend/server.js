@@ -279,12 +279,13 @@ app.get ('/api/shop/products/:slug/reviews',            reviews.listReviews);
 app.get ('/api/shop/products/:slug/review-eligibility', reviews.getEligibility);
 app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCustomer, reviews.createReview);
 app.post('/api/shop/cart/validate',    shop.validateCart);
-app.post('/api/shop/orders',           shopAuth.requireShopCustomer, shop.placeOrder);
+app.post('/api/shop/orders',           shop.placeOrder);              // guest checkout — no login/OTP
+app.get('/api/shop/orders/:id/invoice', shopAuth.guestOrderInvoice);   // ?phone= must match the order
 app.get('/api/shop/orders/:id',        shop.getOrderForCustomer);
 
 // Payments (Cashfree)
-app.post('/api/shop/payment/create-order', shopAuth.requireShopCustomer, payment.createOrder);
-app.post('/api/shop/payment/verify',       shopAuth.requireShopCustomer, payment.verifyPayment);
+app.post('/api/shop/payment/create-order', payment.createOrder);     // session OR order_id + matching phone
+app.post('/api/shop/payment/verify',       payment.verifyPayment);
 app.post('/api/webhooks/cashfree',         payment.cashfreeWebhook);
 
 // Voice-agent (Servum AI) webhook — single endpoint; body { type, ... }. Public, auth via ?key=
