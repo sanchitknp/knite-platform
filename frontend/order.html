@@ -72,20 +72,28 @@
     .field input:focus{outline:none;border-color:#c07a4a;box-shadow:0 0 0 3px rgba(192,122,74,0.15)}
     .btn-track{background:#0a1628;color:#fff;padding:12px 20px;border-radius:8px;border:none;font-weight:600;cursor:pointer;width:100%}
 
+    .t-err{color:#b42318!important;margin:12px 0 0!important;font-size:15px}.t-err:empty{display:none}
+    .t-note{font-size:14px;margin:16px 0 0!important}.t-note a{color:#8c5a3c;font-weight:600}
+    #t-list{max-width:480px;margin:24px auto 0;display:grid;gap:12px}.t-card{border:1px solid #e4e7eb;border-radius:16px;padding:18px 20px}
+    .t-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.t-st{font-weight:600;color:#15703c}.t-d{font-size:14px;color:#55606e;margin-top:6px}
+    .new-banner.wait{background:#fff7e6!important;border-color:#f0cf8a!important;color:#6b4708!important}
+    .pay-now{background:#c07a4a;color:#0a1628;border:0;border-radius:12px;min-height:50px;padding:0 24px;font:600 16px Inter,sans-serif;cursor:pointer;margin:4px 0 20px}
     .new-banner{background:linear-gradient(135deg,#dcfce7,#f0fdf4);border:1px solid #86efac;color:#065f46;padding:14px 18px;border-radius:12px;margin-bottom:18px;font-size:14px}
 
     .loading{padding:60px;text-align:center;color:#94a3b8}
     .error{padding:40px;text-align:center;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:14px}
   </style>
-  <script src="/nav.js?v=20261224" defer></script>
+  <link rel="stylesheet" href="/inner.css?v=20261226">
+  <script src="/nav.js?v=20261228" defer></script>
 </head>
-<body>
+<body data-p="order">
 
 <div id="knite-nav"></div>
 
 <div class="wrap" id="root"><div class="loading">Loading order…</div></div>
 
 <script>
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
 
 const STATUS_FLOW = [
@@ -96,14 +104,16 @@ const STATUS_FLOW = [
   { key: 'delivered',  label: 'Delivered' },
 ];
 
+let KEY = '';
 async function init(){
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id');
   const phone = params.get('phone');
+  const key = params.get('key');
   const isNew = params.get('new') === '1';
   const fromPay = params.get('pay') === '1';
 
-  if(!id || !phone){
+  if(!id){
     renderLookup();
     return;
   }
@@ -116,42 +126,72 @@ async function init(){
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_id: parseInt(id, 10) }),
+        body: JSON.stringify({ order_id: parseInt(id, 10), order_key: key || '' }),
       });
     } catch {}
   }
 
   try {
-    const r = await fetch(`/api/shop/orders/${id}?phone=${phone}`);
+    const r = await fetch(`/api/shop/orders/${encodeURIComponent(id)}?` + new URLSearchParams(key ? { key } : phone ? { phone } : {}), { credentials: 'include' });
     if(!r.ok){
       const e = await r.json().catch(()=>({}));
       throw new Error(e.error || 'Order not found');
     }
     const data = await r.json();
+    KEY = key || '';
     render(data, isNew || fromPay);
   } catch (err) {
-    document.getElementById('root').innerHTML = '<div class="error">' + err.message + '</div>';
+    renderLookup('We couldn’t open that order. Enter the mobile number used for it.');
   }
 }
 
-function renderLookup(){
+function renderLookup(note){
   document.getElementById('root').innerHTML = `
     <div class="lookup">
       <h1>Track your order</h1>
-      <p>Enter your order ID and phone number to track shipment status.</p>
-      <form class="lookup-form" onsubmit="trackOrder(event)">
-        <div class="field"><label>Order ID</label><input name="id" required placeholder="e.g. 42"></div>
-        <div class="field"><label>Phone (10 digits)</label><input name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210"></div>
-        <button class="btn-track" type="submit">Track Order →</button>
+      <p>${E(note || 'Enter the mobile number you gave when you ordered on knite.in.')}</p>
+      <form class="lookup-form" onsubmit="track(event)">
+        <div class="field"><label for="t-phone">Mobile number</label><input id="t-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="18" placeholder="10-digit number"></div>
+        <button class="btn-track" type="submit">Show my orders</button>
+        <p class="t-err" id="t-err" role="alert"></p>
       </form>
-    </div>`;
+      <p class="t-note">For the invoice and address, <a href="/login.html?next=/account.html">sign in with Google</a>. Bought on Amazon or Flipkart? Track it in their app.</p>
+    </div>
+    <div id="t-list"></div>`;
 }
 
-function trackOrder(e){
+const STATUS = { pending: 'Order placed', confirmed: 'Confirmed', processing: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
+const unpaid = o => o.payment_method === 'online' && ['pending', 'failed'].includes(o.payment_status) && o.status !== 'cancelled';
+async function track(e){
   e.preventDefault();
-  const f = new FormData(e.target);
-  window.location.href = `/order.html?id=${f.get('id')}&phone=${f.get('phone')}`;
+  const err = document.getElementById('t-err'), list = document.getElementById('t-list');
+  err.textContent = ''; list.innerHTML = '';
+  try {
+    const r = await fetch('/api/shop/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: new FormData(e.target).get('phone') }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+    if (!d.orders.length) { err.textContent = 'No website orders found on this number. Check the number, or WhatsApp us.'; return; }
+    list.innerHTML = d.orders.map(o => `
+      <article class="t-card">
+        <div class="t-top"><strong>${E(o.order_number)}</strong><span class="t-st">${E(unpaid(o) ? 'Payment pending' : STATUS[o.status] || o.status)}</span></div>
+        <p>${(o.items || []).map(i => E(i.product_name) + ' × ' + Number(i.quantity)).join('<br>')}</p>
+        <p class="t-d">Ordered ${day(o.created_at)}${o.shipped_at ? ' · Shipped ' + day(o.shipped_at) : ''}${o.delivered_at ? ' · Delivered ' + day(o.delivered_at) : ''}</p>
+        ${o.tracking_number ? `<p class="t-d">${E(o.shipping_carrier || 'Courier')}: <b>${E(o.tracking_number)}</b></p>` : ''}
+      </article>`).join('');
+  } catch (x) { err.textContent = x.message; }
 }
+async function payNow(id) {
+  const b = document.getElementById('payNow'), err = document.getElementById('payErr');
+  b.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch('/api/shop/payment/create-order', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: id, order_key: KEY }) });
+    const d = await r.json();
+    if (!r.ok || !d.payment_session_id) throw new Error(d.error || 'Could not start the payment. Please try again.');
+    if (!window.Cashfree) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = () => no(new Error('The payment page didn’t load. Please try again.')); document.head.append(s); });
+    await (await Cashfree({ mode: d.mode === 'production' ? 'production' : 'sandbox' })).checkout({ paymentSessionId: d.payment_session_id, redirectTarget: '_self' });
+  } catch (x) { err.textContent = x.message; b.disabled = false; }
+}
+const day = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function render(order, isNew){
   const dt = d => d ? new Date(d).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '';
@@ -176,19 +216,21 @@ function render(order, isNew){
   }).join('');
 
   document.getElementById('root').innerHTML = `
-    ${isNew ? `<div class="new-banner">🎉 <strong>Thank you for your order!</strong> A confirmation has been sent to your WhatsApp.</div>` : ''}
+    ${isNew ? `<div class="new-banner${unpaid(order) ? ' wait' : ''}">${unpaid(order) ? '<strong>Your payment isn’t confirmed yet.</strong> If money was taken, this page updates within a few minutes.' : '<strong>Thank you for your order!</strong>'} Your order number is <strong>${E(order.order_number)}</strong>. You can track it any time with your mobile number.</div>` : ''}
 
     <div class="hero">
-      <div class="num">ORDER ${order.order_number}</div>
+      <div class="num">Order ${E(order.order_number)}</div>
       <h1>${cancelled ? 'Order Cancelled' : (status === 'delivered' ? 'Delivered ✓' : 'Order in Progress')}</h1>
-      <div class="badge">${order.payment_method === 'cod' ? 'Cash on Delivery' : order.payment_method.toUpperCase()} · ${order.payment_status}</div>
+      <div class="badge">${order.payment_method === 'cod' ? 'Cash on Delivery' : 'Online payment'} · ${unpaid(order) ? 'pending' : E(order.payment_status)}</div>
     </div>
+
+    ${order.full && unpaid(order) ? `<button class="pay-now" id="payNow" onclick="payNow(${Number(order.id)})">Pay ${FMT(order.total_amount)} now</button><p class="t-err" id="payErr" role="alert"></p>` : ''}
 
     ${cancelled ? '' : `
       <div class="card">
         <h2>Status</h2>
         <div class="timeline">${timeline}</div>
-        ${order.tracking_number ? `<div style="margin-top:18px;font-size:13px;color:#475569;background:#f0f9ff;padding:12px;border-radius:8px">📦 <strong>Tracking:</strong> ${order.tracking_number} (${order.shipping_carrier || 'Courier'})</div>` : ''}
+        ${order.tracking_number ? `<div style="margin-top:18px;font-size:13px;color:#475569;background:#f0f9ff;padding:12px;border-radius:8px">📦 <strong>Tracking:</strong> ${E(order.tracking_number)} (${E(order.shipping_carrier || 'Courier')})</div>` : ''}
       </div>
     `}
 
@@ -196,47 +238,39 @@ function render(order, isNew){
       <h2>Items</h2>
       ${(order.items||[]).map(i => `
         <div class="item-row">
-          <div class="name">${i.product_name}<span class="qty">× ${i.quantity}</span></div>
-          <div>${FMT(i.line_total)}</div>
+          <div class="name">${E(i.product_name)}<span class="qty">× ${i.quantity}</span></div>
+          ${order.full ? `<div>${FMT(i.line_total)}</div>` : ''}
         </div>`).join('')}
-      <div class="totals">
+      ${order.full ? `<div class="totals">
         <div class="row"><span>Subtotal</span><span>${FMT(order.subtotal)}</span></div>
         <div class="row"><span>GST</span><span>${FMT(order.tax_amount)}</span></div>
         <div class="row"><span>Shipping</span><span>${order.shipping_amount > 0 ? FMT(order.shipping_amount) : 'FREE'}</span></div>
         <div class="row total"><span>Total</span><span>${FMT(order.total_amount)}</span></div>
-      </div>
+      </div>` : ''}
     </div>
 
-    ${(order.invoice_url || order.payment_status === 'paid' || status === 'delivered') ? `
+    ${order.full && (order.payment_status === 'paid' || status === 'delivered') ? `
       <div class="card" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-color:#86efac">
-        <h2 style="color:#065f46">📄 GST Invoice</h2>
+        <h2 style="color:#065f46">GST invoice</h2>
         <div style="font-size:13px;color:#065f46;margin-bottom:14px">
           ${order.invoice_number
-            ? `Invoice <strong>${order.invoice_number}</strong> · ready for your records.`
+            ? `Invoice <strong>${E(order.invoice_number)}</strong> · ready for your records.`
             : `Your GST invoice is ready to download.`}
         </div>
-        ${order.invoice_url
-          ? `<a href="${order.invoice_url}" target="_blank" rel="noopener"
-                style="display:inline-block;background:#065f46;color:#fff;padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;text-decoration:none">
-              ⬇ Download Invoice (PDF)
-            </a>`
-          : `<a href="#" onclick="event.preventDefault();downloadInvoice(${order.id})"
-                style="display:inline-block;background:#065f46;color:#fff;padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;text-decoration:none">
-              ⬇ Download Invoice (PDF)
-            </a>`}
+        <a href="/api/shop/orders/${Number(order.id)}/invoice?key=${encodeURIComponent(KEY)}" style="display:inline-block;background:#065f46;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px">Download invoice (PDF)</a>
       </div>
     ` : ''}
 
-    <div class="card">
+    ${!order.full ? `<p class="t-d" style="margin-bottom:18px">For the address, amount and invoice, <a href="/login.html?next=${encodeURIComponent('/order.html?id=' + order.id)}" style="color:#8c5a3c;font-weight:600">sign in with Google</a>.</p>` : `<div class="card">
       <h2>Shipping Address</h2>
       <div class="addr">
-        <strong>${addr.full_name || order.customer_name}</strong>
-        ${addr.line1 || ''}${addr.line2 ? '<br>'+addr.line2 : ''}<br>
-        ${addr.city || ''}, ${addr.state || ''} ${addr.pincode || ''}<br>
-        +91 ${order.customer_phone}<br>
-        ${order.customer_email}
+        <strong>${E(addr.full_name || order.customer_name)}</strong>
+        ${E(addr.line1)}${addr.line2 ? '<br>' + E(addr.line2) : ''}<br>
+        ${E(addr.city)}, ${E(addr.state)} ${E(addr.pincode)}<br>
+        +91 ${E(order.customer_phone)}<br>
+        ${E(order.customer_email)}
       </div>
-    </div>
+    </div>`}
 
     <div class="help">
       <strong>Need help?</strong>
@@ -247,27 +281,6 @@ function render(order, isNew){
 
 init();
 
-async function downloadInvoice(orderId) {
-  try {
-    const r = await fetch(`/api/shop/my-orders/${orderId}/invoice`, { credentials: 'include' });
-    const data = await r.json();
-    if (!r.ok || !data.invoice_url) {
-      alert(data.error || 'Could not generate invoice. Please log in and try again.');
-      return;
-    }
-    window.open(data.invoice_url, '_blank', 'noopener');
-  } catch (e) {
-    alert('Network error — please try again');
-  }
-}
-
-// Auth-aware nav chip
-fetch('/api/shop/me').then(r => r.json()).then(d => {
-  if (d.logged_in) {
-    var _al = document.getElementById('account-link'); if (_al) _al.href = '/account.html';
-    var _alb = document.getElementById('account-label'); if (_alb) _alb.textContent = d.customer.name ? d.customer.name.split(' ')[0] : 'Account';
-  }
-}).catch(()=>{});
 </script>
 </body>
 </html>

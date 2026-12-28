@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Water reading | Knite</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0a1628">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root{--ink:#0a1628;--copper:#c07a4a;--copper-d:#8c5a3c;--tile:#f1f2f4;--line:#e4e7eb;--edge:#c3cad3;--muted:#55606e;--ok:#15703c;--look:#8a5200;--stop:#b3261e}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font:17px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Noto Sans Devanagari',sans-serif;color:var(--ink);background:#fff;-webkit-text-size-adjust:100%}
+    button,input{font:inherit;color:inherit}
+    :focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+    .w{max-width:520px;margin:0 auto;padding:0 18px 40px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+    header img{height:22px;width:auto;display:block}
+    .lang{display:flex;border:1.5px solid var(--edge);border-radius:10px;overflow:hidden}
+    .lang button{min-height:42px;padding:0 14px;border:0;background:#fff;font-size:15px;font-weight:600;cursor:pointer}
+    .lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+    h1{font-size:25px;line-height:1.2;letter-spacing:-.01em;margin:22px 0 6px}
+    .job{color:var(--muted);font-size:16px}.job b{color:var(--ink);font-weight:600}
+    h2{font-size:18px;margin:28px 0 10px}
+    .src{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .src button{min-height:58px;padding:6px;border-radius:12px;border:1.5px solid var(--edge);background:#fff;font-weight:600;font-size:16px;line-height:1.2;cursor:pointer}
+    .src button[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+    label{display:block;margin-top:14px;font-weight:600}
+    label small{display:block;font-weight:400;font-size:15px;color:var(--muted)}
+    .num{position:relative;margin-top:8px}
+    .num input{width:100%;height:68px;border:1.5px solid var(--edge);border-radius:14px;padding:0 74px 0 18px;font-size:30px;font-weight:600;background:#fff;font-variant-numeric:tabular-nums}
+    .num span{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--muted)}
+    .go{width:100%;min-height:60px;margin-top:22px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;font-size:19px;cursor:pointer}
+    .go[disabled]{opacity:.55}
+    .alt{width:100%;min-height:52px;margin-top:10px;border:1.5px solid var(--edge);border-radius:14px;background:#fff;font-weight:600;cursor:pointer}
+    .msg{margin-top:16px;padding:14px 16px;border-radius:12px;background:#fdecea;color:#8c1d18;font-weight:500}
+    .msg.warn{background:#fff3dc;color:#6b3f00}
+    .msg:empty{display:none}
+    .how{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);font-size:16px;color:var(--muted)}
+    .how b{color:var(--ink)}.how ol{padding-left:22px;margin-top:6px}.how li{margin:4px 0}
+    .res{margin-top:22px;border-radius:16px;padding:20px;background:var(--tile)}
+    .res dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+    .res dt{font-size:15px;color:var(--muted)}.res dd{font-size:30px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+    .ad{margin-top:14px;padding-top:14px;border-top:1px solid #d9dde3}
+    .ad b{display:block;font-size:19px}
+    .ad.ok b{color:var(--ok)}.ad.look b{color:var(--look)}.ad.stop b{color:var(--stop)}
+    a.go{display:flex;align-items:center;justify-content:center;text-decoration:none}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<div class="w">
+  <header><img src="/knite-logo.png?v=20260619" width="660" height="135" alt="KNITE"><div class="lang" role="group" aria-label="Language"><button type="button" data-l="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div></header>
+  <main id="app" aria-live="polite"><p style="margin-top:28px;color:var(--muted)">Loading…</p></main>
+</div>
+<script>
+(function () {
+  var T = {
+    en: {
+      title: 'Enter the water TDS', done: 'Reading saved', where: '1. Where does the water come from?', nums: '2. What does the meter show?',
+      municipal: 'Municipal', borewell: 'Borewell', tanker: 'Tanker',
+      inn: 'Incoming water', inn2: 'Before it goes into the purifier', out: 'Purified water', out2: 'From the purifier tap. Leave empty if you have not checked it.',
+      save: 'Save', saving: 'Saving…', sure: 'I measured again. Save it', fix: 'Correct the numbers', call: 'Call KNITE',
+      how: 'How to measure', steps: ['Rinse the meter in the water you are testing.', 'Dip only the tip and wait until the number stops moving.', 'Use the ppm number, not µS/cm.', 'For purified water, let the tap run for one minute first.'],
+      need_source: 'Choose where the water comes from.', bad_in: 'Enter the incoming TDS as a whole number from 5 to 8000.', bad_out: 'Enter the purified TDS as a whole number.',
+      swapped: 'Purified water can’t be higher than incoming water. Check that the two numbers are not swapped.',
+      unusual: function (e, v) { return 'Water near this address is usually ' + e.low + ' to ' + e.high + '. Please measure again. Check that the meter shows ppm, not µS/cm.'; },
+      bad_link: ['This link does not work', 'Open the link again from the WhatsApp message, or call KNITE.'], old_link: ['This link has ended', 'The request is closed. Call KNITE if you still need to send a reading.'],
+      net: 'Could not save. Check your internet and press Save again.', load: 'Could not open this page. Check your internet and try again.', retry: 'Try again', locked: 'This reading can no longer be changed. Call KNITE if it is wrong.',
+      advice: {
+        over_limit: function (a) { return ['Too high for this purifier', 'It is rated up to ' + a.limit + ' TDS. Call KNITE before you install it or leave.']; },
+        out_high: function (a) { return ['Purified water is too high', 'It should be below 500. Check the membrane, the flow restrictor and the TDS controller, then measure again.']; },
+        low_removal: function (a) { return ['The purifier removes only ' + a.removed + '%', 'Check the membrane, the flow restrictor and the TDS controller, then measure again.']; },
+        out_low: function (a) { return ['Purified water is very low', 'It may taste flat. If this purifier has a TDS controller, open it a little and measure again.']; },
+        good: function (a) { return ['Everything looks good', 'The purifier removes ' + a.removed + '% of the TDS. Thank you.']; },
+        saved: function () { return ['Thank you', 'If you can, measure the purified water too and add it here.']; }
+      }
+    },
+    hi: {
+      title: 'पानी का TDS भरें', done: 'रीडिंग सेव हो गई', where: '1. पानी कहाँ से आता है?', nums: '2. मीटर क्या दिखा रहा है?',
+      municipal: 'नगर निगम', borewell: 'बोरवेल', tanker: 'टैंकर',
+      inn: 'आने वाला पानी', inn2: 'प्यूरीफायर में जाने से पहले', out: 'साफ पानी', out2: 'प्यूरीफायर के नल से। अगर नापा नहीं है तो खाली छोड़ दें।',
+      save: 'सेव करें', saving: 'सेव हो रहा है…', sure: 'दोबारा नाप लिया। सेव करें', fix: 'नंबर ठीक करें', call: 'KNITE को कॉल करें',
+      how: 'कैसे नापें', steps: ['मीटर को उसी पानी से धो लें जिसे नापना है।', 'सिर्फ नोक डुबोएँ और नंबर रुकने तक रुकें।', 'ppm वाला नंबर लिखें, µS/cm वाला नहीं।', 'साफ पानी नापने से पहले नल एक मिनट चलने दें।'],
+      need_source: 'चुनें कि पानी कहाँ से आता है।', bad_in: 'आने वाले पानी का TDS 5 से 8000 के बीच पूरा नंबर भरें।', bad_out: 'साफ पानी का TDS पूरा नंबर भरें।',
+      swapped: 'साफ पानी का TDS आने वाले पानी से ज़्यादा नहीं हो सकता। देखें कि नंबर उलटे तो नहीं भरे।',
+      unusual: function (e, v) { return 'इस पते के पास पानी का TDS आम तौर पर ' + e.low + ' से ' + e.high + ' होता है। कृपया दोबारा नापें। देखें कि मीटर ppm दिखा रहा है, µS/cm नहीं।'; },
+      bad_link: ['यह लिंक काम नहीं कर रहा', 'WhatsApp मैसेज से लिंक फिर से खोलें, या KNITE को कॉल करें।'], old_link: ['यह लिंक बंद हो चुका है', 'यह काम पूरा हो चुका है। रीडिंग भेजनी हो तो KNITE को कॉल करें।'],
+      net: 'सेव नहीं हुआ। इंटरनेट देखें और फिर से सेव करें।', load: 'पेज नहीं खुला। इंटरनेट देखें और फिर कोशिश करें।', retry: 'फिर कोशिश करें', locked: 'यह रीडिंग अब बदली नहीं जा सकती। गलत हो तो KNITE को कॉल करें।',
+      advice: {
+        over_limit: function (a) { return ['इस प्यूरीफायर के लिए TDS बहुत ज़्यादा है', 'यह ' + a.limit + ' TDS तक के लिए बना है। लगाने या जाने से पहले KNITE को कॉल करें।']; },
+        out_high: function (a) { return ['साफ पानी का TDS बहुत ज़्यादा है', 'यह 500 से कम होना चाहिए। मेम्ब्रेन, फ्लो रेस्ट्रिक्टर और TDS कंट्रोलर देखें, फिर दोबारा नापें।']; },
+        low_removal: function (a) { return ['प्यूरीफायर सिर्फ ' + a.removed + '% TDS घटा रहा है', 'मेम्ब्रेन, फ्लो रेस्ट्रिक्टर और TDS कंट्रोलर देखें, फिर दोबारा नापें।']; },
+        out_low: function (a) { return ['साफ पानी का TDS बहुत कम है', 'स्वाद फीका लग सकता है। अगर TDS कंट्रोलर है तो उसे थोड़ा खोलें और दोबारा नापें।']; },
+        good: function (a) { return ['सब ठीक है', 'प्यूरीफायर ' + a.removed + '% TDS घटा रहा है। धन्यवाद।']; },
+        saved: function () { return ['धन्यवाद', 'हो सके तो साफ पानी भी नापें और यहाँ भरें।']; }
+      }
+    }
+  };
+  var app = document.getElementById('app'), token = location.pathname.split('/').pop(), api = '/api/water/job/' + encodeURIComponent(token);
+  var job = null, lang = 'en', view = 'load', src = '', vin = '', vout = '', msg = '', warn = false, busy = false, fail = '';
+  try { lang = localStorage.getItem('knite_tech_lang') || ''; } catch (e) { lang = ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function digits(s) {   // also accepts Hindi digits
+    return String(s || '').replace(/[०-९]/g, function (d) { return d.charCodeAt(0) - 0x966; }).replace(/\D/g, '').slice(0, 5);
+  }
+  function L() { return T[lang === 'hi' ? 'hi' : 'en']; }
+  function keep() { var a = document.getElementById('in'), b = document.getElementById('out'); if (a) vin = digits(a.value); if (b) vout = digits(b.value); }
+  var CALL = '<a class="go" href="tel:+919196068335">';
+  function draw() {
+    var t = L(); document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === (lang === 'hi' ? 'hi' : 'en') ? 'true' : 'false'); });
+    if (view === 'load') return;
+    if (view === 'fail') {
+      var f = t[fail];
+      app.innerHTML = Array.isArray(f) ? '<h1>' + f[0] + '</h1><p class="job">' + f[1] + '</p>' + CALL + t.call + '</a>' : '<h1>' + t.load + '</h1><button type="button" class="go" id="again">' + t.retry + '</button>';
+      var g = document.getElementById('again'); if (g) g.onclick = load; return;
+    }
+    var info = '<p class="job"><b>' + esc(job.ref) + '</b>' + [job.name, [job.city, job.pincode].filter(Boolean).join(' ')].filter(Boolean).map(function (x) { return ', ' + esc(x); }).join('') + (job.product ? '<br>' + esc(job.product) : '') + '</p>';
+    if (view === 'done') {
+      var r = job.reading, stop = false;
+      app.innerHTML = '<h1>' + t.done + '</h1>' + info + '<div class="res"><dl><div><dt>' + t.inn + '</dt><dd>' + r.tds_in + '</dd></div><div><dt>' + t.out + '</dt><dd>' + (r.tds_out == null ? '–' : r.tds_out) + '</dd></div></dl>' +
+        (job.advice || []).map(function (a) { if (a.level === 'stop') stop = true; var x = t.advice[a.code](a); return '<div class="ad ' + a.level + '"><b>' + x[0] + '</b>' + x[1] + '</div>'; }).join('') + '</div>' +
+        (stop ? CALL + t.call + '</a>' : '') + (job.locked ? '<p class="how" style="border:0;padding:0;margin-top:14px">' + t.locked + '</p>' : '<button type="button" class="alt" id="fix">' + t.fix + '</button>');
+      var fx = document.getElementById('fix');
+      if (fx) fx.onclick = function () { src = r.source; vin = String(r.tds_in); vout = r.tds_out == null ? '' : String(r.tds_out); msg = ''; view = 'form'; draw(); };
+      return;
+    }
+    app.innerHTML = '<h1>' + t.title + '</h1>' + info + '<form id="f" novalidate><h2 id="q1">' + t.where + '</h2><div class="src" role="radiogroup" aria-labelledby="q1">' +
+      ['municipal', 'borewell', 'tanker'].map(function (s) { return '<button type="button" role="radio" data-s="' + s + '" aria-checked="' + (src === s) + '">' + t[s] + '</button>'; }).join('') + '</div><h2>' + t.nums + '</h2>' +
+      '<label for="in">' + t.inn + '<small>' + t.inn2 + '</small></label><div class="num"><input id="in" inputmode="numeric" autocomplete="off" maxlength="5" value="' + vin + '"><span>ppm</span></div>' +
+      '<label for="out">' + t.out + '<small>' + t.out2 + '</small></label><div class="num"><input id="out" inputmode="numeric" autocomplete="off" maxlength="5" value="' + vout + '"><span>ppm</span></div>' +
+      '<div class="msg' + (warn ? ' warn' : '') + '" role="alert">' + (msg ? esc(msg) : '') + '</div>' +
+      '<button class="go" id="save"' + (busy ? ' disabled' : '') + (warn ? ' hidden' : '') + '>' + (busy ? t.saving : t.save) + '</button>' + (warn ? '<button type="button" class="alt" id="sure">' + t.sure + '</button>' : '') + '</form>' +
+      '<div class="how"><b>' + t.how + '</b><ol>' + t.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
+    [].forEach.call(app.querySelectorAll('.src button'), function (b) { b.onclick = function () { keep(); src = b.dataset.s; warn = false; msg = ''; draw(); app.querySelector('[data-s=' + src + ']').focus(); }; });
+    ['in', 'out'].forEach(function (id) { var i = document.getElementById(id); i.oninput = function () { var v = digits(i.value); if (v !== i.value) i.value = v; if (warn) { document.querySelector('.msg').textContent = ''; var s = document.getElementById('sure'); if (s) s.remove(); document.getElementById('save').hidden = false; warn = false; msg = ''; } }; });
+    document.getElementById('f').onsubmit = function (e) { e.preventDefault(); if (!warn) save(false); };
+    var su = document.getElementById('sure'); if (su) su.onclick = function () { save(true); };
+  }
+  function say(text, w) { msg = text; warn = !!w; busy = false; draw(); var m = document.querySelector('.msg'); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function save(sure) {
+    if (busy) return; keep(); var t = L();
+    if (!src) return say(t.need_source);
+    if (!vin || +vin < 5 || +vin > 8000) return say(t.bad_in);
+    busy = true; msg = ''; var was = warn; warn = false; draw();
+    fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: src, tds_in: +vin, tds_out: vout === '' ? null : +vout, sure: !!sure }) })
+      .then(function (r) { return r.json().then(function (d) { return d; }); }).then(function (d) {
+        var t = L();
+        if (d.ok) { job.reading = d.reading; job.advice = d.advice; busy = false; view = 'done'; draw(); window.scrollTo(0, 0); return; }
+        if (d.code === 'unusual') return say(t.unusual(d.expected, +vin), true);
+        if (d.code === 'bad_link' || d.code === 'old_link') { fail = d.code; view = 'fail'; busy = false; return draw(); }
+        say(t[d.code] || t.net);
+      }).catch(function () { say(L().net); });
+  }
+  function load() {
+    fetch(api).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { fail = d.code || 'load'; view = 'fail'; return draw(); }
+      job = d; if (!lang) lang = d.lang || 'en'; view = d.reading ? 'done' : 'form'; draw();
+    }).catch(function () { fail = 'load'; view = 'fail'; draw(); });
+  }
+  [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.onclick = function () { keep(); lang = b.dataset.l; try { localStorage.setItem('knite_tech_lang', lang); } catch (e) {} if (msg) { msg = ''; warn = false; } draw(); }; });
+  draw(); load();
+})();
+</script>
+</body>
+</html>

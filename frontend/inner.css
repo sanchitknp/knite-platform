@@ -1,0 +1,87 @@
+/* Brings the older pages (support, coverage, login, checkout, account, order, blog) in line with the store look. Loaded after each page's own styles. */
+body[data-p]{background:#fff;color:#0a1628;-webkit-font-smoothing:antialiased}
+body[data-p] h1,body[data-p] h2,body[data-p] h3{font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+/* page headings: compact, left aligned, no coloured band */
+[data-p] .hero:not(.keep),[data-p] .sup-hero{background:none!important;color:#0a1628;text-align:left;padding:36px 24px 0;max-width:1240px;margin:0 auto;border-radius:0}
+[data-p] .hero-label,[data-p] .sup-hero .eyebrow{display:none}
+[data-p] .hero h1,[data-p] .sup-hero h1{color:#0a1628;font-size:clamp(28px,3vw,40px);line-height:1.15;margin:0}
+[data-p] .hero h1 span,[data-p] .sup-hero h1 span{background:none;color:inherit;-webkit-text-fill-color:currentColor}
+[data-p] .hero p,[data-p] .sup-hero p{color:#55606e;font-size:17px;margin:10px 0 0;max-width:62ch}
+/* support */
+[data-p=support] .sup-contacts{justify-content:flex-start;margin-top:20px}
+[data-p=support] .sup-contacts a{background:#fff;color:#0a1628;border:1.5px solid #c8ced6;border-radius:12px;font-weight:600;font-size:15px;padding:11px 18px}
+[data-p=support] .sup-contacts a:hover{border-color:#0a1628;background:#fff}
+[data-p=support] .sup-shell{max-width:1240px;margin:32px auto 80px;padding:0 24px}
+[data-p=support] .flow-card{box-shadow:none;border:1.5px solid #e4e7eb;border-radius:16px;padding:26px;transform:none}
+[data-p=support] .flow-card:hover{border-color:#0a1628;box-shadow:none;transform:none}
+[data-p=support] .flow-card h3{font-size:21px}[data-p=support] .flow-card p{font-size:16px;color:#55606e}
+[data-p=support] .fc-go{color:#8c5a3c;font-size:16px}
+[data-p=support] .panel{box-shadow:none;border:1px solid #e4e7eb;border-radius:20px}
+/* coverage */
+[data-p=coverage] .wrap{max-width:1240px;margin:24px auto 80px;padding:0 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+[data-p=coverage] .panel{box-shadow:none;border:0;padding:0;border-radius:0}
+[data-p=coverage] .panel:first-child{background:#f1f2f4;border-radius:20px;padding:26px}
+[data-p=coverage] .lookup .ph{background:#fff;border:1.5px solid #cdd3db;min-height:50px}
+[data-p=coverage] .lookup button{background:#0a1628;font:600 16px Inter,sans-serif;min-height:50px}[data-p=coverage] .lookup button:hover{background:#1b2c47}
+[data-p=coverage] .panel a{color:#8c5a3c}
+/* login */
+[data-p=login] .card{box-shadow:none;border:0;background:#f1f2f4;border-radius:20px}
+[data-p=login] .btn{min-height:50px;border-radius:12px;font-weight:600;font-size:16px}[data-p=login] .btn:hover{background:#1b2c47}
+[data-p=login] .perks{display:none}
+[data-p=login] .card a{color:#8c5a3c}
+/* checkout, account, order */
+[data-p=checkout] .wrap,[data-p=account] .wrap{max-width:1240px}
+[data-p=checkout] h1{font-size:clamp(28px,3vw,40px)}
+[data-p=checkout] .card,[data-p=account] .card,[data-p=order] .card,[data-p=order] .lookup-form{border-radius:16px;border-color:#e4e7eb;box-shadow:none}
+[data-p=checkout] .card h2,[data-p=account] .card h3,[data-p=order] .card h2{font-size:19px;text-transform:none;letter-spacing:-.01em;color:#0a1628}
+[data-p=checkout] .place-btn{background:#c07a4a;color:#0a1628;border-radius:12px;min-height:52px;font-weight:600;font-size:16px}[data-p=checkout] .place-btn:hover{background:#d08d5e}
+[data-p=account] .hero,[data-p=order] .hero{padding:0 0 8px!important}
+[data-p=order] .hero .badge{background:#f1f2f4;color:#0a1628;backdrop-filter:none}
+[data-p=order] .help a,[data-p=account] .order-actions a{color:#8c5a3c}
+/* blog list */
+[data-p=blog] .container{max-width:1240px;padding:32px 24px 80px}
+[data-p=blog] .featured{margin-bottom:48px}
+[data-p=blog] .featured-card{box-shadow:none;border:0;border-radius:20px;background:#f1f2f4;gap:0;transform:none}
+[data-p=blog] .featured-img{background:none;min-height:320px;padding:0}
+[data-p=blog] .featured-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-p=blog] .badge{background:none;color:#8c5a3c;padding:0;letter-spacing:0;text-transform:none;font-size:15px;margin-bottom:8px}
+[data-p=blog] .read-more{color:#8c5a3c;font-size:16px}
+[data-p=blog] .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px}
+[data-p=blog] .card{border:0;border-top:1px solid #e4e7eb;border-radius:0;background:none}
+[data-p=blog] .card:hover{transform:none;box-shadow:none}[data-p=blog] .card:hover .card-title{color:#8c5a3c}
+[data-p=blog] .card-img{display:none}
+[data-p=blog] .card-body{padding:22px 0 26px}
+[data-p=blog] .card-cat{letter-spacing:0;text-transform:none;font-size:14px;color:#8c5a3c}
+[data-p=blog] .card-title{font-size:19px;font-weight:600}
+[data-p=blog] .card-excerpt{font-size:15px;color:#55606e;margin-bottom:10px}
+[data-p=blog] .card-meta{border:0;padding:0;font-size:14px;color:#6b7684;justify-content:flex-start}
+[data-p=blog] .card-meta span+span{display:none}
+[data-p=blog] .cta-band{background:#0a1628;border-radius:20px}
+@media (max-width:900px){[data-p=blog] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}[data-p=coverage] .wrap{grid-template-columns:minmax(0,1fr);gap:32px}}
+@media (max-width:760px){
+  [data-p] .hero:not(.keep),[data-p] .sup-hero{padding:22px 16px 0}
+  [data-p=support] .sup-shell,[data-p=coverage] .wrap,[data-p=blog] .container{padding-left:16px;padding-right:16px}
+  [data-p=blog] .grid{grid-template-columns:minmax(0,1fr)}[data-p=blog] .featured-img{min-height:210px}
+  [data-p=coverage] .panel:first-child{padding:18px}[data-p=coverage] .lookup button{width:100%}
+  [data-p=checkout] .wrap,[data-p=account] .wrap,[data-p=order] .wrap{padding:22px 16px 56px}
+}
+[data-p=blog] .featured-body{padding:36px 40px}
+@media (max-width:760px){[data-p=blog] .featured-body{padding:22px 18px 26px}}
+/* blog article */
+[data-p=post] article a,[data-p=post] .crumbs a{color:#8c5a3c}
+[data-p=post] article h1{font-size:clamp(28px,3vw,40px);line-height:1.15}
+[data-p=post] article p,[data-p=post] article li{font-size:17px}
+[data-p=post] .post-cat{background:none;color:#8c5a3c;padding:0;letter-spacing:0;text-transform:none;font-size:15px;margin-bottom:8px}
+[data-p=post] .post-meta{border:0;padding:0;margin-bottom:28px;font-size:14px}
+[data-p=post] .hero-img{display:none}
+[data-p=post] .callout,[data-p=post] .takeaways{background:#f1f2f4;border:0;border-radius:16px;color:#0a1628}
+[data-p=post] .takeaways h3{text-transform:none;letter-spacing:0;font-size:18px;color:#0a1628}
+[data-p=post] .takeaways li::before{color:#c07a4a}
+[data-p=post] .cta{background:#0a1628;border-radius:20px;text-align:left}[data-p=post] .cta p{font-size:16px}
+[data-p=post] .cta a{background:#c07a4a;color:#0a1628;border-radius:12px;font-weight:600;font-size:16px}[data-p=post] .cta a:hover{background:#d08d5e}
+[data-p=post] .related h3{font-size:21px}
+[data-p=post] .related-card{border:0;border-top:1px solid #e4e7eb;border-radius:0;padding:14px 0}[data-p=post] .related-card:hover{transform:none}
+[data-p=post] .related-card-cat{color:#8c5a3c;letter-spacing:0;text-transform:none;font-size:14px}[data-p=post] .related-card-title{font-size:16px;font-weight:600}
+@media (max-width:640px){[data-p=post] article{padding:16px 16px 56px}[data-p=post] .crumbs{padding:16px 16px 0}[data-p=post] .compare{display:block;overflow-x:auto}}
+/* very small helper: site navigation keeps its own colours inside these pages */
+[data-p] .kn-nav a,[data-p] .kn-foot a{letter-spacing:normal}

@@ -16,9 +16,11 @@ const reviews = require('./src/controllers/reviewsController');
 const support = require('./src/controllers/supportController');
 const safetyClaims = require('./src/controllers/safetyClaimsController');
 const board = require('./src/controllers/boardController');
+const water = require('./src/controllers/waterController');
 const payment = require('./src/controllers/paymentController');
 const adminAuth = require('./src/controllers/adminAuthController');
 const partner = require('./src/controllers/partnerController');
+const insights = require('./src/controllers/insightsController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
@@ -72,15 +74,23 @@ app.get(['/index', '/index.html'], (req, res) => res.redirect(301, '/'));
 app.get('/blog', (req, res) => res.redirect(301, '/blog.html'));
 app.get('/product', (req, res) => res.redirect(301, '/product.html' + (req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : '')));
 app.get('/product.html', pages.product);
+app.get(pages.PAGES.map((p) => `/${p}`), pages.page);   // /shop /find /about /contact /faq
+app.get(pages.PAGES.map((p) => `/${p}.html`), (req, res) => res.redirect(301, req.path.replace('.html', '')));
 app.get('/blog/:name([a-z0-9-]+).html', pages.article);
 app.get('/blog/:name([a-z0-9-]+)', (req, res) => res.redirect(301, `/blog/${req.params.name}.html`));
 app.get('/sitemap.xml', pages.sitemap);
+// Technician's TDS reading link: /t/inst-1042-<signature>. Private, so never indexed or passed on in a referrer.
+app.get('/t/:token', (req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache' });
+  res.sendFile(path.join(frontendPath, 'reading.html'));
+});
 app.use(express.static(frontendPath, { extensions: ['html'] }));
 
 // Limits on public endpoints that accept input or look up customer data
 const formLimit   = rateLimit({ max: 30, minutes: 10 });
 const lookupLimit = rateLimit({ max: 30, minutes: 10 });
-const otpLimit    = rateLimit({ max: 20, minutes: 10 });
+const signInLimit = rateLimit({ max: 60, minutes: 10 });
+const orderLimit  = rateLimit({ max: 40, minutes: 10 });
 const loginLimit  = rateLimit({ max: 10, minutes: 15, onlyFailures: true,
   key: (req) => req.ip + '|' + String(req.body?.username || '').toLowerCase() });
 
@@ -312,6 +322,12 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
 //   pincode serviceability check for the installation form.
 // ─────────────────────────────────────────────
 app.get ('/api/support/check-pincode', support.checkPincode);
+// Website visit and click counts (see frontend/insights.js). High limit: mobile networks share addresses.
+app.post('/api/insights', rateLimit({ max: 1500, minutes: 10 }), insights.collect);
+// TDS estimate for an area, and the page where technicians enter what their meter shows
+app.get ('/api/water/estimate', rateLimit({ max: 150, minutes: 10 }), water.estimate);
+app.get ('/api/water/job/:token', rateLimit({ max: 60, minutes: 10 }), water.getJob);
+app.post('/api/water/job/:token', rateLimit({ max: 40, minutes: 10 }), water.saveJob);
 app.post('/api/support/installation',  formLimit, support.createInstallation);
 app.get ('/api/support/installation/:ref/public',  lookupLimit, support.installationPublic);
 app.post('/api/support/installation/:ref/pay',    formLimit, support.installationPay);
@@ -339,20 +355,21 @@ app.get ('/api/shop/products/:slug/reviews',            reviews.listReviews);
 app.get ('/api/shop/products/:slug/review-eligibility', reviews.getEligibility);
 app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCustomer, reviews.createReview);
 app.post('/api/shop/cart/validate',    shop.validateCart);
-app.post('/api/shop/orders',           shopAuth.requireShopCustomer, shop.placeOrder);
+app.post('/api/shop/orders',           orderLimit, shop.placeOrder);            // signing in is optional
 app.get('/api/shop/orders/:id',        lookupLimit, shop.getOrderForCustomer);
+app.get('/api/shop/orders/:id/invoice', lookupLimit, shop.orderInvoice);
+app.post('/api/shop/track',            lookupLimit, shop.trackByPhone);
 
 // Payments (Cashfree)
-app.post('/api/shop/payment/create-order', shopAuth.requireShopCustomer, payment.createOrder);
-app.post('/api/shop/payment/verify',       shopAuth.requireShopCustomer, payment.verifyPayment);
+app.post('/api/shop/payment/create-order', orderLimit, payment.createOrder);
+app.post('/api/shop/payment/verify',       lookupLimit, payment.verifyPayment);
 app.post('/api/webhooks/cashfree',         payment.cashfreeWebhook);
 
 // Voice-agent (Servum AI) webhook — single endpoint; body { type, ... }. Public, auth via ?key=
 app.post('/api/webhooks/voice', support.voiceWebhook);
 
-// Shop customer auth — OTP via WhatsApp
-app.post('/api/shop/auth/send-otp',    otpLimit, shopAuth.sendOtp);
-app.post('/api/shop/auth/verify-otp',  otpLimit, shopAuth.verifyOtp);
+// Shop customers sign in with Google
+app.post('/api/shop/auth/google',      signInLimit, shopAuth.googleSignIn);
 app.post('/api/shop/auth/logout',      shopAuth.logout);
 app.get ('/api/shop/me',               shopAuth.me);
 
@@ -497,6 +514,9 @@ app.post('/api/admin/users', adminAuth.createUser);
 app.post('/api/admin/users/:id/deactivate', adminAuth.deactivateUser);
 app.post('/api/admin/users/:id/reset-password', adminAuth.resetPassword);
 
+app.get('/api/admin/insights', insights.summary);
+app.get('/api/admin/insights/links', insights.links);
+
 app.get('/api/admin/stats', admin.getStats);
 app.get('/api/admin/units', admin.getUnits);
 app.get('/api/admin/units/:id', admin.getUnit);
@@ -521,6 +541,7 @@ app.get('/api/admin/maintenance', admin.getMaintenanceSchedules);
 app.get('/api/admin/ledger', admin.getLedger);
 app.post('/api/admin/ledger/:techId/settle', admin.markSettled);
 app.get('/api/admin/customers', admin.getCustomers);
+app.get('/api/admin/locate', admin.locatePlace);
 app.get('/api/admin/nearest-leads', admin.findNearestLeads);
 app.post('/api/admin/ro-leads/fetch', admin.fetchRoLeadsByPincode);
 app.get('/api/admin/ro-leads', admin.listRoLeads);
@@ -560,6 +581,12 @@ app.get  ('/api/admin/metrics',                 support.opsMetrics);
 app.get   ('/api/admin/payments',     support.listPayments);
 app.post  ('/api/admin/payments',     support.addPayment);
 app.delete('/api/admin/payments/:id', support.deletePayment);
+// Water readings (TDS)
+app.get   ('/api/admin/water/readings',     water.adminReadings);
+app.post  ('/api/admin/water/readings',     water.adminSave);
+app.patch ('/api/admin/water/readings/:id', water.adminPatch);
+app.delete('/api/admin/water/readings/:id', water.adminDelete);
+app.get   ('/api/admin/water/lookup',       water.adminLookup);
 // Team board (internal Jira-style task board)
 app.get   ('/api/admin/board/tasks',              board.listTasks);
 app.post  ('/api/admin/board/tasks',              board.createTask);
@@ -952,7 +979,59 @@ async function start() {
     console.error('[SCHEMA_MIGRATE] geo_source/pincode_geo:', err.message);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  // Technicians' TDS meter readings, taken when they finish a job (powers the website TDS estimate)
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS water_readings (
+        id            BIGSERIAL PRIMARY KEY,
+        job_id        UUID,
+        unit_id       UUID,
+        technician_id UUID,
+        pincode       TEXT,
+        city          TEXT,
+        state         TEXT,
+        source        TEXT CHECK (source IN ('borewell','municipal','tanker')),
+        tds_ppm       INT NOT NULL CHECK (tds_ppm BETWEEN 5 AND 8000),
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`CREATE INDEX IF NOT EXISTS water_readings_pincode_idx ON water_readings (pincode)`);
+    await db.query(`CREATE INDEX IF NOT EXISTS water_readings_city_idx ON water_readings (lower(city), lower(state))`);
+    await water.ensureSchema();
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] water_readings:', err.message);
+  }
+
+  // Messages from the Contact page (Admin > Website Leads). Was missing after the move to Google Cloud, so messages were lost.
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS website_leads (
+        id           BIGSERIAL PRIMARY KEY,
+        name         TEXT NOT NULL,
+        phone        TEXT NOT NULL,
+        email        TEXT,
+        enquiry_type TEXT,
+        city         TEXT,
+        rating       INTEGER,
+        message      TEXT NOT NULL,
+        source       TEXT,
+        status       TEXT NOT NULL DEFAULT 'new',      -- new | contacted | converted | closed
+        notes        TEXT,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    await db.query(`CREATE INDEX IF NOT EXISTS website_leads_created_idx ON website_leads (created_at DESC)`);
+  } catch (err) {
+    console.error('[SCHEMA_MIGRATE] website_leads:', err.message);
+  }
+
+  // Google sign-in for customers, and private order links
+  try { await shopAuth.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] shop_customers google:', err.message); }
+
+  // Website clicks (Admin > Website Clicks)
+  try { await insights.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] site_events:', err.message); }
+
+  app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`\n🚀 Knite Backend running on http://localhost:${PORT}`);
     console.log(`📱 Simulator: http://localhost:${PORT}/simulator.html`);
     console.log(`🔧 Admin:     http://localhost:${PORT}/admin.html`);

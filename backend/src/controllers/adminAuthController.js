@@ -14,7 +14,7 @@
 
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { signAdminToken, COOKIE_NAME } = require('../middleware/adminAuth');
+const { signAdminToken, markTeamDevice, COOKIE_NAME } = require('../middleware/adminAuth');
 
 const DEFAULT_ADMIN_USERNAME = 'admin';
 const DEFAULT_ADMIN_PASSWORD = process.env.DEFAULT_ADMIN_PASSWORD || 'knite-admin';
@@ -142,6 +142,7 @@ async function login(req, res) {
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: '/',
   });
+  markTeamDevice(res);
   return res.json({
     ok: true,
     user: { id: user.id, username: user.username, is_superuser: user.is_superuser },
@@ -172,6 +173,7 @@ async function me(req, res) {
     if (!user || !user.is_active) {
       return res.status(401).json({ error: 'user_inactive_or_missing' });
     }
+    markTeamDevice(res);              // also covers devices that were signed in before this existed
     return res.json({
       user: { id: user.id, username: user.username, is_superuser: user.is_superuser },
     });

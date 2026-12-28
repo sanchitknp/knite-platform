@@ -5,194 +5,84 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <title>Cart — Knite</title>
-  <link rel="icon" type="image/x-icon" href="https://knite.in/favicon.ico">
-  <link rel="icon" type="image/png" sizes="48x48" href="https://knite.in/favicon-48.png">
-  <link rel="icon" type="image/png" sizes="96x96" href="https://knite.in/favicon-96.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="https://knite.in/favicon-192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="https://knite.in/icon-512.png">
-  <link rel="icon" type="image/svg+xml" href="https://knite.in/favicon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="https://knite.in/apple-touch-icon.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/store.css?v=20261226b">
+  <script src="/nav.js?v=20261226" defer></script>
+  <script src="/store.js?v=20261226b" defer></script>
   <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0a1628;line-height:1.55}
-    a{color:inherit;text-decoration:none}
-
-    .nav{position:sticky;top:0;background:#0a1628;color:#fff;padding:14px 24px;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
-    .nav-wrap{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
-    .nav-brand{display:flex;align-items:center;gap:10px;font-family:Poppins;font-weight:800;font-size:20px;letter-spacing:3px}
-    .nav-links{display:flex;gap:24px;font-size:14px}
-
-    .wrap{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
-    h1{font-family:Poppins;font-size:32px;font-weight:800;margin-bottom:24px}
-
-    .layout{display:grid;grid-template-columns:1fr 360px;gap:32px}
-    @media(max-width:880px){.layout{grid-template-columns:1fr}}
-
-    .items{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden}
-    .item{display:grid;grid-template-columns:90px 1fr auto;gap:16px;padding:18px;border-bottom:1px solid #f1f5f9;align-items:center}
-    .item:last-child{border-bottom:none}
-    .item-img{background:linear-gradient(135deg,#dbeafe,#e0f2fe);border-radius:10px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
-    .item-img svg{width:60%}
-    .item-name{font-family:Poppins;font-weight:700;font-size:15px;margin-bottom:4px}
-    .item-name a:hover{color:#c07a4a}
-    .item-meta{font-size:12px;color:#94a3b8}
-    .item-price{font-family:Poppins;font-weight:700;color:#0a1628;font-size:15px;margin-top:6px}
-    .qty-box{display:flex;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-top:10px;width:fit-content}
-    .qty-btn{background:transparent;border:none;width:32px;height:32px;font-size:14px;cursor:pointer;color:#0a1628}
-    .qty-btn:hover{background:#e2e8f0}
-    .qty-input{width:40px;text-align:center;border:none;background:transparent;font-weight:600;font-size:13px}
-    .qty-input:focus{outline:none}
-    .item-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-    .remove-btn{background:transparent;border:none;color:#94a3b8;font-size:12px;cursor:pointer;padding:0}
-    .remove-btn:hover{color:#dc2626}
-    .line-total{font-family:Poppins;font-weight:800;color:#0a1628;font-size:18px}
-
-    .summary{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;align-self:start;position:sticky;top:90px}
-    .summary h3{font-family:Poppins;font-size:14px;text-transform:uppercase;letter-spacing:2px;margin-bottom:16px}
-    .row{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;color:#475569}
-    .row.total{font-family:Poppins;font-weight:800;font-size:20px;color:#0a1628;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:14px}
-
-    .checkout-btn{width:100%;background:#0a1628;color:#fff;padding:14px;border-radius:10px;border:none;font-weight:700;font-size:15px;margin-top:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
-    .checkout-btn:hover{background:#0369a1}
-    .checkout-btn:disabled{opacity:0.5;cursor:not-allowed}
-
-    .empty{background:#fff;border-radius:16px;padding:80px 24px;text-align:center;border:1px solid #e2e8f0}
-    .empty p{color:#64748b;margin-bottom:18px;font-size:15px}
-    .btn-primary{background:#0a1628;color:#fff;padding:12px 28px;border-radius:10px;display:inline-block;font-weight:600}
-
-    .secure{font-size:11px;color:#94a3b8;text-align:center;margin-top:10px;letter-spacing:0.5px}
-
-    .loading{padding:80px;text-align:center;color:#94a3b8}
+    .ca{padding-top:32px;padding-bottom:80px;min-height:60vh}
+    .ca h1{font-size:clamp(28px,3vw,40px);margin-bottom:24px}
+    .ca-g{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:56px;align-items:start}
+    .it{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:20px;padding:20px 0;border-top:1px solid var(--line)}
+    .it-i{background:var(--tile);border-radius:14px;display:block;overflow:hidden}.it-i img{width:120px;height:120px;object-fit:contain;mix-blend-mode:multiply}
+    .it h2{font-size:18px}.it h2 a{text-decoration:none}.it h2 a:hover{color:var(--copper-d)}
+    .it p{color:var(--muted);font-size:15px;margin-top:2px}.it p.no{color:#b42318}
+    .it-q{display:flex;align-items:center;gap:16px;margin-top:14px}
+    .qty{display:flex;align-items:center;border:1.5px solid #c8ced6;border-radius:12px;height:44px}.qty button{width:40px;height:100%;border:0;background:none;font-size:20px;cursor:pointer}.qty output{min-width:20px;text-align:center;font-weight:600}
+    .it-x{border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px;min-height:44px}
+    .it>strong{font:600 18px 'Poppins',sans-serif}
+    .sm{background:var(--tile);border-radius:20px;padding:24px;position:sticky;top:92px}
+    .sm h2{font-size:20px;margin-bottom:12px}
+    .sm div{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+    .sm .tt{border-top:1px solid #d9dde2;margin-top:8px;padding-top:16px;font:600 21px 'Poppins',sans-serif}
+    .sm small{color:var(--muted);font-size:14px;display:block;margin-bottom:18px}
+    .sm .btn{width:100%}.sm p{font-size:14px;color:var(--muted);margin-top:14px}
+    .em{padding:20px 0 40px}.em p{color:var(--muted);margin-bottom:20px}.em .btn{margin:0 10px 10px 0}
+    @media (max-width:860px){.ca{padding-top:20px;padding-bottom:48px}.ca-g{grid-template-columns:minmax(0,1fr);gap:20px}.sm{position:static}
+      .it{grid-template-columns:88px minmax(0,1fr)}.it-i img{width:88px;height:88px}.it>strong{grid-column:2;margin-top:-8px}}
   </style>
-  <script src="/nav.js?v=20261224" defer></script>
 </head>
 <body>
-
 <div id="knite-nav"></div>
-
-<div class="wrap">
-  <h1>Your Cart</h1>
-  <div id="root"><div class="loading">Loading cart…</div></div>
-</div>
-
+<main class="w ca"><h1>Your cart</h1><div id="root"><p>Loading your cart…</p></div></main>
 <script>
-const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
+const FMT = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const CART_KEY = 'knite_cart_v1';
-function getCart(){try{return JSON.parse(localStorage.getItem(CART_KEY))||[]}catch{return[]}}
-function setCart(c){localStorage.setItem(CART_KEY,JSON.stringify(c));if(window.kniteUpdateCart)window.kniteUpdateCart();render()}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function getCart() { try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; } }
+function setCart(c) { localStorage.setItem(CART_KEY, JSON.stringify(c)); if (window.kniteUpdateCart) window.kniteUpdateCart(); render(); }
+const EMPTY = `<div class="em"><p>There’s nothing in it yet.</p><a class="btn btn-ink" href="/shop">Shop purifiers</a><a class="btn btn-line" href="/find">Help me choose</a></div>`;
 
-const PRODUCT_SVG = `
-<svg viewBox="0 0 140 180" fill="none">
-  <rect x="35" y="20" width="70" height="140" rx="8" fill="#fff" stroke="#0a1628" stroke-width="2"/>
-  <rect x="48" y="35" width="44" height="60" rx="6" fill="url(#wf)"/>
-  <circle cx="70" cy="115" r="12" fill="#0a1628"/>
-  <text x="70" y="120" text-anchor="middle" fill="#fff" font-family="Inter" font-weight="700" font-size="10">KN</text>
-  <defs><linearGradient id="wf" x1="0" y1="0" x2="0" y2="60" gradientUnits="userSpaceOnUse">
-    <stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs>
-</svg>`;
-
-async function render(){
+async function render() {
   const root = document.getElementById('root');
   const cart = getCart();
-
-  if(!cart.length){
-    root.innerHTML = `<div class="empty">
-      <h2 style="font-family:Poppins;margin-bottom:8px">Your cart is empty</h2>
-      <p>Add a Knite purifier to get started.</p>
-      <a class="btn-primary" href="/#products">Browse Products</a>
-    </div>`;
-    return;
-  }
-
+  if (!cart.length) { root.innerHTML = EMPTY; return; }
   try {
-    const r = await fetch('/api/shop/cart/validate', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ items: cart })
-    });
+    const r = await fetch('/api/shop/cart/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await r.json();
-    if (!data.items || !data.items.length) {
-      setCart([]);  // server says no valid items
-      return;
-    }
-
-    root.innerHTML = `
-      <div class="layout">
-        <div class="items">
-          ${data.items.map(i => `
-            <div class="item">
-              <div class="item-img">${PRODUCT_SVG}</div>
-              <div>
-                <div class="item-name"><a href="/product.html?slug=${i.slug}">${i.name}</a></div>
-                <div class="item-meta">SKU: ${i.sku} · ${i.in_stock ? 'In stock' : 'Out of stock'}</div>
-                <div class="item-price">${FMT(i.unit_price)}</div>
-                <div class="qty-box">
-                  <button class="qty-btn" onclick="updateQty('${i.slug}',-1)">−</button>
-                  <input class="qty-input" value="${i.quantity}" readonly>
-                  <button class="qty-btn" onclick="updateQty('${i.slug}',1)">+</button>
-                </div>
-              </div>
-              <div class="item-right">
-                <div class="line-total">${FMT(i.line_total)}</div>
-                <button class="remove-btn" onclick="removeItem('${i.slug}')">Remove</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-
-        <div class="summary">
-          <h3>Order Summary</h3>
-          <div class="row"><span>Subtotal</span><span>${FMT(data.subtotal)}</span></div>
-          <div class="row"><span>GST (18%)</span><span>${FMT(data.tax)}</span></div>
-          <div class="row"><span>Shipping</span><span>${data.shipping > 0 ? FMT(data.shipping) : 'FREE'}</span></div>
-          <div class="row total"><span>Total</span><span>${FMT(data.total)}</span></div>
-          <button class="checkout-btn" onclick="goCheckout()">Proceed to Checkout →</button>
-          <div class="secure">🔒 Secure · Coverage on every purifier</div>
-        </div>
-      </div>
-    `;
+    if (!data.items || !data.items.length) { setCart([]); return; }
+    root.innerHTML = `<div class="ca-g"><div>${data.items.map(i => `
+      <article class="it">
+        <a class="it-i" href="/product.html?slug=${encodeURIComponent(i.slug)}" tabindex="-1"><img src="/products/clean/${encodeURIComponent(i.slug)}.webp" alt="" width="120" height="120" onerror="this.style.visibility='hidden'"></a>
+        <div><h2><a href="/product.html?slug=${encodeURIComponent(i.slug)}">${esc(String(i.name).replace(/^Knite /, 'KNITE '))}</a></h2>
+          <p class="${i.in_stock ? '' : 'no'}">${i.in_stock ? 'In stock' : 'Out of stock'}</p>
+          <div class="it-q"><div class="qty" role="group" aria-label="Quantity"><button type="button" onclick="updateQty('${esc(i.slug)}',-1)" aria-label="One less">−</button><output>${Number(i.quantity)}</output><button type="button" onclick="updateQty('${esc(i.slug)}',1)" aria-label="One more">+</button></div>
+          <button type="button" class="it-x" onclick="removeItem('${esc(i.slug)}')">Remove</button></div></div>
+        <strong>${FMT(i.line_total)}</strong>
+      </article>`).join('')}</div>
+      <aside class="sm"><h2>Order summary</h2>
+        <div><span>Items</span><span>${FMT(data.subtotal + data.tax)}</span></div>
+        <div><span>Delivery</span><span>${data.shipping > 0 ? FMT(data.shipping) : 'Free'}</span></div>
+        <div class="tt"><span>Total</span><span>${FMT(data.total)}</span></div>
+        <small>Includes ${FMT(data.tax)} GST</small>
+        <button type="button" class="btn btn-cu" onclick="goCheckout()">Checkout</button>
+        <p>No account needed. You can sign in with Google to save your details.</p></aside></div>`;
   } catch (err) {
-    root.innerHTML = '<div class="empty">Could not load cart: ' + err.message + '</div>';
+    root.innerHTML = '<p>We couldn’t load your cart just now. Please refresh the page.</p>';
   }
 }
-
-function updateQty(slug, delta){
-  const cart = getCart();
-  const item = cart.find(i => i.slug === slug);
-  if(!item) return;
-  const next = item.quantity + delta;
-  if(next < 1){ removeItem(slug); return; }
-  if(next > 5){ return; }
-  item.quantity = next;
-  setCart(cart);
+function updateQty(slug, d) {
+  const cart = getCart(), it = cart.find(i => i.slug === slug); if (!it) return;
+  const n = it.quantity + d; if (n < 1) return removeItem(slug); if (n > 5) return;
+  it.quantity = n; setCart(cart);
 }
-function removeItem(slug){
-  setCart(getCart().filter(i => i.slug !== slug));
-}
-async function goCheckout(){
-  try {
-    const r = await fetch('/api/shop/me', { credentials:'include' });
-    const d = await r.json();
-    if (!d.logged_in) {
-      window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
-      return;
-    }
-  } catch {}
-  window.location.href = '/checkout.html';
-}
-
+function removeItem(slug) { setCart(getCart().filter(i => i.slug !== slug)); }
+function goCheckout() { location.href = '/checkout.html'; }
 render();
-
-// Auth-aware nav chip
-fetch('/api/shop/me').then(r => r.json()).then(d => {
-  if (d.logged_in) {
-    var _al = document.getElementById('account-link'); if (_al) _al.href = '/account.html';
-    var _alb = document.getElementById('account-label'); if (_alb) _alb.textContent = d.customer.name ? d.customer.name.split(' ')[0] : 'Account';
-  }
-}).catch(()=>{});
 </script>
 </body>
 </html>

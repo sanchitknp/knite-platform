@@ -462,6 +462,10 @@ async function continueFlow(phone, flow, step, ctx, text, upper, mediaUrl, isTec
       } else {
         await wa.sendText(phone, `Please send a *photo* of the completed work (${(ctx.photos || []).length + 1}/2):`, { line: 'tech' });
       }
+    } else if (step === 'awaiting_tds') {
+      await techFlow.handleTdsReading(phone, text, ctx);
+    } else if (step === 'awaiting_water_source') {
+      await techFlow.handleWaterSource(phone, text, ctx);
     }
     return;
   }

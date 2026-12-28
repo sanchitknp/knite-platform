@@ -1,13 +1,11 @@
 /**
- * Knite Shop — customer authentication (phone + WhatsApp OTP).
+ * Knite Shop — customer sign-in with Google.
  * No passwords. Cookie-based sessions, 90-day expiry.
  */
 const crypto = require('crypto');
 const db = require('../db');
-const wa = require('../services/whatsappService');
-const sms = require('../services/smsService');
+const { verifyGoogleToken, CLIENT_ID } = require('../services/googleToken');
 
-const OTP_EXPIRY_MIN = 10;
 const SESSION_DAYS   = 90;
 const COOKIE_NAME    = 'kn_shop';
 const COOKIE_OPTS    = {
@@ -18,192 +16,65 @@ const COOKIE_OPTS    = {
   path: '/',
 };
 
+// 10-digit Indian mobile number, or null
 function normalizePhone(raw) {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
-  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
-  if (digits.length === 11 && digits.startsWith('0'))  return digits.slice(1);
-  if (digits.length === 10) return digits;
-  return null;
-}
-
-function generateOtp() {
-  // 6-digit numeric OTP, no leading zeros tricky-edge — pad to 6
-  return String(crypto.randomInt(100000, 1000000));
+  const d = String(raw || '').replace(/\D/g, '').replace(/^(?:0|91)(?=\d{10}$)/, '');
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
 
 function generateToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-// ─────────────────────────────────────────────────────────────
-// POST /api/shop/auth/send-otp  { phone }
-// ─────────────────────────────────────────────────────────────
-async function sendOtp(req, res) {
-  try {
-    const phone = normalizePhone(req.body.phone);
-    if (!phone) return res.status(400).json({ error: 'Valid 10-digit phone required' });
-
-    // Rate limit: max 3 OTP requests per phone per 10 min
-    const recent = await db.query(
-      `SELECT COUNT(*)::int AS c FROM shop_otps
-       WHERE phone = $1 AND created_at > NOW() - INTERVAL '10 minutes'`,
-      [phone]
-    );
-    if (recent.rows[0].c >= 3) {
-      return res.status(429).json({ error: 'Too many OTP requests. Try again in 10 minutes.' });
-    }
-
-    const otp = generateOtp();
-    await db.query(
-      `INSERT INTO shop_otps (phone, otp_code, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '${OTP_EXPIRY_MIN} minutes')`,
-      [phone, otp]
-    );
-
-    const msg =
-      `🔐 *Knite Login Code*\n\n` +
-      `Your verification code is:\n*${otp}*\n\n` +
-      `Valid for ${OTP_EXPIRY_MIN} minutes. Do not share this with anyone.\n\n` +
-      `If you didn't request this, ignore this message.`;
-    // Send via the TECH line (real Indian business number) so users recognise the
-    // sender. OTP MUST go via an approved AUTHENTICATION template — free-form text
-    // only delivers inside a 24h customer-initiated window, so first-time / returning
-    // logins would silently never arrive. Fall back to text only if the template send
-    // fails (e.g. an already-open session).
-    let delivered = false;
-    let channel = null;
-
-    // 1) PRIMARY: SMS via MSG91 (most reliable for login in India).
-    if (sms.isConfigured()) {
-      try {
-        const r = await sms.sendOtpSms(phone, otp);
-        delivered = !!r.ok;
-        if (delivered) channel = 'sms';
-        else console.error('[SHOP-AUTH] SMS OTP failed:', r.error || JSON.stringify(r.raw));
-      } catch (e) {
-        console.error('[SHOP-AUTH] SMS OTP error:', e.message);
-      }
-    }
-
-    // 2) FALLBACK: WhatsApp authentication template, then free-form text.
-    if (!delivered) {
-      const OTP_TEMPLATE = process.env.WA_OTP_TEMPLATE || 'knite_login_otp';
-      try {
-        const resp = await wa.sendOtpTemplate('91' + phone, otp, OTP_TEMPLATE, 'en_US', { line: 'tech' });
-        delivered = !!(resp && (resp.simulated || resp.messages?.[0]?.id));
-        if (delivered) channel = 'whatsapp-template';
-        else console.error('[SHOP-AUTH] OTP template not accepted:', JSON.stringify(resp?.error || resp));
-      } catch (e) {
-        console.error('[SHOP-AUTH] OTP template send error:', e.message);
-      }
-    }
-    if (!delivered) {
-      await wa.sendText('91' + phone, msg, { line: 'tech' })
-        .then(() => { channel = 'whatsapp-text'; })
-        .catch(e => console.error('[SHOP-AUTH] WA text fallback failed:', e.message));
-    }
-    console.log(`[SHOP-AUTH] OTP channel=${channel || 'none'} for ${phone}`);
-
-    console.log(`[SHOP-AUTH] OTP sent to ${phone} (dev=${process.env.NODE_ENV === 'development' ? otp : '***'})`);
-    res.json({ ok: true, message: 'OTP sent to your WhatsApp', expires_in: OTP_EXPIRY_MIN * 60 });
-  } catch (err) {
-    console.error('[SHOP-AUTH] sendOtp:', err);
-    res.status(500).json({ error: 'Failed to send OTP' });
-  }
+// Columns for Google sign-in. `phone` stays reserved for numbers proven by OTP in the past; a number typed by a Google
+// customer goes in `contact_phone` and is never used to decide whose order something is.
+async function ensureSchema() {
+  await db.query(`ALTER TABLE shop_customers ALTER COLUMN phone DROP NOT NULL`);
+  await db.query(`ALTER TABLE shop_customers ADD COLUMN IF NOT EXISTS google_sub TEXT, ADD COLUMN IF NOT EXISTS picture TEXT,
+                  ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(15), ADD COLUMN IF NOT EXISTS pincode VARCHAR(10)`);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_shop_customers_google ON shop_customers (google_sub)`);
+  await db.query(`ALTER TABLE shop_orders ADD COLUMN IF NOT EXISTS access_key TEXT`);
 }
 
+const publicCustomer = (c) => ({
+  id: c.id, name: c.name, email: c.email, phone: c.phone || c.contact_phone || null, pincode: c.pincode || null, picture: c.picture || null,
+  google: !!c.google_sub, total_orders: c.total_orders, total_spent: c.total_spent, created_at: c.created_at,
+});
+
 // ─────────────────────────────────────────────────────────────
-// POST /api/shop/auth/verify-otp  { phone, otp, name?, email? }
-// On success: creates session cookie, auto-creates customer if new.
+// POST /api/shop/auth/google  { credential }   (ID token from the Google button)
+// Creates the customer on the first visit and starts a session.
 // ─────────────────────────────────────────────────────────────
-async function verifyOtp(req, res) {
-  const client = await db.pool.connect();
+async function googleSignIn(req, res) {
   try {
-    const phone = normalizePhone(req.body.phone);
-    const otpInput = String(req.body.otp || '').trim();
-    if (!phone || !otpInput) return res.status(400).json({ error: 'phone and otp required' });
+    const g = await verifyGoogleToken(req.body?.credential);
+    if (!g) return res.status(401).json({ error: 'Google could not confirm this sign-in. Please try again.' });
 
-    // Look up most recent unused OTP for phone
-    const r = await client.query(
-      `SELECT * FROM shop_otps
-       WHERE phone = $1 AND used = FALSE AND expires_at > NOW()
-       ORDER BY created_at DESC LIMIT 1`,
-      [phone]
+    const r = await db.query(
+      `INSERT INTO shop_customers (google_sub, email, email_verified, name, picture, last_login_at)
+       VALUES ($1, $2, TRUE, $3, $4, NOW())
+       ON CONFLICT (google_sub) DO UPDATE
+          SET email = EXCLUDED.email, picture = EXCLUDED.picture,
+              name = COALESCE(NULLIF(shop_customers.name, ''), EXCLUDED.name), last_login_at = NOW(), updated_at = NOW()
+       RETURNING *, (xmax = 0) AS is_new`,
+      [g.sub, g.email, g.name || null, g.picture]
     );
-    if (!r.rows.length) return res.status(400).json({ error: 'OTP expired. Request a new one.' });
-    const row = r.rows[0];
+    const c = r.rows[0];
 
-    if (row.attempts >= 5) {
-      await client.query(`UPDATE shop_otps SET used = TRUE WHERE id = $1`, [row.id]);
-      return res.status(429).json({ error: 'Too many attempts. Request a new OTP.' });
-    }
+    // Orders placed earlier without signing in, using this same Google mailbox
+    if (g.ownsEmail) await db.query(`UPDATE shop_orders SET customer_id = $1 WHERE customer_id IS NULL AND customer_email = $2`, [c.id, g.email]);
 
-    if (row.otp_code !== otpInput) {
-      await client.query(`UPDATE shop_otps SET attempts = attempts + 1 WHERE id = $1`, [row.id]);
-      return res.status(400).json({ error: 'Invalid OTP. Please try again.' });
-    }
-
-    // Mark OTP used
-    await client.query(`UPDATE shop_otps SET used = TRUE WHERE id = $1`, [row.id]);
-
-    // Find or create customer
-    await client.query('BEGIN');
-    let customer;
-    const ex = await client.query(`SELECT * FROM shop_customers WHERE phone = $1`, [phone]);
-    if (ex.rows.length) {
-      customer = ex.rows[0];
-      // Optionally update name/email if blank and provided this time
-      const updates = [];
-      const vals = [];
-      if (!customer.name && req.body.name)  { updates.push(`name = $${updates.length + 1}`);  vals.push(String(req.body.name).trim()); }
-      if (!customer.email && req.body.email) { updates.push(`email = $${updates.length + 1}`); vals.push(String(req.body.email).trim().toLowerCase()); }
-      updates.push(`phone_verified = TRUE`, `last_login_at = NOW()`);
-      vals.push(customer.id);
-      await client.query(
-        `UPDATE shop_customers SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $${vals.length}`,
-        vals
-      );
-    } else {
-      const ins = await client.query(
-        `INSERT INTO shop_customers (phone, name, email, phone_verified, last_login_at)
-         VALUES ($1, $2, $3, TRUE, NOW())
-         RETURNING *`,
-        [phone, req.body.name?.trim() || null, req.body.email?.trim().toLowerCase() || null]
-      );
-      customer = ins.rows[0];
-
-      // Backfill: link any prior guest orders with this phone to this new customer
-      await client.query(
-        `UPDATE shop_orders SET customer_id = $1 WHERE customer_phone = $2 AND customer_id IS NULL`,
-        [customer.id, phone]
-      );
-    }
-
-    // Create session token + cookie
     const token = generateToken();
-    await client.query(
+    await db.query(
       `INSERT INTO shop_sessions (token, customer_id, expires_at, user_agent, ip_address)
        VALUES ($1, $2, NOW() + INTERVAL '${SESSION_DAYS} days', $3, $4)`,
-      [token, customer.id, req.headers['user-agent'] || null, (req.ip || '').slice(0, 45)]
+      [token, c.id, req.headers['user-agent'] || null, (req.ip || '').slice(0, 45)]
     );
-    await client.query('COMMIT');
-
     res.cookie(COOKIE_NAME, token, COOKIE_OPTS);
-    res.json({
-      ok: true,
-      customer: {
-        id: customer.id,
-        phone: customer.phone,
-        name: customer.name,
-        email: customer.email,
-      },
-    });
+    res.json({ ok: true, is_new: c.is_new, customer: publicCustomer(c) });
   } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('[SHOP-AUTH] verifyOtp:', err);
-    res.status(500).json({ error: 'Verification failed' });
-  } finally {
-    client.release();
+    console.error('[SHOP-AUTH] googleSignIn:', err.message);
+    res.status(500).json({ error: 'Sign-in is not available just now. Please try again in a minute.' });
   }
 }
 
@@ -252,20 +123,8 @@ function requireShopCustomer(req, res, next) {
 // GET /api/shop/me   — current logged-in customer
 // ─────────────────────────────────────────────────────────────
 async function me(req, res) {
-  if (!req.shopCustomer) return res.json({ logged_in: false });
-  const c = req.shopCustomer;
-  res.json({
-    logged_in: true,
-    customer: {
-      id: c.id,
-      phone: c.phone,
-      name: c.name,
-      email: c.email,
-      total_orders: c.total_orders,
-      total_spent: c.total_spent,
-      created_at: c.created_at,
-    },
-  });
+  if (!req.shopCustomer) return res.json({ logged_in: false, google_client_id: CLIENT_ID });
+  res.json({ logged_in: true, customer: publicCustomer(req.shopCustomer) });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -274,15 +133,24 @@ async function me(req, res) {
 async function updateMe(req, res) {
   try {
     const c = req.shopCustomer;
-    const allowed = ['name', 'email', 'marketing_optin'];
-    const sets = [];
-    const vals = [];
-    for (const k of allowed) {
-      if (req.body[k] !== undefined) {
-        sets.push(`${k} = $${sets.length + 1}`);
-        vals.push(req.body[k]);
-      }
+    const b = req.body || {}, sets = [], vals = [];
+    const set = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+    if (b.name !== undefined) {
+      const name = String(b.name || '').trim().slice(0, 120);
+      if (!name) return res.status(400).json({ error: 'Please enter your name' });
+      set('name', name);
     }
+    if (b.phone !== undefined) {
+      const phone = normalizePhone(b.phone);
+      if (!phone) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+      set('contact_phone', phone);
+    }
+    if (b.pincode !== undefined && b.pincode !== '') {
+      if (!/^[1-9]\d{5}$/.test(String(b.pincode))) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
+      set('pincode', String(b.pincode));
+    }
+    if (b.email !== undefined && !c.google_sub) set('email', String(b.email || '').trim().toLowerCase().slice(0, 255));   // Google customers keep their Google address
+    if (b.marketing_optin !== undefined) set('marketing_optin', !!b.marketing_optin);
     if (!sets.length) return res.status(400).json({ error: 'Nothing to update' });
     vals.push(c.id);
     await db.query(
@@ -376,6 +244,7 @@ async function addAddress(req, res) {
     if (!a.line1 || !a.city || !a.state || !a.pincode) {
       return res.status(400).json({ error: 'line1, city, state, pincode required' });
     }
+    if (!normalizePhone(a.phone) && !req.shopCustomer.phone && !req.shopCustomer.contact_phone) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
     if (a.is_default) {
       await db.query(`UPDATE shop_customer_addresses SET is_default = FALSE WHERE customer_id = $1`, [req.shopCustomer.id]);
     }
@@ -387,7 +256,7 @@ async function addAddress(req, res) {
         req.shopCustomer.id,
         a.label || 'Home',
         a.full_name || req.shopCustomer.name || '',
-        a.phone   || req.shopCustomer.phone,
+        normalizePhone(a.phone) || req.shopCustomer.phone || req.shopCustomer.contact_phone,
         a.line1, a.line2 || '', a.city, a.state, a.pincode, a.country || 'IN',
         !!a.is_default,
       ]
@@ -408,8 +277,9 @@ async function deleteAddress(req, res) {
 }
 
 module.exports = {
-  sendOtp,
-  verifyOtp,
+  ensureSchema,
+  googleSignIn,
+  normalizePhone,
   logout,
   me,
   updateMe,

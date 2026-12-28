@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Knite: Indian RO Water Purifiers by Axios Enterprise LLP</title>
+  <meta name="description" content="Knite is an Indian RO water purifier brand from New Delhi. Who we are, how our purifiers are built, and where we install and service them.">
+  <meta name="author" content="Knite, Axios Enterprise LLP">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://knite.in/about">
+  <link rel="alternate" hreflang="en-IN" href="https://knite.in/about">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knite.in/about">
+  <meta property="og:title" content="About Knite: Indian RO Water Purifiers by Axios Enterprise LLP">
+  <meta property="og:description" content="Knite is an Indian RO water purifier brand from New Delhi. Who we are, how our purifiers are built, and where we install and service them.">
+  <meta property="og:image" content="https://knite.in/og-image.png">
+  <meta property="og:site_name" content="Knite">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://knite.in/og-image.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <!--SSR:head-->
+  <style>
+    .ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;padding-top:44px;padding-bottom:56px}
+    .ab h1{font-size:clamp(30px,3.6vw,48px)}.ab p{color:#38434f;font-size:17px;margin-top:16px;max-width:56ch}
+    .ab img{border-radius:20px;aspect-ratio:4/3;height:auto;object-fit:cover;object-position:84% 50%;width:100%}
+    .why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px}
+    .why div{padding:22px 0;border-top:1px solid var(--line)}.why h3{font-size:18px}.why p{color:var(--muted);margin-top:6px}
+    #areas{background:var(--tile)}
+    .ar{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:center}
+    .ar h2,.jn h2{font-size:clamp(25px,2.6vw,34px)}.ar p{color:var(--muted);margin:12px 0 20px}
+    #coverage-map{height:460px;border-radius:20px;overflow:hidden;background:#dfe5ea;z-index:0}.cov-loading{height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+    .jn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px}.jn p{color:var(--muted);margin:10px 0 18px;max-width:50ch}.jn dl div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.jn dt{color:var(--muted)}
+    @media (max-width:760px){.ab,.ar,.jn{grid-template-columns:minmax(0,1fr);gap:24px}.ab{padding-top:22px;padding-bottom:40px}.why{grid-template-columns:minmax(0,1fr)}.why div{padding:16px 0}#coverage-map{height:340px}}
+  </style>
+</head>
+<body>
+<div id="knite-nav"></div>
+<main>
+  <section class="w ab">
+    <div><h1>Clear limits, clear prices, clear coverage</h1>
+      <p>KNITE is an Indian RO water purifier brand by Axios Enterprise LLP, New Delhi. We make {{model_count}} purifiers across seven ranges, for borewell, tanker and municipal water, plus the filters and spares that keep them running.</p>
+      <p>We started KNITE so that buying the right purifier for your water is simple. Every model says how much TDS it handles, what it costs with taxes, and how long it is covered.</p>
+      <p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-ink" href="/shop">Shop purifiers</a><a class="btn btn-line" href="/contact">Talk to us</a></p></div>
+    <img src="/photos/kitchen-prime.webp" alt="KNITE Prime purifier on a kitchen wall" width="1600" height="800">
+  </section>
+  <section class="w" id="why" style="padding-bottom:64px">
+    <div class="sec-h"><h2>What goes into a KNITE</h2></div>
+    <div class="why">
+      <div><h3>7 to 11 purification stages</h3><p>Sediment and carbon filters, then the RO membrane. UV, UF, copper and alkaline stages vary by model.</p></div>
+      <div><h3>Rated for hard water</h3><p>Every model lists its maximum TDS, so you can match it to your borewell, tanker or municipal supply.</p></div>
+      <div><h3>1 to {{max_coverage}} years of coverage</h3><p>1 year on Core, Flux and Aqua Flux, 2 on Prime and Shield, 4 on Edge and 6 on Edge Max.</p></div>
+      <div><h3>Installed at your doorstep</h3><p>Free with Edge and Edge Max. ₹500–700 by area for other models.</p></div>
+      <div><h3>Taste you can set</h3><p>Flux and Aqua Flux have a manual TDS controller.</p></div>
+      <div><h3>Auto-flush</h3><p>Prime, Shield, Edge and Edge Max rinse the RO membrane automatically, which helps it last longer on hard water.</p></div>
+    </div>
+  </section>
+  <section class="sec" id="areas"><div class="w ar">
+    <div><h2>Service across India</h2><p>We install and repair through local RO technicians. Check how we cover your area.</p>
+      <div class="pin"><form data-pin data-book><input inputmode="numeric" maxlength="6" placeholder="Your 6-digit pincode" aria-label="Your 6-digit pincode" autocomplete="postal-code"><button type="submit">Check</button></form><output aria-live="polite"></output></div></div>
+    <div id="coverage-map" role="img" aria-label="Map of cities with KNITE technicians"><div class="cov-loading">Loading map…</div></div>
+  </div></section>
+  <section class="sec"><div class="w jn">
+    <div><h2>Are you an RO technician?</h2><p>Join our service network and get installation and repair jobs near you.</p><a class="btn btn-line" href="/partner">Become a service partner</a></div>
+    <dl><div><dt>Company</dt><dd>Axios Enterprise LLP</dd></div><div><dt>Based in</dt><dd>New Delhi, India</dd></div><div><dt>Phone</dt><dd><a href="tel:+919196068335">+91 91960 68335</a></dd></div><div><dt>Email</dt><dd><a href="mailto:support@knite.in">support@knite.in</a></dd></div></dl>
+  </div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script>
+  (function initCoverageMap() {
+    function start() {
+      if (typeof L === 'undefined') return setTimeout(start, 100);
+      var mapEl = document.getElementById('coverage-map');
+      if (!mapEl) return;
+      fetch('/coverage-data.json').then(function (r) { return r.json(); }).then(function (data) {
+        mapEl.innerHTML = '';
+        var map = L.map('coverage-map', { renderer: L.canvas(), zoomControl: true, scrollWheelZoom: false }).setView([22.5, 80], 4.4);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 12, minZoom: 4
+        }).addTo(map);
+        map.setMaxBounds([[5, 65], [40, 100]]);
+        (data.cities || []).forEach(function (c) {
+          var r = Math.max(3, Math.min(14, 2.4 + Math.sqrt(c.count) * 0.9));
+          L.circleMarker([c.lat, c.lng], { radius: r, fillColor: '#c07a4a', color: '#8c5a3c', weight: 1, opacity: 0.85, fillOpacity: 0.55 })
+            .bindTooltip('<strong>' + c.city + '</strong>, ' + c.state, { direction: 'top', offset: [0, -4] }).addTo(map);
+        });
+        map.on('focus', function () { map.scrollWheelZoom.enable(); });
+        map.on('blur', function () { map.scrollWheelZoom.disable(); });
+      }).catch(function () { mapEl.innerHTML = '<div class="cov-loading">Coverage map unavailable right now.</div>'; });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+</script>
+</body>
+</html>

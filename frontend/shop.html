@@ -1,14 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Shop Knite — Redirecting…</title>
-<meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://knite.in/#products">
-<meta http-equiv="refresh" content="0; url=/#products">
-<script>window.location.replace('/#products');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop RO Water Purifiers, Filters and Spares | Knite</title>
+  <meta name="description" content="All Knite RO water purifiers and spares: prices from ₹{{min_price}}, TDS limits, tank sizes and coverage compared side by side.">
+  <meta name="author" content="Knite, Axios Enterprise LLP">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://knite.in/shop">
+  <link rel="alternate" hreflang="en-IN" href="https://knite.in/shop">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knite.in/shop">
+  <meta property="og:title" content="Shop RO Water Purifiers, Filters and Spares | Knite">
+  <meta property="og:description" content="All Knite RO water purifiers and spares: prices from ₹{{min_price}}, TDS limits, tank sizes and coverage compared side by side.">
+  <meta property="og:image" content="https://knite.in/og-image.png">
+  <meta property="og:site_name" content="Knite">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://knite.in/og-image.png">
+  <!--SSR:head-->
+  <style>
+    .shop-h{padding:28px 0 20px}
+    .shop-h h1{font-size:clamp(28px,3vw,40px)}
+    .shop-bar{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:28px}
+    .shop-bar>a{flex:none}
+    .cmp-wrap{overflow-x:auto;margin:0 -24px;padding:0 24px}
+    .cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;font-size:15px}
+    .cmp td,.cmp th{text-align:left;padding:14px 16px 14px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400}
+    .cmp thead td,.cmp thead th{vertical-align:bottom}
+    .cmp thead a{font:600 16px 'Poppins',sans-serif;text-decoration:none;display:block}
+    .cmp thead a:hover{color:var(--copper-d)}
+    .cmp thead img{width:92px;height:92px;mix-blend-mode:multiply;margin:0 0 8px -8px}
+    .cmp tbody th,.cmp thead td{position:sticky;left:0;background:#fff;width:150px;font-weight:600;z-index:1}
+    @media (max-width:760px){.shop-h{padding:20px 0 14px}.shop-bar{display:block;margin-bottom:20px}.shop-bar>a{display:inline-block;margin-top:14px}
+      .cmp-wrap{margin:0 -16px;padding:0 0 0 16px}.cmp{font-size:14px;min-width:980px}.cmp tbody th,.cmp thead td{width:112px;padding-right:10px}}
+  </style>
 </head>
 <body>
-<p>Redirecting to <a href="/#products">Knite products</a>…</p>
+<div id="knite-nav"></div>
+<main class="w">
+  <div class="shop-h"><h1>Shop KNITE</h1><p id="searchNote" hidden style="margin-top:10px"></p></div>
+  <section id="purifiers" aria-label="Water purifiers">
+    <div class="shop-bar"><div class="chips scroll" id="shopFilters" role="group" aria-label="Filter purifiers">
+      <button type="button" class="chip" data-f="all" aria-pressed="true">All purifiers</button>
+      <button type="button" class="chip" data-f="under" aria-pressed="false">Under ₹10,000</button>
+      <button type="button" class="chip" data-f="copper" aria-pressed="false">Copper and alkaline</button>
+      <button type="button" class="chip" data-f="long" aria-pressed="false">2+ years covered</button>
+      <button type="button" class="chip" data-f="free" aria-pressed="false">Free installation</button>
+    </div><a class="link" href="#spares">Go to spares</a></div>
+    <div class="grid range">
+<!--SSR:families-shop-->
+    </div>
+  </section>
+  <section class="sec" id="compare">
+    <div class="sec-h"><div><h2>Compare all purifiers</h2><p>Can’t decide? <a href="/find">Answer four questions</a> and we’ll match one to your water.</p></div></div>
+    <div class="cmp-wrap" tabindex="0" role="region" aria-label="Comparison table">
+<!--SSR:compare-->
+    </div>
+  </section>
+  <section class="sec" id="spares" style="padding-top:0">
+    <div class="sec-h"><div><h2>Filters, spares and service kits</h2><p>They fit most domestic RO purifiers, KNITE or not. Not sure? <a href="https://wa.me/919196068335?text=Hi%20KNITE%2C%20which%20spare%20fits%20my%20RO%3F" target="_blank" rel="noopener">Send us a photo on WhatsApp</a>.</p></div></div>
+    <div class="grid">
+<!--SSR:spares-->
+    </div>
+  </section>
+</main>
 </body>
 </html>

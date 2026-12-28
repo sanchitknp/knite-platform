@@ -6,6 +6,7 @@ const wa = require('../services/whatsappService');
 const { broadcastJob } = require('../services/flows/installationFlow');
 const geocoder = require('../services/geocoder');
 const places = require('../services/placesService');
+const placeFinder = require('../services/placeFinder');
 
 // ── Dashboard Stats ──
 async function getStats(req, res) {
@@ -40,7 +41,7 @@ async function getUnit(req, res) {
   const result = await db.query(
     `SELECT u.*, c.phone as customer_phone, z.name as zone_name
      FROM units u LEFT JOIN customers c ON c.id = u.customer_id LEFT JOIN zones z ON z.id = u.zone_id
-     WHERE u.id = $1 OR u.unit_id = $1`,
+     WHERE u.id::text = $1 OR u.unit_id = $1`,
     [req.params.id]
   );
   if (!result.rows[0]) return res.status(404).json({ error: 'Unit not found' });
@@ -478,6 +479,16 @@ async function getJobOffers(req, res) {
   res.json(r.rows);
 }
 
+// ── One place on the map from a pincode, a Google Maps link (short ones too), lat,lng or an area name ──
+// GET /api/admin/locate?q=
+async function locatePlace(req, res) {
+  try { res.json(await placeFinder.find(req.query.q)); }
+  catch (e) {
+    if (!e.status) console.error('[LOCATE]', e.message);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not look up that place just now. Please try again.' });
+  }
+}
+
 // ── Nearest service leads (technicians) by lat/lng from ro_service_leads ──
 async function findNearestLeads(req, res) {
   const lat = parseFloat(req.query.lat);
@@ -800,6 +811,6 @@ module.exports = {
   getZones, getRecentMessages,
   getMaintenanceSchedules, getLedger, markSettled,
   getCustomers, getJobSuggestions, sendManualOffer, getJobOffers, updateLeadContact,
-  findNearestLeads, addLeadComment, editLeadComment, deleteLeadComment,
+  locatePlace, findNearestLeads, addLeadComment, editLeadComment, deleteLeadComment,
   fetchRoLeadsByPincode, listRoLeads, inviteRoLead,
 };

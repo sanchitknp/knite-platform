@@ -8,34 +8,33 @@
 const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
-const invoiceGen = require('../services/invoiceGenerator');
+const { ownsOrder } = require('./shopController');
 
 // Generate the customer-facing return URL after they finish payment on Cashfree's page
-function returnUrlFor(orderRow, customer) {
-  const phone = String(customer?.phone || '').replace(/[^0-9]/g, '').slice(-10);
-  // Order tracking page; we'll verify status server-side again when this loads
-  return `https://knite.in/order.html?id=${orderRow.id}&phone=${phone}&pay=1`;
+function returnUrlFor(order) {
+  // Order page; it checks the payment with us again when it loads
+  return `https://knite.in/order.html?id=${order.id}&key=${order.access_key || ''}&pay=1`;
+}
+
+// The order, if it belongs to the signed-in customer or the private order key was sent
+async function ownOrder(req, res) {
+  const id = parseInt(req.body.order_id, 10);
+  if (!id) { res.status(400).json({ error: 'order_id required' }); return null; }
+  const r = await pool.query(
+    `SELECT id, order_number, total_amount, customer_id, customer_name, customer_email, customer_phone, payment_status, payment_method, cashfree_order_id, access_key
+       FROM shop_orders WHERE id = $1`, [id]);
+  if (!r.rows.length || !ownsOrder(r.rows[0], req, req.body.order_key)) { res.status(404).json({ error: 'Order not found' }); return null; }
+  return r.rows[0];
 }
 
 // POST /api/shop/payment/create-order   { order_id }   (uses shop_orders.id)
 async function createOrder(req, res) {
   try {
     if (!cf.isConfigured()) {
-      return res.status(503).json({ error: 'Payments temporarily unavailable. Please use Cash on Delivery.' });
+      return res.status(503).json({ error: 'Online payment is not available just now' });
     }
-    const customer = req.shopCustomer;
-    if (!customer) return res.status(401).json({ error: 'Login required' });
-
-    const orderId = parseInt(req.body.order_id, 10);
-    if (!orderId) return res.status(400).json({ error: 'order_id required' });
-
-    const oR = await pool.query(
-      `SELECT id, order_number, total_amount, customer_id, payment_status, payment_method
-       FROM shop_orders WHERE id = $1 AND customer_id = $2 LIMIT 1`,
-      [orderId, customer.id]
-    );
-    if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-    const order = oR.rows[0];
+    const order = await ownOrder(req, res);
+    if (!order) return;
 
     if (order.payment_status === 'paid') {
       return res.status(409).json({ error: 'Order already paid' });
@@ -44,16 +43,23 @@ async function createOrder(req, res) {
     // Cashfree wants a unique order_id; use our order_number (also short-circuit if we already created one)
     const cfOrderId = order.order_number;
 
+    // Paying again for the same order: Cashfree refuses a second order with the same number, so continue the open one
+    const open = order.cashfree_order_id ? await cf.getOrder(cfOrderId).catch(() => null) : null;
+    if (open?.order_status === 'PAID') { await markPaid(order.id, open, 'verify'); return res.status(409).json({ error: 'This order is already paid. Refresh the page' }); }
+    if (open?.order_status === 'ACTIVE' && open.payment_session_id) {
+      return res.json({ ok: true, order_id: order.id, cf_order_id: cfOrderId, payment_session_id: open.payment_session_id, mode: cf.MODE, amount: Number(order.total_amount) });
+    }
+
     const cfOrder = await cf.createOrder({
       orderId: cfOrderId,
       amount: Number(order.total_amount),
       customer: {
-        id: 'cust_' + customer.id,
-        name: customer.name || 'Knite Customer',
-        email: customer.email || `customer${customer.id}@knite.in`,
-        phone: customer.phone,
+        id: order.customer_id ? 'cust_' + order.customer_id : 'guest_' + order.id,
+        name: order.customer_name,
+        email: order.customer_email,
+        phone: order.customer_phone,
       },
-      returnUrl: returnUrlFor(order, customer),
+      returnUrl: returnUrlFor(order),
       note: `Knite order ${order.order_number}`,
     });
 
@@ -88,25 +94,14 @@ async function createOrder(req, res) {
 async function verifyPayment(req, res) {
   try {
     if (!cf.isConfigured()) return res.status(503).json({ error: 'Payments unavailable' });
-    const customer = req.shopCustomer;
-    if (!customer) return res.status(401).json({ error: 'Login required' });
-
-    const orderId = parseInt(req.body.order_id, 10);
-    if (!orderId) return res.status(400).json({ error: 'order_id required' });
-
-    const oR = await pool.query(
-      `SELECT id, order_number, cashfree_order_id, payment_status, customer_id
-       FROM shop_orders WHERE id = $1 AND customer_id = $2`,
-      [orderId, customer.id]
-    );
-    if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-    const order = oR.rows[0];
+    const order = await ownOrder(req, res);
+    if (!order) return;
 
     if (order.payment_status === 'paid') {
       return res.json({ ok: true, payment_status: 'paid' });
     }
 
-    const cfOrderId = order.cashfree_order_id || order.order_number;
+    const cfOrderId = order.order_number;   // the number we gave Cashfree (cashfree_order_id holds their own reference)
     const cfData = await cf.getOrder(cfOrderId);
     // cfData.order_status is "PAID" | "ACTIVE" | "EXPIRED"
 
@@ -135,10 +130,15 @@ async function markPaid(orderId, cfData, source) {
          cashfree_payment_id = COALESCE(cashfree_payment_id, $2),
          status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END
      WHERE id = $1 AND payment_status != 'paid'
-     RETURNING id, order_number, customer_id, total_amount`,
+     RETURNING id, order_number, customer_name, customer_phone, total_amount, access_key`,
     [orderId, cfData?.cf_order_id || cfData?.cf_payment_id || null]
   );
   if (!r.rows.length) return false; // already paid
+
+  await pool.query(
+    `UPDATE products p SET stock = GREATEST(p.stock - i.q, 0)
+       FROM (SELECT product_id, SUM(quantity) AS q FROM shop_order_items WHERE order_id = $1 GROUP BY product_id) i
+      WHERE p.id = i.product_id`, [orderId]);
 
   await pool.query(
     `INSERT INTO payment_events (order_id, cashfree_order_id, event_type, source, raw_payload, signature_ok)
@@ -150,14 +150,14 @@ async function markPaid(orderId, cfData, source) {
   setImmediate(async () => {
     try {
       const orderRow = r.rows[0];
-      const c = await pool.query(`SELECT phone, name FROM shop_customers WHERE id = $1`, [orderRow.customer_id]);
-      const phone = c.rows[0]?.phone;
-      const name  = c.rows[0]?.name || 'Customer';
+      const phone = orderRow.customer_phone, name = orderRow.customer_name || 'Customer';
+      await wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
+        `✅ *Payment received — ${orderRow.order_number}*\n${name} · +91${phone}\n₹${Number(orderRow.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`, { line: 'service' });
       if (phone) {
         await wa.sendText('91' + phone,
           `✅ *Payment received — thank you, ${name}!*\n\n` +
           `Order *${orderRow.order_number}* — ₹${Number(orderRow.total_amount).toLocaleString('en-IN')}\n\n` +
-          `Your Knite RO will ship in 2-3 days. Track it any time at https://knite.in/order.html?id=${orderRow.id}`,
+          `Your Knite RO will ship in 2-3 days. Track it any time at https://knite.in/order.html?id=${orderRow.id}${orderRow.access_key ? '&key=' + orderRow.access_key : ''}`,
           { line: 'tech' }
         );
       }

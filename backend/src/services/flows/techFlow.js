@@ -793,6 +793,77 @@ async function handleCompletionPhoto(phone, mediaId, ctx) {
     return;
   }
 
+  // One more step before the job is submitted: the TDS reading of the customer's water.
+  // These readings power the TDS estimate on knite.in (see waterController.js).
+  await session.setSession(phone, { flow: 'tech_job', step: 'awaiting_tds', context_data: { ...ctx, photos } });
+  await wa.sendButtons(phone,
+    `📸 Both photos received.\n\n💧 *Last step:* what does your TDS meter show for the customer's *input water* (before the purifier)?\n\nReply with just the number, e.g. *850*.`,
+    [{ id: 'TDS_SKIP', title: 'Skip' }],
+    TLINE
+  );
+}
+
+// Technician replies with the TDS meter reading (or Skip).
+async function handleTdsReading(phone, text, ctx) {
+  const t = String(text || '').trim();
+  if (/^(TDS_SKIP|skip)$/i.test(t)) return finishCompletion(phone, { ...ctx, tds: null });
+  const m = /^(\d{1,5})\s*(ppm)?$/i.exec(t);
+  const n = m ? parseInt(m[1], 10) : NaN;
+  if (!(n >= 5 && n <= 8000)) {
+    await wa.sendText(phone, `Please send just the number your TDS meter shows, e.g. *850*. Or reply *SKIP*.`, TLINE);
+    return;
+  }
+  await session.setSession(phone, { flow: 'tech_job', step: 'awaiting_water_source', context_data: { ...ctx, tds: n } });
+  await sendWaterSourceButtons(phone, n);
+}
+
+async function sendWaterSourceButtons(phone, n) {
+  await wa.sendButtons(phone,
+    `💧 TDS *${n}* noted. Where does this water come from?`,
+    [{ id: 'WSRC_BOREWELL', title: 'Borewell' }, { id: 'WSRC_MUNICIPAL', title: 'Municipal' }, { id: 'WSRC_TANKER', title: 'Tanker' }],
+    TLINE
+  );
+}
+
+// Technician picks the water source; then the job is submitted as before.
+async function handleWaterSource(phone, text, ctx) {
+  const t = String(text || '').trim();
+  const m = /^(?:WSRC_)?(BOREWELL|MUNICIPAL|TANKER)$/i.exec(t);
+  if (!m) { await sendWaterSourceButtons(phone, ctx.tds); return; }
+  return finishCompletion(phone, { ...ctx, water_source: m[1].toLowerCase() });
+}
+
+// Best effort: a failed save never blocks the job or the technician's payment.
+async function saveWaterReading(ctx) {
+  try {
+    const r = await db.query(
+      `SELECT u.id AS unit_id, u.install_address->>'pincode' AS pincode
+         FROM jobs j JOIN units u ON u.id = j.unit_id WHERE j.id = $1`,
+      [ctx.job_id]
+    );
+    const row = r.rows[0] || {};
+    const pincode = String(row.pincode || '').replace(/[^0-9]/g, '').slice(0, 6) || null;
+    let city = null, state = null;
+    if (pincode) {
+      try {
+        const p = await db.query(`SELECT city, state FROM india_pincodes WHERE pincode = $1 LIMIT 1`, [pincode]);
+        if (p.rows[0]) { city = p.rows[0].city; state = p.rows[0].state; }
+      } catch (e) { /* india_pincodes optional */ }
+    }
+    await db.query(
+      `INSERT INTO water_readings (job_id, unit_id, technician_id, pincode, city, state, source, tds_ppm)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [ctx.job_id, row.unit_id || null, ctx.tech_id || null, pincode, city, state, ctx.water_source || null, ctx.tds]
+    );
+  } catch (e) {
+    console.error('[WATER] TDS reading not saved for job %s: %s', ctx.job_id, e.message);
+  }
+}
+
+async function finishCompletion(phone, ctx) {
+  const photos = ctx.photos || [];
+  if (ctx.tds) await saveWaterReading(ctx);
+
   await db.query(
     `UPDATE jobs SET status = 'pending_verification', proof_photos = $1, updated_at = now() WHERE id = $2`,
     [JSON.stringify(photos), ctx.job_id]
@@ -808,7 +879,7 @@ async function handleCompletionPhoto(phone, mediaId, ctx) {
 
   await db.query(
     `SELECT log_job_event($1, 'work_completed', 'in_progress', 'pending_verification', 'technician', $2, $3)`,
-    [ctx.job_id, ctx.tech_id, JSON.stringify({ photos })]
+    [ctx.job_id, ctx.tech_id, JSON.stringify({ photos, tds: ctx.tds || null, water_source: ctx.water_source || null })]
   );
 
   await session.clearSession(phone);
@@ -886,5 +957,7 @@ module.exports = {
   handleArrived,
   handleOTPVerification,
   handleCompletionPhoto,
+  handleTdsReading,
+  handleWaterSource,
   handleAdminApproval,
 };

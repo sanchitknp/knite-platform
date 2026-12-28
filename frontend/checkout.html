@@ -66,26 +66,32 @@
     .place-btn:disabled{opacity:0.6;cursor:not-allowed}
     .secure{font-size:11px;color:#94a3b8;text-align:center;margin-top:10px}
 
+    #guest-banner:not([hidden]){display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap;background:#f1f2f4;border-radius:16px;padding:16px 20px;font-size:15px;color:#38434f;margin-bottom:20px}
+    #guest-banner>div:first-child{flex:1 1 320px}#g-btn{width:260px;min-height:40px;color-scheme:light}
+    .hint{font-size:13px;color:#55606e;margin-top:6px}
     .loading{padding:60px;text-align:center;color:#94a3b8}
 
     .err-bar{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
   </style>
-  <script src="/nav.js?v=20261224" defer></script>
+  <link rel="stylesheet" href="/inner.css?v=20261226">
+  <script src="/nav.js?v=20261228" defer></script>
+  <script src="/google-signin.js?v=20261228"></script>
   <!-- Cashfree Checkout JS SDK -->
   <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 </head>
-<body>
+<body data-p="checkout">
 
 <div id="knite-nav"></div>
 
 <div class="wrap">
   <h1>Checkout</h1>
-  <p class="sub">Complete your order — no account required.</p>
+  <p class="sub">Enter your address, then pay securely.</p>
 
   <div class="err-bar" id="err-bar"></div>
 
-  <div id="guest-banner" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 16px;font-size:13px;color:#075985;margin-bottom:18px">
-    💡 Already have a Knite account? <a href="/login.html?next=/checkout.html" style="color:#0369a1;font-weight:600">Sign in</a> to use saved addresses & track orders easily.
+  <div id="guest-banner" hidden>
+    <div><strong>Have a Google account?</strong> Sign in to fill in your details and see your orders later. You can also just carry on below.</div>
+    <div id="g-btn"></div>
   </div>
 
   <div id="root"><div class="loading">Loading…</div></div>
@@ -99,23 +105,20 @@ let cartData = null;
 
 let LOGGED_IN_CUSTOMER = null;
 let SAVED_ADDRESSES = [];
+let PLACED = null;
 
 async function init(){
   const cart = getCart();
   if(!cart.length){ window.location.href = '/cart.html'; return; }
 
-  // Sign-in is mandatory to checkout
-  try {
-    const meR = await fetch('/api/shop/me', { credentials:'include' });
-    const meData = await meR.json();
-    if (!meData.logged_in) {
-      window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
-      return;
-    }
-    LOGGED_IN_CUSTOMER = meData.customer;
-  } catch (e) {
-    window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
-    return;
+  // Signing in is optional
+  let me = {};
+  try { me = await (await fetch('/api/shop/me', { credentials:'include' })).json(); } catch (e) {}
+  LOGGED_IN_CUSTOMER = me.logged_in ? me.customer : null;
+  // The Google button can't work inside the Instagram and Facebook apps, so it isn't shown there
+  if (!LOGGED_IN_CUSTOMER && !kniteGoogle.inApp && me.google_client_id) {
+    document.getElementById('guest-banner').hidden = false;
+    kniteGoogle.button(document.getElementById('g-btn'), { clientId: me.google_client_id, onDone: signedIn, onError: () => { document.getElementById('guest-banner').hidden = true; } });
   }
 
   // Cart validation + saved addresses
@@ -125,7 +128,7 @@ async function init(){
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ items: cart })
       }),
-      fetch('/api/shop/my-addresses', { credentials:'include' }),
+      LOGGED_IN_CUSTOMER ? fetch('/api/shop/my-addresses', { credentials:'include' }) : { ok:false },
     ]);
     if(!vR.ok) throw new Error('HTTP '+vR.status);
     cartData = await vR.json();
@@ -134,80 +137,40 @@ async function init(){
     render();
     autoFill();
   } catch (err) {
-    document.getElementById('root').innerHTML = '<div class="loading">Failed: '+err.message+'</div>';
+    document.getElementById('root').innerHTML = '<div class="loading">We couldn’t load the checkout just now. Please refresh the page.</div>';
   }
+}
+
+// Signed in while on this page: fill the empty boxes and keep what was already typed
+async function signedIn(d) {
+  LOGGED_IN_CUSTOMER = d.customer;
+  document.getElementById('guest-banner').hidden = true;
+  try { const r = await fetch('/api/shop/my-addresses', { credentials:'include' }); if (r.ok) SAVED_ADDRESSES = await r.json(); } catch (e) {}
+  autoFill();
 }
 
 function autoFill() {
   const form = document.getElementById('checkout-form');
   if (!form) return;
-  // Show "sign in" banner only for guests
-  document.getElementById('guest-banner').style.display = LOGGED_IN_CUSTOMER ? 'none' : 'block';
-  // Update the nav account chip
-  if (LOGGED_IN_CUSTOMER) {
-    const link = document.getElementById('account-link');
-    const lbl  = document.getElementById('account-label');
-    if (link && lbl) {
-      link.href = '/account.html';
-      lbl.textContent = LOGGED_IN_CUSTOMER.name ? LOGGED_IN_CUSTOMER.name.split(' ')[0] : 'Account';
-    }
-  }
-  if (LOGGED_IN_CUSTOMER) {
-    if (LOGGED_IN_CUSTOMER.name)  form.name.value  = LOGGED_IN_CUSTOMER.name;
-    if (LOGGED_IN_CUSTOMER.email) form.email.value = LOGGED_IN_CUSTOMER.email;
-    form.phone.value = LOGGED_IN_CUSTOMER.phone;
-  }
-  // If a default saved address exists, populate it
+  const c = LOGGED_IN_CUSTOMER || {};
+  const fill = (name, v) => { if (v && !form.elements[name].value) form.elements[name].value = v; };
+  fill('name', c.name); fill('email', c.email); fill('phone', c.phone);
   const def = SAVED_ADDRESSES.find(a => a.is_default) || SAVED_ADDRESSES[0];
-  if (def) {
-    form.line1.value = def.line1 || '';
-    form.line2.value = def.line2 || '';
-    form.city.value  = def.city  || '';
-    form.state.value = def.state || '';
-    form.pincode.value = def.pincode || '';
-  }
+  if (def && !form.elements.line1.value) ['line1','line2','city','state','pincode'].forEach(k => fill(k, def[k]));
+  else fill('pincode', c.pincode);
 }
 
 function render(){
-  // Show name/email fields only if missing on the customer record; otherwise show a compact "ordering as" summary.
-  const c = LOGGED_IN_CUSTOMER || {};
-  const hasName  = !!(c.name  && c.name.trim());
-  const hasEmail = !!(c.email && c.email.trim());
-  const hasPhone = !!c.phone;
-  const showContactFields = !(hasName && hasEmail && hasPhone);
-
   document.getElementById('root').innerHTML = `
     <div class="layout">
       <form id="checkout-form" onsubmit="placeOrder(event)">
         <div class="card">
           <h2><span class="num">1</span>Contact</h2>
-          ${!showContactFields ? `
-            <div id="contact-summary" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-              <div style="font-size:14px;line-height:1.7">
-                <div style="font-weight:600;color:#0a1628">${escHtml(c.name)}</div>
-                <div style="color:#64748b">+91 ${escHtml(c.phone)} · ${escHtml(c.email)}</div>
-              </div>
-              <a href="#" onclick="event.preventDefault();editContact()" style="color:#0369a1;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap">Edit ↻</a>
-              <!-- hidden inputs so form.serialize works -->
-              <input type="hidden" name="name"  value="${escAttr(c.name)}">
-              <input type="hidden" name="phone" value="${escAttr(c.phone)}">
-              <input type="hidden" name="email" value="${escAttr(c.email)}">
-            </div>
-            <div id="contact-fields" style="display:none">
-              <div class="row">
-                <div class="field"><label>Full Name *</label><input name="name_edit" placeholder="As on your address" value="${escAttr(c.name)}"></div>
-                <div class="field"><label>Phone (WhatsApp)</label><input value="${escAttr(c.phone)}" disabled></div>
-              </div>
-              <div class="field"><label>Email *</label><input name="email_edit" type="email" value="${escAttr(c.email)}"></div>
-            </div>
-          ` : `
-            <div class="row">
-              <div class="field"><label>Full Name *</label><input name="name" required placeholder="As on your address" value="${escAttr(c.name || '')}"></div>
-              <div class="field"><label>Phone (WhatsApp) *</label><input name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile" value="${escAttr(c.phone || '')}" ${hasPhone ? 'readonly' : ''}></div>
-            </div>
-            <div class="field"><label>Email *</label><input name="email" type="email" required placeholder="for order updates" value="${escAttr(c.email || '')}"></div>
-            <p style="font-size:12px;color:#94a3b8;margin-top:6px">We'll save these for your next order so you don't have to re-enter.</p>
-          `}
+          <div class="row">
+            <div class="field"><label for="c-name">Full name *</label><input id="c-name" name="name" required maxlength="120" autocomplete="name" placeholder="As on your address"></div>
+            <div class="field"><label for="c-phone">Mobile number *</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="18" placeholder="10-digit number"><p class="hint">For delivery, installation and tracking your order.</p></div>
+          </div>
+          <div class="field"><label for="c-email">Email *</label><input id="c-email" name="email" type="email" autocomplete="email" required placeholder="For your invoice"></div>
         </div>
 
         <div class="card">
@@ -253,19 +216,21 @@ function render(){
         <h2>Order Summary</h2>
         ${cartData.items.map(i => `
           <div class="summary-item">
-            <div class="name">${i.name} <span class="qty">× ${i.quantity}</span></div>
+            <div class="name">${escHtml(i.name)} <span class="qty">× ${i.quantity}</span></div>
             <div>${FMT(i.line_total)}</div>
           </div>`).join('')}
         <div class="summary-row"><span>Subtotal</span><span>${FMT(cartData.subtotal)}</span></div>
         <div class="summary-row"><span>GST</span><span>${FMT(cartData.tax)}</span></div>
         <div class="summary-row"><span>Shipping</span><span>${cartData.shipping > 0 ? FMT(cartData.shipping) : 'FREE'}</span></div>
         <div class="summary-row total"><span>Total</span><span>${FMT(cartData.total)}</span></div>
-        <button class="place-btn" id="placeBtn" onclick="document.getElementById('checkout-form').requestSubmit()">Place Order →</button>
+        <button class="place-btn" id="placeBtn" onclick="placeClick()">Place order</button>
         <div class="secure">🔒 Your details are encrypted · No card data stored</div>
       </div>
     </div>
   `;
 }
+
+function placeClick(){ if (PLACED) placeOrder(); else document.getElementById('checkout-form').requestSubmit(); }
 
 function selectPay(input){
   document.querySelectorAll('.pay-opt').forEach(el => el.classList.remove('selected'));
@@ -274,43 +239,29 @@ function selectPay(input){
 
 // ── helpers + edit toggle ──
 function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function escAttr(s){return escHtml(s)}
-function editContact(){
-  document.getElementById('contact-summary').style.display='none';
-  document.getElementById('contact-fields').style.display='';
-}
-
 async function placeOrder(e){
-  e.preventDefault();
+  if (e) e.preventDefault();
   const form = document.getElementById('checkout-form');
   const data = new FormData(form);
   const btn = document.getElementById('placeBtn');
   const err = document.getElementById('err-bar');
   err.style.display = 'none';
 
-  // If user opened the Edit panel, prefer those values
-  const editedName  = data.get('name_edit');
-  const editedEmail = data.get('email_edit');
-  const finalName  = (editedName && String(editedName).trim()) || data.get('name');
-  const finalEmail = (editedEmail && String(editedEmail).trim()) || data.get('email');
-  const finalPhone = data.get('phone');
-
-  // If logged-in customer's name/email differ from what they just typed, persist them
-  if (LOGGED_IN_CUSTOMER) {
-    const patches = {};
-    if (finalName  && finalName  !== LOGGED_IN_CUSTOMER.name)  patches.name  = finalName;
-    if (finalEmail && finalEmail !== LOGGED_IN_CUSTOMER.email) patches.email = finalEmail;
-    if (Object.keys(patches).length) {
-      fetch('/api/shop/me', { method:'PATCH', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify(patches) }).catch(()=>{});
-    }
+  let phone = '';
+  if (!PLACED) {
+  phone = String(data.get('phone')).replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,'');
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    err.textContent = 'Please enter a valid 10-digit mobile number.'; err.style.display = 'block';
+    form.elements.phone.focus(); return;
+  }
   }
 
-  const payload = {
+  const payload = PLACED ? null : {
     items: getCart(),
     customer: {
-      name: finalName,
-      email: finalEmail,
-      phone: finalPhone,
+      name: data.get('name').trim(),
+      email: data.get('email').trim(),
+      phone,
     },
     shipping_address: {
       line1: data.get('line1'),
@@ -320,67 +271,39 @@ async function placeOrder(e){
       pincode: data.get('pincode'),
       country: 'IN',
     },
-    payment_method: data.get('payment_method') || 'cod',
+    payment_method: 'online',
     notes: data.get('notes') || '',
   };
 
   btn.disabled = true;
-  btn.textContent = 'Placing order…';
   try {
-    const r = await fetch('/api/shop/orders', {
-      method:'POST',
-      credentials:'include',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(payload)
-    });
-    if (r.status === 401) {
-      window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
-      return;
+    // One order per checkout: pressing the button again after a payment problem pays for the same order
+    if (!PLACED) {
+      btn.textContent = 'Placing order…';
+      const r = await fetch('/api/shop/orders', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      const body = await r.json();
+      if(!r.ok || !body.ok) throw new Error(body.error || 'The order didn’t go through. Please try again.');
+      PLACED = body;
+      form.querySelectorAll('input,select,textarea').forEach(x => { x.disabled = true; });
+      localStorage.removeItem(CART_KEY);
+      if (window.kniteUpdateCart) window.kniteUpdateCart();
     }
-    const body = await r.json();
-    if(!r.ok || !body.ok) throw new Error(body.error || 'Order failed');
-
-    // Clear cart (we have the order in DB now)
-    localStorage.removeItem(CART_KEY);
-    if (window.kniteUpdateCart) window.kniteUpdateCart();
-
-    // ── ONLINE PAYMENT branch ──
-    if (payload.payment_method === 'online') {
-      btn.textContent = 'Redirecting to payment…';
-      try {
-        const cR = await fetch('/api/shop/payment/create-order', {
-          method:'POST', credentials:'include',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ order_id: body.order_id })
-        });
-        const cBody = await cR.json();
-        if (!cR.ok || !cBody.payment_session_id) throw new Error(cBody.error || 'Could not start payment');
-
-        // Open Cashfree hosted checkout
-        if (typeof Cashfree !== 'function') throw new Error('Payment SDK failed to load');
-        const cashfree = await Cashfree({ mode: cBody.mode === 'production' ? 'production' : 'sandbox' });
-        await cashfree.checkout({
-          paymentSessionId: cBody.payment_session_id,
-          redirectTarget: '_self',  // full-page redirect (mobile-friendly + iOS-safe)
-        });
-        // On _self, Cashfree replaces the page; this code path won't execute further.
-        return;
-      } catch (e) {
-        err.textContent = '⚠️ Payment could not be initiated: ' + e.message + ' — your order is saved, you can pay later.';
-        err.style.display = 'block';
-        btn.disabled = false; btn.textContent = 'Retry Payment';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-    }
-
-    // ── COD branch ──
-    window.location.href = `/order.html?id=${body.order_id}&phone=${payload.customer.phone.replace(/[^0-9]/g,'').slice(-10)}&new=1`;
+    btn.textContent = 'Opening payment…';
+    const cR = await fetch('/api/shop/payment/create-order', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ order_id: PLACED.order_id, order_key: PLACED.order_key }) });
+    const cBody = await cR.json();
+    if (!cR.ok || !cBody.payment_session_id) throw new Error(cBody.error || 'Could not start the payment');
+    if (typeof Cashfree !== 'function') throw new Error('The payment page didn’t load');
+    const cashfree = await Cashfree({ mode: cBody.mode === 'production' ? 'production' : 'sandbox' });
+    await cashfree.checkout({ paymentSessionId: cBody.payment_session_id, redirectTarget: '_self' });   // full page, works on phones
   } catch (e) {
-    err.textContent = '⚠️ ' + e.message;
+    err.textContent = e.message;
+    if (PLACED) {
+      err.textContent = e.message + '. Your order ' + PLACED.order_number + ' is saved, press “Pay now” to try again, or ';
+      const a = document.createElement('a'); a.href = PLACED.tracking_url; a.textContent = 'open your order'; a.style.textDecoration = 'underline'; err.append(a, '.');
+    }
     err.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Place Order →';
+    btn.textContent = PLACED ? 'Pay now' : 'Place order';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

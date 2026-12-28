@@ -69,83 +69,271 @@ function faqSchema(html) {
     { '@type': 'Question', name: text(q), acceptedAnswer: { '@type': 'Answer', text: text(a) } })) });
 }
 
-// Keep in step with card() in frontend/knite-sync.js
-function card(p) {
-  const s = p.specs || {};
-  const limit = s.max_input_tds ? `${tds(p)} TDS` : '';
-  const pills = (isSpare(p) ? [limit || 'Universal fit']
-    : [s.total_stages, s.storage_tank && `${s.storage_tank} Tank`, limit, s.uv_sterilisation === 'In-tank UV' && 'In-tank UV']).filter(Boolean);
-  const perk = freeInstall(p) ? 'Free installation + service' : (s.filter_life ? `${s.filter_life} filter life` : 'Free pre-filter set');
-  const tag = isSpare(p) ? String(p.short_desc || '').split('. ')[0] : [s.total_stages, s.purification_technology].filter(Boolean).join(' ');
-  const rating = p.review_count > 0 ? `<div class="product-rating"><span class="rating-num">★ ${Number(p.rating_avg).toFixed(1)} (${p.review_count})</span></div>` : '';
-  const alt = isSpare(p) ? p.name : `${p.name} RO water purifier`;
-  return `<a href="${productUrl(p)}" class="product-card" aria-label="${esc(p.name)}">
-      <div class="product-image-area"><img class="product-photo" src="${esc(imageOf(p))}" alt="${esc(alt)}" width="500" height="500" loading="lazy" decoding="async" style="object-fit:contain"></div>
-      <div class="product-info">${rating}<h3>${esc(p.name)}</h3>
-      <p class="product-tagline">${esc(tag)}</p>
-      <div class="product-specs">${pills.map((x) => `<span class="spec-pill">${esc(x)}</span>`).join('')}</div>
-      ${isSpare(p) ? '' : `<div class="card-warranty"><span class="cw-ic">🛡️</span><span class="cw-text"><strong>${years(p)}-Year Coverage</strong> · ${esc(perk)}</span></div>`}
-      <div class="product-price-row"><div class="price-block">${Number(p.mrp) > Number(p.selling_price) ? `<div class="price-meta"><span class="price-mrp">₹${inr(p.mrp)}</span></div>` : ''}<div class="product-price"><sup>₹</sup>${inr(p.selling_price)}<small>all-incl.</small></div></div><span class="btn-buy">Buy Now</span></div></div></a>`;
-}
+// ── The range: one card per family, colours as swatches ──
+const FAMILIES = [
+  { key: 'edge', name: 'Edge', line: 'Installation and service included', best: 'Lowest effort to own', photo: 'kitchen-edge',
+    v: [['knite-edge-silver', 'Silver', '#cfd2d6'], ['knite-edge-black', 'Titanium Gold', '#8b8580']] },
+  { key: 'edge-max', name: 'Edge Max', line: 'Our longest coverage, 100 GPD', best: 'Hard water and bigger families', photo: 'kitchen-edge-max',
+    v: [['knite-edge-max-titanium', 'Titanium Gold', '#8b8580'], ['knite-edge-max-silver', 'Silver', '#cfd2d6']] },
+  { key: 'shield', name: 'Shield', line: 'Copper, alkaline and UV inside the tank', best: 'Stored and tanker water', photo: 'kitchen-shield',
+    v: [['knite-shield-copper', 'Copper', '#d4764a'], ['knite-shield-silver', 'Silver', '#cfd2d6']] },
+  { key: 'prime', name: 'Prime', line: 'Copper and alkaline, with auto-flush', best: 'Better-tasting RO water', photo: 'kitchen-prime',
+    v: [['knite-prime-white', 'White', '#ffffff'], ['knite-prime-black', 'Black', '#1c1e21']] },
+  { key: 'core', name: 'Core', line: 'Made for hard water, 11 L tank', best: 'Hard water on a budget', photo: 'kitchen-core',
+    v: [['knite-core', 'Black', '#1c1e21']] },
+  { key: 'flux', name: 'Flux', line: 'Set the taste with a TDS controller', best: 'Choosing your own taste', photo: 'kitchen-flux',
+    v: [['knite-flux', 'Black', '#1c1e21'], ['knite-flux-white', 'White', '#ffffff']] },
+  { key: 'aqua-flux', name: 'Aqua Flux', line: 'Largest tank, for up to 2000 TDS', best: 'Lowest price, largest tank', photo: 'kitchen-aqua-flux',
+    v: [['knite-aqua-flux', 'White', '#ffffff']] },
+];
+// Colour pairs share a specification, so each colour needs its own wording or Google treats the two pages as duplicates.
+// [search description (up to 160 characters), sentence shown on the page]
+const COLOURS = {
+  'knite-flux': ['KNITE Flux in black: see-through filter chamber, 7-stage RO + UV + UF, TDS controller and 10 L tank, for water up to 3000 TDS. Free delivery across India.',
+    'The black version has a clear top, so you can see the filters, over a matte black tank.'],
+  'knite-flux-white': ['White KNITE Flux RO purifier for lighter kitchens. Set the taste with its TDS controller; 7 stages, 10 L tank, up to 3000 TDS. 10-day replacement.',
+    'The white version pairs the same clear filter chamber with a white tank, to match light tiles and cabinets.'],
+  'knite-prime-white': ['KNITE Prime in white: 10-stage RO with copper and alkaline stages, auto-flush and a 9 L tank, for water up to 3000 TDS. 2-year coverage, free delivery.',
+    'The white version has a frosted, ribbed front on a white body, and suits a bright kitchen.'],
+  'knite-prime-black': ['Black KNITE Prime RO purifier with a ribbed dark front and silver trim. Copper and alkaline stages, auto-flush, 2-year filter life, up to 3000 TDS.',
+    'The black version has a dark ribbed front with a silver band, and sits well beside black appliances.'],
+  'knite-shield-copper': ['KNITE Shield in black and copper: UV inside the 9 L tank, copper and alkaline stages, 10-stage RO for water up to 3000 TDS. 2-year coverage.',
+    'The Copper version is a black body with a brushed copper-colour front panel.'],
+  'knite-shield-silver': ['Silver KNITE Shield RO + UV purifier. In-tank UV keeps stored water safe between uses; 10 stages, 9 L tank, up to 3000 TDS. Free delivery across India.',
+    'The Silver version is a silver body with a black front panel.'],
+  'knite-edge-silver': ['KNITE Edge in silver: free installation, then free service visits for 4 years. 10-stage RO + UV, copper and alkaline, 9 L tank, up to 3000 TDS.',
+    'The Silver version has a bright, faceted silver front with a black dispenser.'],
+  'knite-edge-black': ['KNITE Edge in Titanium Gold, a warm metallic grey. RO + UV with copper and alkaline stages, auto-flush, 4-year coverage and free installation.',
+    'Titanium Gold is a warm metallic grey, a softer look than Silver, with the same black dispenser.'],
+  'knite-edge-max-silver': ['KNITE Edge Max in silver: our longest coverage, 6 years, with free installation and service. 100 GPD RO + UV, 9 L tank, for water up to 3000 TDS.',
+    'The Silver version has a bright, faceted silver front with a black dispenser.'],
+  'knite-edge-max-titanium': ['KNITE Edge Max in Titanium Gold. 100 GPD RO + UV + copper + Alkaline+ for hard water and bigger families, with 6 years of coverage and free service.',
+    'Titanium Gold is a warm metallic grey, a softer look than Silver, with the same black dispenser.'],
+};
+// Store policy, shown on the page and given to Google in the same words
+const REPLACE_DAYS = 10;
+const familyOf = (slug) => FAMILIES.find((f) => f.v.some((x) => x[0] === slug));
+
+const STORE = 'https://www.amazon.in/stores/page/E975AF9C-4DD6-4BFC-B725-20BCC52B0C9F';
+const ASIN = {
+  'knite-core': 'B0HBKVG455', 'knite-flux': 'B0H6SNBZTS', 'knite-flux-white': 'B0H6NSN3PB',
+  'knite-prime-white': 'B0HBKVZVVS', 'knite-prime-black': 'B0HBKL9SYF', 'knite-shield-copper': 'B0HBKL9119', 'knite-shield-silver': 'B0HBL5VBJ1',
+  'knite-edge-black': 'B0HBKZN3GM', 'knite-edge-silver': 'B0HBKS56MD', 'knite-edge-max-silver': 'B0HWXT7G34', 'knite-edge-max-titanium': 'B0HWXG8SQK',
+  'knite-aqua-flux': 'B0HJSQDWXS', 'knite-service-kit-80': 'B0HX1T1RNN', 'knite-service-kit-alkaline-100': 'B0HX1X6J4Q',
+  'knite-service-kit-uv-alkaline-100': 'B0HX1T1HH8', 'knite-ro-membrane-100': 'B0HX1W9CV6', 'knite-inline-filter-set': 'B0HX1QQ1R1',
+  'knite-alkaline-mineralizer': 'B0HX1CRFND', 'knite-uv-led-chamber': 'B0HX1PQDJ1', 'knite-pre-filter-kit': 'B0HX1M9BMW',
+  'knite-spun-filter-4pk': 'B0HX1VXQVB', 'knite-booster-pump-100': 'B0HX1GY5CS',
+};
+const amazon = (slug) => (ASIN[slug] ? `https://www.amazon.in/dp/${ASIN[slug]}` : STORE);
+const cov = (s) => String(s ?? '').replace(/WARRANTY/g, 'COVERAGE').replace(/Warranty/g, 'Coverage').replace(/warranty/g, 'coverage').replace(/\bRs\.? ?(?=\d)/g, '₹');
+const yr = (p) => `${years(p)}-year coverage`;
+const price = (p) => `<b>₹${inr(p.selling_price)}</b>${Number(p.mrp) > Number(p.selling_price) ? `<s aria-label="MRP ₹${inr(p.mrp)}">₹${inr(p.mrp)}</s>` : ''}`;
+const nice = (p) => String(p.name).replace(/^Knite\b/, 'KNITE');
 
 module.exports = function seoPages(frontendPath) {
   const read = (f) => fs.readFileSync(path.join(frontendPath, f), 'utf8');
   const send = (res, html) => res.type('html').set('Cache-Control', 'public, max-age=0').send(html);
   const notFound = (res) => res.status(404).sendFile(path.join(frontendPath, '404.html'));
 
+  // Clean studio photo if we have one, otherwise the first marketplace photo
+  const clean = (p) => {
+    const f = `/products/clean/${p.slug}.webp`;
+    return fs.existsSync(path.join(frontendPath, f)) ? f : imageOf(p);
+  };
+
+  function familyCard(f, by, opt = {}) {
+    const v = f.v.filter((x) => by[x[0]]);
+    if (!v.length) return '';
+    const p = by[v[0][0]], s = p.specs || {};
+    const note = freeInstall(p) ? `${yr(p)}, free installation` : yr(p);
+    const tags = [f.name, f.line, s.purification_technology, s.total_stages, s.uv_sterilisation === 'In-tank UV' ? 'in-tank uv' : '', 'ro water purifier', ...v.map((x) => x[1])].join(' ').toLowerCase();
+    return `<article class="pc" data-min="${Math.min(...v.map((x) => Number(by[x[0]].selling_price)))}" data-years="${years(p)}" data-free="${freeInstall(p) ? 1 : 0}" data-copper="${/copper/i.test(s.purification_technology || '') ? 1 : 0}" data-tag="${esc(tags)}">
+      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async"></div>
+      <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(f.name)}</a></h3>${v.length > 1 ? `<div class="sw" role="group" aria-label="Colour">${v.map((x, i) => {
+        const q = by[x[0]];
+        return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}" data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
+      }).join('')}</div>` : ''}</div>
+      <p class="pc-line">${esc(f.line)}</p>
+      <div class="pc-price">${price(p)}</div>
+      <p class="pc-cov">${esc(note)}</p>
+      ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
+    </article>`;
+  }
+  const spareCard = (p, opt = {}) => `<article class="pc sp" data-tag="${esc(`${p.name} ${p.short_desc}`.toLowerCase())}">
+      <div class="tile"><img src="${esc(clean(p))}" alt="${esc(nice(p))}" width="900" height="900" loading="lazy" decoding="async"></div>
+      <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(String(p.name).replace(/^Knite /, ''))}</a></h3></div>
+      <div class="pc-price">${price(p)}</div>
+      ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
+    </article>`;
+
+  function compareTable(by) {
+    const fam = FAMILIES.map((f) => ({ f, p: by[f.v[0][0]] })).filter((x) => x.p);
+    const g = (k, no = 'No') => ({ p }) => esc(p.specs?.[k] || no);
+    const rows = [
+      ['Price', ({ f }) => { const a = f.v.map((x) => by[x[0]]).filter(Boolean).map((p) => Number(p.selling_price)); return `<b>${Math.min(...a) !== Math.max(...a) ? 'From ' : ''}₹${inr(Math.min(...a))}</b>`; }],
+      ['Best for', ({ f }) => esc(f.best)],
+      ['Coverage', ({ p }) => `${years(p)} year${years(p) > 1 ? 's' : ''}`],
+      ['Installation', ({ p }) => (freeInstall(p) ? 'Free' : '₹500–700 by area')],
+      ['Water it handles', ({ p }) => `Up to ${tds(p)} TDS`],
+      ['Purification', ({ p }) => esc(String(p.specs?.purification_technology || '').replace(/ \+ /g, ', '))],
+      ['Stages', ({ p }) => esc(String(p.specs?.total_stages || '').replace('-stage', ''))],
+      ['Tank', g('storage_tank', '')],
+      ['UV', ({ p }) => (p.specs?.uv_sterilisation === 'In-tank UV' ? 'Yes, inside the tank' : p.specs?.uv_sterilisation === 'Yes' ? 'Yes' : 'No')],
+      ['TDS controller', g('tds_controller')],
+      ['Auto-flush', g('auto_flush')],
+    ];
+    return `<table class="cmp"><thead><tr><td></td>${fam.map(({ f, p }) => `<th scope="col"><a href="${productUrl(p)}"><img src="${esc(clean(p))}" alt="" width="120" height="120" loading="lazy">${esc(f.name)}</a></th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([label, fn]) => `<tr><th scope="row">${label}</th>${fam.map((x) => `<td>${fn(x) || '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
+  // Shared <head> parts, product slots and prices for every store page
+  const HEAD = `<link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/store.css?v=20261226b">
+  <script src="/nav.js?v=20261226" defer></script>
+  <script src="/store.js?v=20261226b" defer></script>`;
+
+  function fill(html, list) {
+    const by = Object.fromEntries(list.map((p) => [p.slug, p]));
+    const spares = list.filter(isSpare);
+    const data = () => FAMILIES.map((f) => {
+      const v = f.v.filter((x) => by[x[0]]);
+      if (!v.length) return null;
+      const p = by[v[0][0]];
+      return { key: f.key, name: f.name, line: f.line, years: years(p), free: freeInstall(p), tds: Number(tds(p)) || 3000,
+        v: v.map((x) => ({ slug: x[0], colour: x[1], hex: x[2], price: Number(by[x[0]].selling_price), img: clean(by[x[0]]) })) };
+    }).filter(Boolean);
+    return applyTokens(html, list)
+      .replace('<!--SSR:head-->', () => HEAD)
+      .replace('<!--SSR:families-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3 })).join('\n'))
+      .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true })).join('\n'))
+      .replace('<!--SSR:spares-4-->', () => spares.slice(0, 4).map((p) => spareCard(p)).join('\n'))
+      .replace('<!--SSR:spares-->', () => spares.map((p) => spareCard(p, { amazon: true })).join('\n'))
+      .replace('<!--SSR:compare-->', () => compareTable(by))
+      .replace('<!--SSR:data-->', () => `<script>window.KNITE_RANGE=${JSON.stringify(data()).replace(/</g, '\\u003c')}</script>`);
+  }
+
   // GET /
   async function home(req, res) {
     const list = await products();
     const purifiers = list.filter((p) => !isSpare(p));
-    const spares = list.filter(isSpare);
-    const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Knite RO water purifiers',
-      itemListElement: purifiers.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: SITE + productUrl(p) })) };
-    const hero = purifiers.map((p) => ({ s: p.slug, n: p.name, t: `${p.specs?.total_stages || ''} ${p.specs?.purification_technology || ''}`.trim(),
-      st: String(p.specs?.total_stages || '').replace(/\D/g, ''), tk: String(p.specs?.storage_tank || '').replace(' ', ''), g: tds(p), i: imageOf(p) }));
-    let html = applyTokens(read('index.html'), list)
-      .replace('<!--SSR:products-->', () => purifiers.map(card).join('\n'))
-      .replace('<!--SSR:spares-->', () => (spares.length ? `<section class="products" id="spares">
-  <div><div class="section-label">Spares &amp; Service</div><h2 class="section-title">RO Spares &amp; <span>Service Kits</span></h2></div>
-  <div class="products-grid" data-ssr>${spares.map(card).join('\n')}</div>
-</section>` : ''))
-      .replace('<!--SSR:hero-->', () => `<script>window.__heroItems=${JSON.stringify(hero).replace(/</g, '\\u003c')}</script>`);
-    html = html.replace('<!--SSR:schema-->', () => ld(itemList) + '\n' + faqSchema(html));
-    send(res, html);
+    const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'KNITE RO water purifiers',
+      itemListElement: purifiers.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: nice(p), url: SITE + productUrl(p) })) };
+    const org = { '@context': 'https://schema.org', '@type': 'Organization', name: 'KNITE', legalName: 'Axios Enterprise LLP', url: `${SITE}/`, logo: `${SITE}/icon-512.png`,
+      sameAs: ['https://www.instagram.com/knite.india/', STORE], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+91-91960-68335', email: 'support@knite.in', areaServed: 'IN' } };
+    send(res, fill(read('index.html'), list).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
+  }
+
+  // GET /shop, /find, /about, /contact, /faq
+  const PAGES = ['shop', 'find', 'about', 'contact', 'faq'];
+  async function page(req, res) {
+    const name = String(req.path || '').replace(/^\//, '').replace(/\.html$/, '');
+    if (!PAGES.includes(name)) return notFound(res);
+    const html = fill(read(`${name}.html`), await products());
+    send(res, html.replace('</head>', () => `${faqSchema(html)}\n</head>`));
+  }
+
+  const SPEC_LABELS = [
+    ['Purification', [['purification_technology', 'Technology'], ['total_stages', 'Stages'], ['purification_chain', 'Stage by stage'], ['ro_membrane', 'RO membrane'], ['tds_rejection', 'TDS rejection'], ['max_input_tds', 'Water it handles'],
+      ['uv_sterilisation', 'UV'], ['ultrafiltration', 'UF'], ['alkaline_mineraliser', 'Alkaline and minerals'], ['tds_controller', 'TDS controller'], ['auto_flush', 'Auto-flush'], ['antiscalant_doser', 'Antiscalant'], ['suitable_water_source', 'Suitable water'], ['filter_life', 'Filter life']]],
+    ['Capacity and build', [['purification_capacity', 'Capacity'], ['storage_tank', 'Tank'], ['tank_material', 'Tank material'], ['booster_pump', 'Booster pump'], ['feed_water_pressure', 'Feed water pressure'], ['feed_water_temperature', 'Feed water temperature'],
+      ['operating_voltage', 'Voltage'], ['power_consumption', 'Power'], ['dimensions', 'Dimensions (W × D × H)'], ['net_weight', 'Weight'], ['body_material', 'Body'], ['finish_colour', 'Colour']]],
+    ['Coverage and service', [['warranty', 'Coverage'], ['warranty_filters', 'Filter coverage'], ['installation', 'Installation'], ['in_the_box', 'In the box'], ['country_of_origin', 'Made in'], ['marketed_by', 'Sold by']]],
+  ];
+  function specTables(p) {
+    const s = p.specs || {}, used = new Set();
+    const cell = (k, v) => (k === 'installation' && isSpare(p) ? ['Fit', v] : null);
+    const groups = SPEC_LABELS.map(([title, keys]) => [title, keys.filter(([k]) => s[k] !== undefined && s[k] !== null && s[k] !== '').map(([k, label]) => { used.add(k); return cell(k, s[k]) || [label, s[k]]; })]);
+    const rest = Object.entries(s).filter(([k, v]) => !used.has(k) && v !== null && v !== '').map(([k, v]) => [k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), v]);
+    if (rest.length) groups[1][1].push(...rest);
+    return groups.filter(([, rows]) => rows.length).map(([title, rows]) => `<div><h3>${isSpare(p) && title === 'Coverage and service' ? 'Details' : title}</h3><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(cov(v))}</dd></div>`).join('')}</dl></div>`).join('');
   }
 
   // GET /product.html?slug=…
   async function product(req, res) {
     const slug = typeof req.query.slug === 'string' ? req.query.slug : '';
-    if (!slug) return res.redirect(301, '/#products');
+    if (!slug) return res.redirect(301, '/shop');
     const list = await products();
-    const p = list.find((x) => x.slug === slug);
+    const by = Object.fromEntries(list.map((x) => [x.slug, x]));
+    const p = by[slug];
     if (!p) return Object.hasOwn(OLD_SLUGS, slug) ? res.redirect(301, `/product.html?slug=${OLD_SLUGS[slug]}`) : notFound(res);
 
-    const s = p.specs || {};
-    const url = SITE + productUrl(p);
-    const image = imageOf(p);
-    const title = isSpare(p) ? `${p.name} | Knite`
-      : `${p.name} RO Water Purifier: ${[s.total_stages, s.storage_tank].filter(Boolean).join(', ')}`;
-    const desc = String(p.short_desc || '').slice(0, 160);
-    const schema = { '@context': 'https://schema.org', '@type': 'Product', name: isSpare(p) ? p.name : `${p.name} RO Water Purifier`,
-      description: p.long_desc || p.short_desc, sku: p.sku, brand: { '@type': 'Brand', name: 'Knite' },
-      image: imagesOf(p).length ? imagesOf(p) : [image], url,
+    const s = p.specs || {}, spare = isSpare(p), fam = familyOf(slug), free = freeInstall(p);
+    const name = nice(p), url = SITE + productUrl(p), img = clean(p);
+    const abs = (u) => (u.startsWith('/') ? SITE + u : u);
+    const photo = fam && fs.existsSync(path.join(frontendPath, 'photos', `${fam.photo}.webp`)) ? `/photos/${fam.photo}.webp` : '';
+    // our clean photo first, then the kitchen photo, then the marketplace gallery without its badged first image
+    const gallery = [img, ...(photo ? [photo] : []), ...imagesOf(p).slice(1)];
+    const title = spare ? `${p.name} | Knite` : `${p.name} RO Water Purifier: ${[s.total_stages, s.storage_tank].filter(Boolean).join(', ')}`;
+    const colour = COLOURS[slug];
+    const desc = colour ? colour[0] : cov(p.short_desc).slice(0, 160);
+    const schema = { '@context': 'https://schema.org', '@type': 'Product', name: spare ? p.name : `${p.name} RO Water Purifier`,
+      description: `${colour ? `${colour[1]} ` : ''}${cov(p.long_desc || p.short_desc)}`, sku: p.sku, brand: { '@type': 'Brand', name: 'Knite' }, image: gallery.map(abs), url,
       offers: { '@type': 'Offer', url, priceCurrency: 'INR', price: Number(p.selling_price).toFixed(2),
         itemCondition: 'https://schema.org/NewCondition', availability: `https://schema.org/${p.stock > 0 ? 'InStock' : 'OutOfStock'}`,
-        seller: { '@type': 'Organization', name: 'Knite' } } };
+        seller: { '@type': 'Organization', name: 'Knite' },
+        shippingDetails: { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' }, shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' } },
+        hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+          merchantReturnDays: REPLACE_DAYS, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/FreeReturn', refundType: 'https://schema.org/ExchangeRefund' } } };
+    if (colour) schema.color = fam.v.find((x) => x[0] === slug)[1];
     if (p.review_count > 0) schema.aggregateRating = { '@type': 'AggregateRating', ratingValue: p.rating_avg, reviewCount: p.review_count };
     const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: p.name, item: url }] };
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: spare ? 'Spares' : 'Purifiers', item: `${SITE}/shop` }, { '@type': 'ListItem', position: 3, name, item: url }] };
 
-    const body = `<section class="pdp"><div class="pdp-img"><img src="${esc(image)}" alt="${esc(p.name)}" width="500" height="500" style="width:100%;height:100%;object-fit:contain"></div>
-      <div><h1>${esc(p.name)}</h1><p>${esc(p.short_desc)}</p><p><strong>₹${inr(p.selling_price)}</strong> inclusive of all taxes</p>
-      <h2>Key features</h2><ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div></section>`;
-    const others = list.filter((x) => x.slug !== p.slug && isSpare(x) === isSpare(p)).slice(0, 6);
-    const related = `<nav class="related-products" aria-label="Other products" style="max-width:1200px;margin:0 auto;padding:0 24px 60px"><h2 style="font-family:Poppins;font-size:22px;margin-bottom:16px">${isSpare(p) ? 'Other RO spares' : 'Compare other Knite purifiers'}</h2>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">${others.map((x) => `<a href="${productUrl(x)}" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;display:block"><img src="${esc(imageOf(x))}" alt="${esc(x.name)}" width="160" height="160" loading="lazy" style="width:100%;height:140px;object-fit:contain"><strong style="display:block;margin-top:10px;font-size:14px">${esc(x.name)}</strong><span style="color:#8c5a3c;font-weight:700">₹${inr(x.selling_price)}</span></a>`).join('')}</div></nav>`;
+    const out = !(p.stock > 0);
+    const off = Number(p.mrp) > Number(p.selling_price) ? Math.round((1 - p.selling_price / p.mrp) * 100) : 0;
+    const ask = `https://wa.me/919196068335?text=${encodeURIComponent(`Hi KNITE, I have a question about ${name}.`)}`;
+    const key = spare ? [] : [
+      [String(s.max_input_tds || '').replace('Up to ', '').replace(' ppm', ''), 'max TDS'], [String(s.storage_tank || ''), 'tank'],
+      [String(s.total_stages || '').replace('-stage', ''), 'stages'], [String(years(p)), years(p) > 1 ? 'years covered' : 'year covered']].filter((x) => x[0]);
+    const feats = (p.features || []).map(cov).filter((f) => !/^Installation is chargeable/i.test(f));
+    const I = { truck: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a1.8 1.8 0 100-3.6A1.8 1.8 0 006 19zM17 19a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z"/>',
+      tool: '<path d="M14.5 6.5a4 4 0 005 5L11 20a2.1 2.1 0 01-3-3l8.5-8.5M14.5 6.5L17 4a4 4 0 00-5.4 4.6"/>', swap: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>', shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5"/>' };
+    const ic = (k) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[k]}</svg>`;
+    const body = `
+    <div class="pd">
+      <div class="pd-gal"><div class="pd-main" id="galMain" tabindex="0" aria-label="Product photos">${gallery.map((g, i) => `<figure class="${i === 0 ? 'cut' : g.startsWith('/photos/') ? 'full' : ''}"><img src="${esc(g)}" alt="${esc(name)}${i ? `, photo ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="900" height="900" decoding="async"></figure>`).join('')}</div>
+        <div class="pd-thumbs" id="galThumbs">${gallery.map((g, i) => `<button type="button" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(g)}" alt="" width="80" height="80" loading="lazy"></button>`).join('')}</div></div>
+      <div class="pd-info">
+        <h1>${esc(name)}</h1>
+        ${p.review_count > 0 ? `<a class="pd-rate" href="#reviews">★ ${Number(p.rating_avg).toFixed(1)} from ${p.review_count} review${p.review_count === 1 ? '' : 's'}</a>` : ''}
+        <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
+        <div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
+        <p class="pd-tax">Includes all taxes. Free delivery across India.</p>
+        ${key.length ? `<ul class="pd-key">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
+        ${fam && fam.v.length > 1 ? `<div class="pd-col"><span>Colour: <b>${esc(fam.v.find((x) => x[0] === slug)[1])}</b></span><div class="sw">${fam.v.filter((x) => by[x[0]]).map((x) => `<a href="${productUrl(by[x[0]])}" aria-label="${esc(x[1])}" title="${esc(x[1])}"${x[0] === slug ? ' aria-current="true"' : ''}><i style="--c:${x[2]}"></i></a>`).join('')}</div></div>` : ''}
+        <div class="pd-buy" id="buyBox">
+          <div class="qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="One less">−</button><output id="qty">1</output><button type="button" data-q="1" aria-label="One more">+</button></div>
+          <button type="button" class="btn btn-line" id="addBtn"${out ? ' disabled' : ''}>Add to cart</button>
+          <button type="button" class="btn btn-cu" id="buyBtn"${out ? ' disabled' : ''}>${out ? 'Out of stock' : 'Buy now'}</button>
+        </div>
+        <a class="pd-amz" href="${amazon(slug)}" target="_blank" rel="noopener" data-track="Buy on Amazon" aria-label="Buy ${esc(name)} on Amazon, opens in a new tab"><img src="/available-at-amazon.png" alt="Available at Amazon" width="92" height="49" decoding="async"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+        <ul class="pd-svc">
+          ${spare ? `<li>${ic('truck')}<div><b>Free delivery across India</b>Prices include all taxes.</div></li><li>${ic('tool')}<div><b>Fits most domestic RO purifiers</b>Not sure it fits yours? <a href="${ask}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div></li>`
+      : `<li>${ic('tool')}<div><b>${free ? 'Free installation at your home' : 'Installation at your home, ₹500–700 by area'}</b>A local technician visits within 24 hours of delivery.
+            <div class="pin"><form data-pin><input inputmode="numeric" maxlength="6" placeholder="Your pincode" aria-label="Your pincode" autocomplete="postal-code"><button type="submit">Check</button></form><output aria-live="polite"></output></div></div></li>
+          <li>${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
+          <li>${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
+        </ul>
+        <p class="pd-ask">Questions first? <a href="${ask}" target="_blank" rel="noopener">WhatsApp us</a>, <a href="tel:+919196068335">call +91 91960 68335</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
+      </div>
+    </div>
+    ${feats.length ? `<section class="pd-sec"><h2>${spare ? 'What you get' : `What you get with ${esc(fam ? fam.name : name)}`}</h2><ul class="pd-feats">${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
+    ${Object.keys(s).length ? `<section class="pd-sec"><h2>Specifications</h2><div class="pd-specs">${specTables(p)}</div></section>` : ''}`;
 
-    const set = (html, re, value) => html.replace(re, (_, a) => a + esc(value));
-    let html = read('product.html');
+    const others = spare ? list.filter((x) => x.slug !== slug && isSpare(x)).slice(0, 4).map((x) => spareCard(x)).join('')
+      : FAMILIES.filter((f) => f !== fam).map((f) => ({ f, d: Math.abs(Number(by[f.v[0][0]]?.selling_price || 1e9) - Number(p.selling_price)) })).sort((x, y) => x.d - y.d).slice(0, 4)
+        .sort((x, y) => FAMILIES.indexOf(x.f) - FAMILIES.indexOf(y.f)).map((x) => familyCard(x.f, by)).join('');
+    const related = `<section class="pd-sec"><div class="sec-h"><h2>${spare ? 'Other spares' : 'Compare with'}</h2><a class="link" href="${spare ? '/shop#spares' : '/shop#compare'}">${spare ? 'All spares and kits' : 'Compare all side by side'}</a></div><div class="grid">${others}</div></section>`;
+
+    const set = (html, re, value) => html.replace(re, (_, x) => x + esc(value));
+    let html = read('product.html').replace('<!--SSR:head-->', () => HEAD);
     html = html.replace(/<title id="page-title">[^<]*/, () => `<title id="page-title">${esc(title)}`);
     html = set(html, /(<meta id="meta-desc"[^>]*content=")[^"]*/, desc);
     html = set(html, /(<link id="canonical-link"[^>]*href=")[^"]*/, url);
@@ -153,12 +341,15 @@ module.exports = function seoPages(frontendPath) {
     html = set(html, /(<meta id="og-url"[^>]*content=")[^"]*/, url);
     html = set(html, /(<meta id="og-title"[^>]*content=")[^"]*/, title);
     html = set(html, /(<meta id="og-desc"[^>]*content=")[^"]*/, desc);
-    html = set(html, /(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*/g, image);
-    html = set(html, /(<span id="crumb-name">)[^<]*/, p.name);
+    html = set(html, /(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*/g, abs(img));
+    const js = { slug, name, price: Number(p.selling_price), stock: Number(p.stock) || 0, img, amazon: amazon(slug), asin: ASIN[slug] || '', spare };
     html = html.replace('</head>', () => `${ld(schema)}\n${ld(crumbs)}\n</head>`)
-      .replace('<div class="loading">Loading product…</div>', () => body)
-      .replace('<!--SSR:related-->', () => related);
-    send(res, html);
+      .replace('<!--SSR:crumbs-->', () => `<a href="/">Home</a> / <a href="/shop${spare ? '#spares' : ''}">${spare ? 'Spares' : 'Purifiers'}</a> / ${esc(fam ? fam.name : String(p.name).replace(/^Knite /, ''))}`)
+      .replace('<!--SSR:product-->', () => body)
+      .replace('<!--SSR:related-->', () => related)
+      .replace('<!--SSR:data-->', () => `<script>window.KNITE_PRODUCT=${JSON.stringify(js).replace(/</g, '\\u003c')}</script>`);
+    if (spare) html = html.replace(/<!--purifier-only-->[\s\S]*?<!--\/purifier-only-->/g, '');
+    send(res, applyTokens(html, list));
   }
 
   // GET /blog/<article>.html
@@ -180,10 +371,10 @@ module.exports = function seoPages(frontendPath) {
       const m = /"dateModified":\s*"([\d-]+)"/.exec(h) || /"datePublished":\s*"([\d-]+)"/.exec(h);
       return row(`/blog/${f}`, m && m[1]);
     });
-    const rows = [row('/', newest && day(newest)), row('/blog.html'), row('/support'), row('/warranty'), row('/partner'),
+    const rows = [row('/', newest && day(newest)), row('/shop', newest && day(newest)), row('/find'), row('/faq'), row('/about'), row('/contact'), row('/blog.html'), row('/support'), row('/warranty'), row('/partner'),
       ...list.map((p) => row(productUrl(p), p.updated_at && day(p.updated_at))), ...posts];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join('\n')}\n</urlset>\n`);
   }
 
-  return { home, product, article, sitemap };
+  return { home, page, PAGES, product, article, sitemap };
 };

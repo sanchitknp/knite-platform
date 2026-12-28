@@ -5,6 +5,7 @@
 // specific; a city with area=NULL means the whole city; a state with city=NULL
 // means the whole state). Admin review/promotion is a follow-on step.
 const db = require('../db');
+const geocoder = require('../services/geocoder');
 
 let STATES_CACHE = null;
 
@@ -175,7 +176,14 @@ async function adminList(req, res) {
       LIMIT 500`,
     params
   );
+  if (status === 'approved') await addBasePoints(r.rows);
   res.json(r.rows);
+}
+// Partners who gave no map location get the middle of their pincode, so the admin still sees how far away they are.
+async function addBasePoints(rows) {
+  const need = rows.filter((p) => !(p.latitude && p.longitude) && p.pincode);
+  const at = await geocoder.pincodePoints(need.map((p) => p.pincode));
+  need.forEach((p) => { const c = at.get(p.pincode); if (c) { p.base_lat = c.lat; p.base_lng = c.lng; } });
 }
 
 // POST /api/admin/partner-applications/:id/review  { action: approve|reject, notes? }

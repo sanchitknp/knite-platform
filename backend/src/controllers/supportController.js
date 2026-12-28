@@ -12,6 +12,13 @@ const zoneService = require('../services/zoneService');
 const wa = require('../services/whatsappService');
 const geocoder = require('../services/geocoder');
 const translator = require('../services/translateService');
+const water = require('./waterController');
+
+// Adds the link where the technician enters the TDS their meter shows. The link itself stays out of the translation.
+const withReadingLink = async (message, ref, lang) =>
+  `${message}\n\n${await translator.translate('At the visit, please measure the water TDS and enter it here:', lang)}\n${water.linkFor(ref)}`;
+// The water reading of each request, for the admin lists
+const READING = type => `(SELECT json_build_object('source', w.source, 'tds_in', w.tds_ppm, 'tds_out', w.tds_out, 'fit', w.fit) FROM water_readings w WHERE w.entity_type = '${type}' AND w.entity_id = `;
 const cf = require('../services/cashfreeService');
 const gcs = require('../services/gcsService');
 const crypto = require('crypto');
@@ -472,6 +479,7 @@ async function adminListInstallations(req, res) {
             a.tech_phone AS assigned_tech_phone,
             a.assigned_at,
             a.assigned_by,
+            ${READING('installation')} i.id) AS water,
             (SELECT COALESCE(SUM(amount),0) FROM entity_payments p WHERE p.entity_type='installation' AND p.entity_id=i.id) AS paid_total
        FROM installation_requests i
        LEFT JOIN zones z ON z.id = i.zone_id
@@ -487,7 +495,7 @@ async function adminListInstallations(req, res) {
        LIMIT ${parseInt(limit)}`,
     params
   );
-  res.json(r.rows);
+  res.json(r.rows.map(x => ({ ...x, reading_url: water.linkFor(x.ref) })));
 }
 
 // Assign a technician (registered tech or RO service lead) to an installation request.
@@ -586,7 +594,7 @@ async function assignInstallationTechnician(req, res) {
     `Please confirm if you can take this installation. — Team Knite`,
   ].filter(Boolean).join('\n');
   // Optionally translate the whole message into the admin-chosen language (best-effort).
-  message = await translator.translate(message, clean(b.lang));
+  message = await withReadingLink(await translator.translate(message, clean(b.lang)), I.ref, clean(b.lang));
   // The admin sends the details manually via WhatsApp (reliable, no first-contact
   // throttle): we always return a wa.me link pre-filled with the customer's details.
   const whatsapp_url = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(message)}` : null;
@@ -693,11 +701,12 @@ async function adminListTickets(req, res) {
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
     `SELECT support_tickets.*,
+            ${READING('ticket')} support_tickets.id) AS water,
             (SELECT COALESCE(SUM(amount),0) FROM entity_payments p WHERE p.entity_type='ticket' AND p.entity_id=support_tickets.id) AS paid_total
        FROM support_tickets ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit)}`,
     params
   );
-  res.json(r.rows);
+  res.json(r.rows.map(x => ({ ...x, reading_url: water.linkFor(x.ref) })));
 }
 
 async function adminUpdateTicket(req, res) {
@@ -956,7 +965,7 @@ async function assignTicketTechnician(req, res) {
     '',
     `Please confirm if you can take this service visit. — Team Knite`,
   ].filter(Boolean).join('\n');
-  message = await translator.translate(message, techLang);
+  message = await withReadingLink(await translator.translate(message, techLang), T.ref, techLang);
   const whatsapp_url = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(message)}` : null;
 
   console.log(`[TICKET ASSIGN] ${T.ref} -> ${techName} (${techPhone || '–'}) by ${req.adminUser?.username || 'admin'}`);

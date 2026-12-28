@@ -53,14 +53,15 @@ a{color:#0369a1;text-decoration:none}
 .terms ul ul li{font-size:13px;color:#475569;margin-bottom:7px}
 @media(max-width:600px){.hero h1{font-size:30px}}
 </style>
-<script src="/nav.js?v=20261224" defer></script>
+  <link rel="stylesheet" href="/inner.css?v=20261226">
+<script src="/nav.js?v=20261226" defer></script>
 </head>
-<body>
+<body data-p="coverage">
 <div id="knite-nav"></div>
 
 <header class="hero">
   <div class="hero-label">Coverage Centre</div>
-  <h1>Check Your Coverage</h1>
+  <h1>Check your coverage</h1>
   <p>Enter the mobile number you used at purchase or installation to see your Knite products and their coverage status.</p>
 </header>
 
@@ -68,7 +69,7 @@ a{color:#0369a1;text-decoration:none}
   <div class="panel">
     <div class="lookup">
       <div class="ph"><span>+91</span><input id="w-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="registered mobile number" autocomplete="tel"></div>
-      <button id="w-btn" onclick="checkWarranty()">Check Coverage</button>
+      <button id="w-btn" onclick="checkWarranty()">Check coverage</button>
     </div>
     <div class="hint">We'll look up your purchases and installation bookings linked to this number.</div>
     <div id="result"></div>

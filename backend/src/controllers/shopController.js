@@ -2,7 +2,10 @@
  * Knite Shop controller — products, cart server-validation, orders.
  * Designed for guest checkout (no login required).
  */
+const crypto = require('crypto');
+const path = require('path');
 const db = require('../db');
+const { normalizePhone } = require('./shopAuthController');
 const wa = require('../services/whatsappService');
 const invoiceGen = require('../services/invoiceGenerator');
 
@@ -137,19 +140,20 @@ async function validateCart(req, res) {
 }
 
 /**
- * POST /api/shop/orders — place a guest order (COD default).
+ * POST /api/shop/orders — place an order. Signing in is optional; the mobile number is required.
  * Body: {
  *   items: [{ slug, quantity }],
  *   customer: { name, email, phone },
  *   shipping_address: { line1, line2, city, state, pincode, country },
- *   payment_method: 'cod' | 'razorpay',
+ *   payment_method: 'online',
  *   notes
  * }
  */
 async function placeOrder(req, res) {
   const client = await db.pool.connect();
   try {
-    const { items = [], customer = {}, shipping_address = {}, payment_method = 'cod', notes } = req.body;
+    const { items = [], customer = {}, shipping_address = {}, notes } = req.body;
+    const payment_method = 'online';   // the only method offered on the website
 
     // Basic validation
     if (!items.length) return res.status(400).json({ error: 'Cart is empty' });
@@ -158,11 +162,11 @@ async function placeOrder(req, res) {
     if (!shipping_address.line1 || !shipping_address.city || !shipping_address.state || !shipping_address.pincode)
       return res.status(400).json({ error: 'Complete shipping address is required' });
 
-    const normPhone = String(customer.phone).replace(/[^0-9]/g, '');
-    const phone10 = normPhone.length === 12 && normPhone.startsWith('91')
-      ? normPhone.slice(2)
-      : normPhone;
-    if (phone10.length !== 10) return res.status(400).json({ error: 'Invalid phone number' });
+    const phone10 = normalizePhone(customer.phone);
+    if (!phone10) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email).trim())) return res.status(400).json({ error: 'Enter a valid email address' });
+    if (!/^[1-9]\d{5}$/.test(String(shipping_address.pincode).trim())) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
+    if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);
@@ -219,14 +223,15 @@ async function placeOrder(req, res) {
 
     // Link to logged-in customer if a shop session is active
     const customerId = req.shopCustomer ? req.shopCustomer.id : null;
+    const accessKey = crypto.randomBytes(18).toString('hex');   // private link to this order, for buyers who don't sign in
 
     // Insert order
     const oR = await client.query(
       `INSERT INTO shop_orders
          (order_number, customer_id, customer_name, customer_email, customer_phone,
           subtotal, tax_amount, shipping_amount, total_amount,
-          shipping_address, payment_method, payment_status, status, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12)
+          shipping_address, payment_method, payment_status, status, notes, access_key)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13)
        RETURNING id, order_number, total_amount, created_at`,
       [
         order_number,
@@ -240,7 +245,8 @@ async function placeOrder(req, res) {
         total,
         JSON.stringify({ ...shipping_address, full_name: customer.name, phone: phone10 }),
         payment_method,
-        notes || null,
+        notes ? String(notes).slice(0, 1000) : null,
+        accessKey,
       ]
     );
     const order = oR.rows[0];
@@ -255,29 +261,11 @@ async function placeOrder(req, res) {
           WHERE id = $2`,
         [total, customerId]
       );
-    } else {
-      // Auto-create a customer profile so future logins see this order in their history
-      await client.query(
-        `INSERT INTO shop_customers (phone, name, email, total_orders, total_spent)
-         VALUES ($1, $2, $3, 1, $4)
-         ON CONFLICT (phone) DO UPDATE
-            SET total_orders = shop_customers.total_orders + 1,
-                total_spent  = shop_customers.total_spent + EXCLUDED.total_spent,
-                name  = COALESCE(shop_customers.name,  EXCLUDED.name),
-                email = COALESCE(shop_customers.email, EXCLUDED.email),
-                updated_at = NOW()`,
-        [phone10, customer.name.trim(), customer.email.trim().toLowerCase(), total]
-      );
-      // Backfill customer_id on the just-inserted order
-      await client.query(
-        `UPDATE shop_orders
-            SET customer_id = (SELECT id FROM shop_customers WHERE phone = $1)
-          WHERE id = $2`,
-        [phone10, order.id]
-      );
+      // Remember the number for the next order
+      await client.query(`UPDATE shop_customers SET contact_phone = $1 WHERE id = $2 AND phone IS NULL`, [phone10, customerId]);
     }
 
-    // Insert items + decrement stock
+    // Insert items. Stock goes down when the payment arrives (paymentController), so abandoned checkouts don't use it up.
     for (const it of orderItems) {
       await client.query(
         `INSERT INTO shop_order_items
@@ -287,32 +275,20 @@ async function placeOrder(req, res) {
         [order.id, it.product_id, it.product_name, it.product_sku, it.unit_price,
          it.quantity, it.line_subtotal, it.line_tax, it.line_total, it.hsn_code, it.gst_rate]
       );
-      await client.query(`UPDATE products SET stock = stock - $1 WHERE id = $2`, [it.quantity, it.product_id]);
     }
 
     await client.query('COMMIT');
 
     console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method} phone=${phone10}`);
 
-    // Send confirmation WhatsApp to customer (best-effort, don't fail order if WA fails)
+    // The customer's WhatsApp confirmation goes out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
-    wa.sendText(
-      '91' + phone10,
-      `🎉 *Order Confirmed — ${order.order_number}*\n\n` +
-      `Thank you for shopping with Knite!\n\n` +
-      `${summary}\n\n` +
-      `Total: *₹${total.toLocaleString('en-IN')}*\n` +
-      `Payment: ${payment_method.toUpperCase()}\n\n` +
-      `We'll dispatch your order shortly and share tracking details on this number.\n\n` +
-      `Track at: https://knite.in/order.html?id=${order.id}&phone=${phone10}`,
-      { line: 'service' }
-    ).catch(e => console.error('[SHOP] customer WA notify failed:', e.message));
 
     // Notify admin/owner number
     const adminPhone = process.env.ADMIN_NOTIFY_PHONE || '919196068335';
     wa.sendText(
       adminPhone,
-      `🛒 *New Order — ${order.order_number}*\n` +
+      `🛒 *New order started, payment pending — ${order.order_number}*\n` +
       `${customer.name} · ${customer.email} · +91${phone10}\n` +
       `Total: ₹${total.toLocaleString('en-IN')} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
@@ -326,7 +302,8 @@ async function placeOrder(req, res) {
       order_id: order.id,
       order_number: order.order_number,
       total: order.total_amount,
-      tracking_url: `/order.html?id=${order.id}&phone=${phone10}`,
+      order_key: accessKey,
+      tracking_url: `/order.html?id=${order.id}&key=${accessKey}`,
     });
   } catch (err) {
     try { await client.query('ROLLBACK'); } catch {}
@@ -337,32 +314,80 @@ async function placeOrder(req, res) {
   }
 }
 
+// Who may see everything about an order: the signed-in customer it belongs to, or whoever holds its private link.
+function ownsOrder(order, req, key) {
+  const c = req.shopCustomer;
+  if (c && (order.customer_id === c.id || (order.customer_id === null && c.phone && order.customer_phone === c.phone))) return true;
+  const a = Buffer.from(String(order.access_key || '')), b = Buffer.from(String(key || ''));
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const STATUS_COLS = `id, order_number, status, payment_status, payment_method, created_at, paid_at, shipped_at, delivered_at, tracking_number, shipping_carrier`;
+const ITEMS = (cols) => `(SELECT json_agg(json_build_object(${cols}) ORDER BY id) FROM shop_order_items WHERE order_id = o.id) AS items`;
+
 /**
- * GET /api/shop/orders/:id?phone=10digits — order lookup for tracking
- * Authentication via id + matching customer phone (no login).
+ * GET /api/shop/orders/:id   (signed in, or ?key= from the private link) → everything about the order
+ * GET /api/shop/orders/:id?phone=   (links sent before Dec 2026)          → status only
  */
 async function getOrderForCustomer(req, res) {
   try {
-    const { id } = req.params;
-    const { phone } = req.query;
-    if (!phone) return res.status(400).json({ error: 'phone required' });
-    const phone10 = String(phone).replace(/[^0-9]/g, '').slice(-10);
-
-    const oR = await db.query(
-      `SELECT * FROM shop_orders WHERE id = $1 AND customer_phone = $2 LIMIT 1`,
-      [id, phone10]
-    );
-    if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-
-    const iR = await db.query(
-      `SELECT product_name, product_sku, unit_price, quantity, line_total
-       FROM shop_order_items WHERE order_id = $1 ORDER BY id ASC`,
-      [id]
-    );
-    res.json({ ...oR.rows[0], items: iR.rows });
+    const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    const r = await db.query(
+      `SELECT ${STATUS_COLS}, customer_id, access_key, customer_name, customer_email, customer_phone, shipping_address,
+              subtotal, tax_amount, shipping_amount, total_amount, invoice_number, invoice_url,
+              ${ITEMS(`'product_name', product_name, 'quantity', quantity, 'line_total', line_total`)}
+         FROM shop_orders o WHERE id = $1`, [id]);
+    const o = r.rows[0];
+    if (o && ownsOrder(o, req, req.query.key)) {
+      const { access_key, customer_id, ...rest } = o;
+      return res.json({ ...rest, full: true });
+    }
+    if (o && normalizePhone(req.query.phone) === o.customer_phone) return res.json(statusOnly(o));
+    res.status(404).json({ error: 'Order not found' });
   } catch (err) {
     console.error('[SHOP] getOrderForCustomer:', err);
     res.status(500).json({ error: 'Failed to load order' });
+  }
+}
+
+const statusOnly = (o) => ({
+  id: o.id, order_number: o.order_number, status: o.status, payment_status: o.payment_status, payment_method: o.payment_method,
+  created_at: o.created_at, paid_at: o.paid_at, shipped_at: o.shipped_at, delivered_at: o.delivered_at,
+  tracking_number: o.tracking_number, shipping_carrier: o.shipping_carrier,
+  items: (o.items || []).map((i) => ({ product_name: i.product_name, quantity: i.quantity })),
+});
+
+/** POST /api/shop/track { phone } → status of the orders on a mobile number. No name, address, email or amounts. */
+async function trackByPhone(req, res) {
+  try {
+    const phone = normalizePhone(req.body?.phone);
+    if (!phone) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+    const r = await db.query(
+      `SELECT ${STATUS_COLS}, ${ITEMS(`'product_name', product_name, 'quantity', quantity`)}
+         FROM shop_orders o
+        WHERE customer_phone = $1 AND NOT (payment_method = 'online' AND payment_status IN ('pending','failed') AND created_at < NOW() - INTERVAL '2 days')
+        ORDER BY created_at DESC LIMIT 20`, [phone]);
+    res.json({ orders: r.rows.map(statusOnly) });
+  } catch (err) {
+    console.error('[SHOP] trackByPhone:', err);
+    res.status(500).json({ error: 'Could not look up orders just now' });
+  }
+}
+
+/** GET /api/shop/orders/:id/invoice?key= → the GST invoice PDF, for the owner of the order only */
+async function orderInvoice(req, res) {
+  try {
+    const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    const r = await db.query(`SELECT id, order_number, customer_id, customer_phone, access_key, status, payment_status, invoice_url FROM shop_orders WHERE id = $1`, [id]);
+    const o = r.rows[0];
+    if (!o || !ownsOrder(o, req, req.query.key)) return res.status(404).json({ error: 'Order not found' });
+    if (o.payment_status !== 'paid' && o.status !== 'delivered') return res.status(403).json({ error: 'The invoice is ready once the payment is confirmed.' });
+    const url = o.invoice_url || (await invoiceGen.generateInvoiceForOrder(o.id)).invoice_url;
+    res.set('Cache-Control', 'private, no-store');
+    res.download(path.join(process.env.UPLOAD_DIR || '/app/uploads', 'invoices', path.basename(url)), `KNITE-Invoice-${o.order_number}.pdf`);
+  } catch (err) {
+    console.error('[SHOP] orderInvoice:', err);
+    res.status(500).json({ error: 'Could not prepare the invoice just now' });
   }
 }
 
@@ -419,6 +444,7 @@ async function adminGetOrder(req, res) {
   const { id } = req.params;
   const oR = await db.query(`SELECT * FROM shop_orders WHERE id = $1`, [id]);
   if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
+  delete oR.rows[0].access_key;
   const iR = await db.query(`SELECT * FROM shop_order_items WHERE order_id = $1 ORDER BY id ASC`, [id]);
   res.json({ ...oR.rows[0], items: iR.rows });
 }
@@ -443,7 +469,7 @@ async function adminUpdateOrder(req, res) {
     vals.push(id);
     const r = await db.query(
       `UPDATE shop_orders SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${vals.length}
-       RETURNING id, order_number, customer_phone, status, tracking_number, shipping_carrier`,
+       RETURNING id, order_number, customer_phone, status, tracking_number, shipping_carrier, access_key`,
       vals
     );
     const o = r.rows[0];
@@ -456,7 +482,7 @@ async function adminUpdateOrder(req, res) {
       wa.sendText(
         '91' + o.customer_phone,
         `📦 *Your Knite order ${o.order_number} is on its way!*${trackingMsg}\n\n` +
-        `Track at: https://knite.in/order.html?id=${o.id}&phone=${o.customer_phone}\n\n` +
+        `Track at: https://knite.in/order.html?id=${o.id}${o.access_key ? '&key=' + o.access_key : '&phone=' + o.customer_phone}\n\n` +
         `— Team Knite`,
         { line: 'service' }
       ).catch(() => {});
@@ -508,6 +534,9 @@ module.exports = {
   validateCart,
   placeOrder,
   getOrderForCustomer,
+  trackByPhone,
+  orderInvoice,
+  ownsOrder,
   // admin
   adminListProducts,
   adminUpdateProduct,

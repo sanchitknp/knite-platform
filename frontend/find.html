@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Which RO Water Purifier Do I Need? Find Yours in 2 Minutes | Knite</title>
+  <meta name="description" content="Answer four questions about your water and your home and see which Knite RO purifier fits. Don’t know your TDS? We help you estimate it.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://knite.in/find">
+  <link rel="alternate" hreflang="en-IN" href="https://knite.in/find">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knite.in/find">
+  <meta property="og:title" content="Which RO water purifier do I need? | Knite">
+  <meta property="og:description" content="Answer four questions about your water and your home and see which Knite RO purifier fits.">
+  <meta property="og:image" content="https://knite.in/og-image.png">
+  <!--SSR:head-->
+  <style>
+    .fd{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:64px;padding-top:36px;padding-bottom:80px;align-items:start}
+    .fd h1{font-size:clamp(28px,3vw,40px)}
+    .fd-q>p{color:var(--muted);margin-top:10px}
+    .fd fieldset{border:0;border-top:1px solid var(--line);padding:22px 0 24px;margin-top:22px;min-width:0}
+    .fd fieldset+fieldset{margin-top:0}
+    .fd legend{float:left;width:100%;font:600 18px/1.3 'Poppins',sans-serif;margin-bottom:14px}
+    .fd legend+*{clear:both}
+    .est{display:none;background:var(--tile);border-radius:16px;padding:20px;margin-top:14px;clear:both}
+    .est.on{display:block}
+    .est-pin{display:grid;gap:6px;font-weight:500;font-size:15px}
+    .est-pin span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .est-pin input{width:150px;height:46px;border:1.5px solid #cdd3db;border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+    .est-pin em{font-style:normal;font-size:14px;color:var(--muted)}
+    .est-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #dcdfe4;font-size:15px}
+    .est-label{display:block;font-weight:500;font-size:15px;margin:18px 0 8px}
+    .est-yn{display:flex;gap:6px;flex:none}
+    .est-yn button{min-width:52px;height:44px;border-radius:10px;border:1.5px solid #cdd3db;background:#fff;font-weight:500;font-size:15px;cursor:pointer}
+    .est-yn button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+    .est-out{margin-top:14px;padding-top:14px;border-top:1px solid #dcdfe4}
+    .est-out b{font:600 24px 'Poppins',sans-serif}
+    .est-out p{font-size:14px;color:var(--muted);margin-top:4px}
+    .est-out div span{display:inline-block;margin-left:12px;font-size:15px;color:var(--muted)}
+    .est-out .est-scale span{margin:0;font-size:13px}.est-out b{white-space:nowrap}
+    .est-out .est-src{font-size:13px;margin-top:10px}
+    .est-meter{position:relative;height:8px;border-radius:4px;background:#dcdfe4;margin:10px 0 4px}
+    .est-meter i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--copper)}
+    .est-scale{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+    .rs{position:sticky;top:92px;background:var(--tile);border-radius:20px;padding:24px}
+    .rs-img{display:block;height:300px;margin:-4px auto 8px}
+    .rs-img img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+    .rs small{font-size:15px;color:var(--copper-d);font-weight:600}
+    .rs h2{font-size:28px;margin-top:2px}
+    .rs .pr{font:600 21px 'Poppins',sans-serif;margin-top:4px}.rs .pr span{font:400 15px 'Inter',sans-serif;color:var(--muted)}
+    .rs ul{list-style:none;margin:14px 0 18px}
+    .rs li{padding:6px 0 6px 26px;position:relative;font-size:15px}
+    .rs li::before{content:'';position:absolute;left:3px;top:11px;width:12px;height:6px;border-left:2.5px solid var(--copper);border-bottom:2.5px solid var(--copper);transform:rotate(-45deg)}
+    .rs-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rs-b .btn{padding:0 10px}
+    .alt{margin-top:18px;border-top:1px solid #dcdfe4}
+    .alt h3{font-size:15px;padding:14px 0 4px}
+    .alt a{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #dcdfe4;text-decoration:none;font-size:15px}
+    .alt a:last-child{border-bottom:0;padding-bottom:0}
+    .alt img{width:56px;height:56px;mix-blend-mode:multiply}.alt b{display:block;font-weight:600}.alt span{color:var(--muted);font-size:14px}
+    .rs-ask{font-size:14px;color:var(--muted);margin-top:16px}.rs-ask a{color:var(--copper-d);font-weight:500}
+    .peek{display:none}
+    @media (max-width:900px){
+      .fd{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:22px;padding-bottom:96px}.rs{position:static;scroll-margin-top:84px}.rs-img{height:240px}
+      .peek{position:fixed;left:0;right:0;bottom:0;z-index:800;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));text-decoration:none;transition:transform .2s}
+      .peek.off{transform:translateY(110%)}
+      .peek img{width:48px;height:48px;border-radius:10px;background:#f1f2f4}.peek b{display:block;font:600 16px 'Poppins',sans-serif}.peek span{font-size:14px;color:#c5cfdb}.peek i{margin-left:auto;font-style:normal;font-weight:600;color:#e6b08d}
+    }
+  </style>
+</head>
+<body>
+<div id="knite-nav"></div>
+<main class="w fd">
+  <div class="fd-q">
+    <h1>Which purifier is right for you?</h1>
+    <p>Four quick questions. Your match updates as you answer.</p>
+    <fieldset><legend>Where does your water come from?</legend><div class="chips" data-g="src">
+      <button type="button" class="chip" data-v="municipal">Municipal supply</button><button type="button" class="chip" data-v="borewell">Borewell</button><button type="button" class="chip" data-v="tanker">Tanker</button></div></fieldset>
+    <fieldset><legend>What is its TDS?</legend><div class="chips" data-g="tds">
+      <button type="button" class="chip" data-v="unsure">I don’t know</button><button type="button" class="chip" data-v="low">Under 500</button><button type="button" class="chip" data-v="mid">500–2000</button><button type="button" class="chip" data-v="high">2000–3000</button><button type="button" class="chip" data-v="over">Over 3000</button></div>
+      <div class="est" id="tdsEst">
+        <label class="est-pin">Your pincode (optional)<span><input id="estPin" inputmode="numeric" maxlength="6" placeholder="e.g. 122001" autocomplete="postal-code"><em id="estPlace" aria-live="polite"></em></span></label>
+        <span class="est-label">What do you notice at home?</span>
+        <div class="est-row"><span>White crust on taps, kettle or buckets</span><span class="est-yn" data-k="scale"></span></div>
+        <div class="est-row"><span>Soap or shampoo doesn’t lather well</span><span class="est-yn" data-k="soap"></span></div>
+        <div class="est-row"><span>White spots on dried glasses and utensils</span><span class="est-yn" data-k="spots"></span></div>
+        <div class="est-row"><span>Water tastes salty</span><span class="est-yn" data-k="salty"></span></div>
+        <div class="est-out" aria-live="polite"><div>Likely TDS <b id="estRange"></b><span id="estHard"></span></div><div class="est-meter" aria-hidden="true"><i id="estBar"></i></div><div class="est-scale" aria-hidden="true"><span>0</span><span>3,500 or more</span></div><p id="estNote"></p><p class="est-src">Water tests by the Central Ground Water Board, Central Water Commission and CPCB, from the <a href="https://nwdp.nwic.gov.in/dataset/ground-water-quality-manual-chemical-parameters-cgwb-f-gfg" target="_blank" rel="noopener">National Water Data Portal</a>.</p></div>
+      </div></fieldset>
+    <fieldset><legend>How many people drink from it?</legend><div class="chips" data-g="ppl">
+      <button type="button" class="chip" data-v="s">1 to 4</button><button type="button" class="chip" data-v="m">5 to 7</button><button type="button" class="chip" data-v="l">8 or more</button></div></fieldset>
+    <fieldset><legend>What would you like to spend?</legend><div class="chips" data-g="bud">
+      <button type="button" class="chip" data-v="a">Under ₹8,000</button><button type="button" class="chip" data-v="b">Around ₹10,000</button><button type="button" class="chip" data-v="c">₹15,000 or more</button><button type="button" class="chip" data-v="any">Not decided</button></div></fieldset>
+  </div>
+  <aside class="rs" id="result" aria-live="polite"></aside>
+</main>
+<a class="peek" id="peek" href="#result"></a>
+<!--SSR:data-->
+<script>
+(function () {
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function inr(n) { return Number(n).toLocaleString('en-IN'); }
+  var R = {}; (window.KNITE_RANGE || []).forEach(function (f) { R[f.key] = f; });
+  var qs = new URLSearchParams(location.search).get('src') || location.hash.slice(1);
+  var pick = { src: /^(municipal|borewell|tanker)$/.test(qs || '') ? qs : 'municipal', tds: 'unsure', ppl: 's', bud: 'any' };
+  var ans = { scale: null, soap: null, spots: null, salty: null }, lastPin = '', ready = false;
+
+  // ── TDS estimate ──
+  // The server works it out from government-tested wells and rivers near the pincode, our technicians' readings, and what
+  // people notice at home (/api/water/estimate). If it can't be reached, a simple rule by water source stands in.
+  function round50(n) { return Math.max(50, Math.round(n / 50) * 50); }
+  function rule() {
+    var n = 0, score = 0, lo, hi;
+    ['scale', 'soap', 'spots', 'salty'].forEach(function (k) { if (ans[k] !== null) { n++; if (ans[k]) score += k === 'salty' ? 2 : 1; } });
+    var i = Math.min(score, 5);
+    if (pick.src === 'municipal') { var M = n ? [[100, 300], [200, 500], [300, 700], [450, 900], [600, 1200], [700, 1350]][i] : [100, 600]; lo = M[0]; hi = M[1]; }
+    else { var G = n ? [[150, 500], [250, 800], [400, 1100], [600, 1600], [900, 2300], [1100, 2700]][i] : [250, 1050]; lo = G[0]; hi = G[1]; }
+    return { lo: round50(lo), hi: round50(hi), n: n, note: 'A rough guide from ' + (n ? 'your answers' : 'your water source') + '.' };
+  }
+  function answered() { var n = 0; for (var k in ans) if (ans[k] !== null) n++; return n; }
+  function estimate() {
+    if (!est) return rule();
+    var n = answered(), city = pick.src === 'municipal', yours = n ? ', and your answers' : '', note;
+    if (est.readings) note = 'Based on ' + est.readings + ' readings our technicians took near you' + (est.wells ? ', ' + est.wells + ' government-tested wells' : '') + yours + '.';
+    else if (est.place && city) note = 'Based on government tests of rivers and wells around you' + yours + '. City water varies with the source your water board uses.';
+    else if (est.place && est.wells) note = 'Based on ' + est.wells + ' government-tested wells within ' + est.wells_km + '\u00a0km of you' + yours + '.';
+    else note = 'Based on government water tests across India' + yours + '. ' + (lastPin ? 'We have no tests near this pincode.' : 'Add your pincode for a closer estimate.');
+    if (est.place && n < 2) note += ' Answer the questions above to narrow it down.';
+    return { lo: est.low, hi: est.high, n: n, note: note, over2000: est.over2000, over3000: est.over3000, hard: est.place || n > 1 ? est.hardness : '' };
+  }
+  var est = null, seen = {}, asked = '', wait;
+  function load() {   // asks the server again when the pincode, the water source or an answer changes
+    var q = 'source=' + pick.src + (lastPin ? '&pincode=' + lastPin : '');
+    for (var k in ans) if (ans[k] !== null) q += '&' + k + '=' + ans[k];
+    asked = q; clearTimeout(wait);
+    if (seen[q]) { show(seen[q]); return; }
+    wait = setTimeout(function () {
+      fetch('/api/water/estimate?' + q).then(function (r) { return r.json(); }).then(function (d) { if (!d || !d.est) d = null; else seen[q] = d; if (q === asked) show(d); })
+        .catch(function () { if (q === asked) show(null); });
+    }, 120);
+  }
+  function show(d) {
+    est = d && d.est || null; ready = true;
+    if (lastPin) $('#estPlace').textContent = !d ? 'Couldn’t look that up right now.' : est && est.place ? [d.city, d.state].filter(Boolean).join(', ') : 'We don’t know this pincode.';
+    draw();
+  }
+
+  // ── Match: hard limits first (TDS), then budget, then home size and water source ──
+  function match(e) {
+    var hard = pick.tds === 'high' || pick.tds === 'over' || (pick.tds === 'unsure' && (e.over2000 === undefined ? e.hi > 2000 : e.over2000 >= 0.15));
+    var raw = pick.src !== 'municipal', b = pick.bud, order;
+    if (b === 'a') order = hard ? ['core', 'flux', 'shield'] : pick.ppl === 's' && raw ? ['flux', 'aqua-flux', 'core'] : ['aqua-flux', 'flux', 'core'];
+    else if (b === 'b') order = raw ? ['shield', 'prime', 'edge'] : ['prime', 'shield', 'edge'];
+    else if (b === 'c') order = hard || pick.ppl !== 's' ? ['edge-max', 'edge', 'shield'] : ['edge', 'edge-max', 'shield'];
+    else order = hard || pick.ppl === 'l' ? ['edge-max', 'edge', 'core'] : raw ? ['edge', 'shield', 'core'] : ['prime', 'edge', 'aqua-flux'];
+    return order.map(function (k) { return R[k]; }).filter(Boolean);
+  }
+  var WHY = {
+    'edge': ['Free installation, filters and service visits for 4 years', 'UV inside the tank, plus copper and alkaline stages', 'Handles water up to 3000 TDS'],
+    'edge-max': ['100 GPD membrane, up to 15 litres an hour', '6 years covered, with free installation and service', 'Handles water up to 3000 TDS'],
+    'shield': ['UV inside the tank keeps stored water safe', 'Copper and alkaline stages, 2-year filter life', 'Handles water up to 3000 TDS'],
+    'prime': ['Copper and alkaline stages for taste', 'Auto-flush and a 2-year filter life', 'Handles water up to 3000 TDS'],
+    'core': ['Antiscalant stage made for hard water', '11 L tank and an 80 GPD membrane', 'Handles water up to 3000 TDS'],
+    'flux': ['Set the taste yourself with the TDS controller', 'RO, UV and UF in 7 stages', 'Handles water up to 3000 TDS'],
+    'aqua-flux': ['12 L tank and up to 20 litres an hour', '11 stages with copper and alkaline', 'Handles water up to 2000 TDS']
+  };
+  function link(f) { return '/product.html?slug=' + f.v[0].slug; }
+  function draw() {
+    $$('.chips[data-g]').forEach(function (g) { $$('.chip', g).forEach(function (c) { c.setAttribute('aria-pressed', pick[g.dataset.g] === c.dataset.v ? 'true' : 'false'); }); });
+    var e = estimate(), un = pick.tds === 'unsure';
+    $('#tdsEst').classList.toggle('on', un);
+    $('#estRange').textContent = ready ? inr(e.lo) + ' to ' + inr(e.hi) : '…';
+    $('#estHard').textContent = ready && e.hard ? e.hard.replace(/^./, function (c) { return c.toUpperCase(); }) + ' water' : '';
+    var l = Math.min(96, e.lo / 35); $('#estBar').style.left = l + '%'; $('#estBar').style.width = Math.max(4, Math.min(100, e.hi / 35) - l) + '%';
+    $('#estNote').textContent = ready ? e.note + ' Our technician measures the exact figure at installation.' : 'Working it out…';
+    var over = pick.tds === 'over' || (un && (e.over3000 === undefined ? e.lo >= 2500 : e.over3000 >= 0.4));
+    var m = match(e), f = m[0], wa = 'https://wa.me/919196068335?text=' + encodeURIComponent('Hi KNITE, which purifier suits my home? Water: ' + pick.src + ', TDS: ' + (un ? 'about ' + e.lo + ' to ' + e.hi : { low: 'under 500', mid: '500 to 2000', high: '2000 to 3000', over: 'over 3000' }[pick.tds]) + '.');
+    if (over) {
+      $('#result').innerHTML = '<small>Talk to us first</small><h2>Your water may be above our limit</h2><p style="margin:10px 0 18px">Our purifiers are rated for water up to 3000 TDS. Above that you may need a different setup, so please check with us before you buy.</p><div class="rs-b"><a class="btn btn-ink" href="' + wa + '" target="_blank" rel="noopener">WhatsApp us</a><a class="btn btn-line" href="tel:+919196068335">Call us</a></div>';
+      $('#peek').innerHTML = '<div><b>Talk to us first</b><span>Your water may be above 3000 TDS</span></div><i>View</i>';
+      return;
+    }
+    $('#result').innerHTML = '<a class="rs-img" href="' + link(f) + '"><img src="' + f.v[0].img + '" alt="KNITE ' + f.name + '"></a><small>Your match</small><h2>KNITE ' + f.name + '</h2><div class="pr">₹' + inr(f.v[0].price) + ' <span>including taxes</span></div><ul>' +
+      (WHY[f.key] || [f.line]).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="rs-b"><button type="button" class="btn btn-line" id="rsAdd">Add to cart</button><a class="btn btn-cu" href="' + link(f) + '">View ' + f.name + '</a></div><div class="alt"><h3>Also consider</h3>' +
+      m.slice(1).map(function (x) { return '<a href="' + link(x) + '"><img src="' + x.v[0].img + '" alt=""><div><b>' + x.name + '</b><span>' + x.line + '</span></div><strong>₹' + inr(x.v[0].price) + '</strong></a>'; }).join('') + '</div><p class="rs-ask">Want a person to check? <a href="' + wa + '" target="_blank" rel="noopener">Send these answers on WhatsApp</a></p>';
+    $('#rsAdd').onclick = function () { KN.add(f.v[0].slug, 1); KN.toast('KNITE ' + f.name + ' added', '/cart.html', 'View cart'); };
+    $('#peek').innerHTML = '<img src="' + f.v[0].img + '" alt=""><div><b>KNITE ' + f.name + '</b><span>₹' + inr(f.v[0].price) + '</span></div><i>View match</i>';
+  }
+
+  $$('.chips[data-g]').forEach(function (g) { g.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; pick[g.dataset.g] = b.dataset.v; draw(); if (g.dataset.g === 'src') load(); }); });
+  $$('.est-yn').forEach(function (g) {
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', g.previousElementSibling.textContent);
+    g.innerHTML = '<button type="button" data-a="1" aria-pressed="false">Yes</button><button type="button" data-a="0" aria-pressed="false">No</button>';
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var k = g.dataset.k, a = +b.dataset.a; ans[k] = ans[k] === a ? null : a;
+      $$('button', g).forEach(function (x) { x.setAttribute('aria-pressed', ans[k] === +x.dataset.a ? 'true' : 'false'); }); load();
+    });
+  });
+  var pin = $('#estPin'), t;
+  pin.addEventListener('input', function () {
+    pin.value = pin.value.replace(/\D/g, '').slice(0, 6); clearTimeout(t);
+    var v = pin.value.length === 6 ? pin.value : '';
+    if (v === lastPin) return;
+    lastPin = v; $('#estPlace').textContent = v ? 'Looking up…' : '';
+    t = setTimeout(load, v ? 200 : 0);
+  });
+  draw(); load();
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { $('#peek').classList.toggle('off', en[0].isIntersecting); }, { threshold: 0.15 }).observe($('#result'));
+})();
+</script>
+</body>
+</html>

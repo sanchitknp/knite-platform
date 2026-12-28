@@ -12,6 +12,13 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
 const JWT_SECRET = process.env.JWT_SECRET || 'knite-dev-secret-change-in-prod';
 const COOKIE_NAME = 'admin_token';
 
+// Marks a phone or computer that has been used to sign in here, so its visits stay out of Admin > Website Clicks
+// even after signing out. It holds no login and no personal data, and gives no access to anything.
+const TEAM_COOKIE = 'kn_team';
+function markTeamDevice(res) {
+  res.cookie(TEAM_COOKIE, '1', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 400 * 24 * 3600 * 1000, path: '/' });
+}
+
 function signAdminToken(user) {
   return jwt.sign(
     { id: user.id, username: user.username },
@@ -38,4 +45,4 @@ async function adminAuth(req, res, next) {
   next();
 }
 
-module.exports = { adminAuth, signAdminToken, COOKIE_NAME, JWT_SECRET };
+module.exports = { adminAuth, signAdminToken, markTeamDevice, COOKIE_NAME, TEAM_COOKIE, JWT_SECRET };

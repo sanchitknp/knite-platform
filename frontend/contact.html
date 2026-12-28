@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Knite: Call, WhatsApp or Get a Quote</title>
+  <meta name="description" content="Ask for a quote or a free home demo, get service, or share feedback. Call or WhatsApp +91 91960 68335.">
+  <meta name="author" content="Knite, Axios Enterprise LLP">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://knite.in/contact">
+  <link rel="alternate" hreflang="en-IN" href="https://knite.in/contact">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knite.in/contact">
+  <meta property="og:title" content="Contact Knite: Call, WhatsApp or Get a Quote">
+  <meta property="og:description" content="Ask for a quote or a free home demo, get service, or share feedback. Call or WhatsApp +91 91960 68335.">
+  <meta property="og:image" content="https://knite.in/og-image.png">
+  <meta property="og:site_name" content="Knite">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://knite.in/og-image.png">
+  <!--SSR:head-->
+  <style>
+    .ct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px 72px;padding-top:36px;padding-bottom:80px;align-items:start}
+    .ct h1{font-size:clamp(28px,3vw,40px)}.ct-l>p{color:var(--muted);margin:12px 0 20px;max-width:44ch}
+    .ct-ch a{display:grid;gap:2px;padding:16px 0;border-top:1px solid var(--line);text-decoration:none}.ct-ch a:last-child{border-bottom:1px solid var(--line)}
+    .ct-ch b{font-weight:600;font-size:18px}.ct-ch span{color:var(--muted);font-size:15px}.ct-ch a:hover b{color:var(--copper-d)}
+    form{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--tile);border-radius:20px;padding:28px}
+    form label{display:grid;gap:6px;font-weight:500;font-size:15px}form .full{grid-column:1/-1}
+    form input,form select,form textarea{width:100%;min-width:0;border:1.5px solid #cdd3db;border-radius:12px;background:#fff;padding:0 14px;height:48px;font-size:16px}form textarea{height:auto;padding:12px 14px}
+    .form-success{display:none;background:var(--tile);border-radius:20px;padding:36px 28px}
+    @media (max-width:760px){.ct{grid-template-columns:minmax(0,1fr);padding-top:22px;padding-bottom:48px}form{grid-template-columns:minmax(0,1fr);padding:20px 16px}}
+  </style>
+</head>
+<body>
+<div id="knite-nav"></div>
+<main class="w ct">
+  <div class="ct-l"><h1>Talk to us</h1><p>Ask for a quote or a free home demo, or tell us how we did. We reply to every message within 2 hours.</p>
+    <div class="ct-ch">
+      <a href="https://wa.me/919196068335?text=Hi%20KNITE%2C%20I%27m%20interested%20in%20your%20RO%20water%20purifiers." target="_blank" rel="noopener"><b>WhatsApp +91 91960 68335</b><span>Send a photo of your kitchen or old purifier</span></a>
+      <a href="tel:+919196068335"><b>Call +91 91960 68335</b><span>Every day, 9 am to 7 pm</span></a>
+      <a href="mailto:support@knite.in"><b>support@knite.in</b><span>Orders, invoices and everything else</span></a>
+      <a href="/support"><b>Need service?</b><span>Book installation or raise a request on the support page</span></a>
+    </div></div>
+  <div><form id="feedbackForm" novalidate>
+      <label>Full name<input name="name" required autocomplete="name"></label>
+      <label>Phone number<input name="phone" required inputmode="tel" autocomplete="tel"></label>
+      <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+      <label>City or pincode<input name="city" autocomplete="address-level2"></label>
+      <label>What do you need?<select name="enquiry_type"><option value="New Purchase / Demo">New purchase or free demo</option><option value="Installation Support">Installation support</option><option value="AMC / Service">Service</option><option value="Complaint / Issue">Complaint</option><option value="Product Feedback">Product feedback</option><option value="Other">Other</option></select></label>
+      <label>Rate us (if you own a KNITE)<select name="rating"><option value="">No rating</option><option value="5">5 – Excellent</option><option value="4">4 – Good</option><option value="3">3 – Okay</option><option value="2">2 – Poor</option><option value="1">1 – Very poor</option></select></label>
+      <label class="full">Message<textarea name="message" rows="3" required></textarea></label>
+      <button type="submit" class="btn btn-cu full btn-submit">Send message</button>
+    </form>
+    <div class="form-success" id="formSuccess" role="status"><h2>Thank you</h2><p style="margin-top:8px;color:var(--muted)">Your message has reached us. We’ll get back to you within 2 hours.</p></div></div>
+</main>
+<script>
+document.getElementById('feedbackForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var form = this, f = form.elements;
+  if (!f.name.value.trim() || !f.phone.value.trim() || !f.message.value.trim()) { KN.toast('Please fill in your name, phone number and message.'); return; }
+  var btn = form.querySelector('.btn-submit'); btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    var r = await fetch('/api/website/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), enquiry_type: f.enquiry_type.value, city: f.city.value.trim(), rating: f.rating.value || null, message: f.message.value.trim() }) });
+    var d = await r.json();
+    if (r.ok && d.ok) { form.style.display = 'none'; document.getElementById('formSuccess').style.display = 'block'; return; }
+    KN.toast(d.error || 'Something went wrong. Please try again.');
+  } catch (err) { KN.toast('Network error. Please check your connection.'); }
+  btn.disabled = false; btn.textContent = 'Send message';
+});
+</script>
+</body>
+</html>

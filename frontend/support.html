@@ -183,9 +183,10 @@
       .footer-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
     }
   </style>
+  <link rel="stylesheet" href="/inner.css?v=20261226">
   <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 </head>
-<body>
+<body data-p="support">
 
 <div class="toast" id="toast"></div>
 
@@ -195,12 +196,12 @@
 <!-- ── HERO ── -->
 <section class="sup-hero">
   <span class="eyebrow">Knite Support Center</span>
-  <h1>We install it. <span>We service it.</span></h1>
-  <p>Book an installation or raise a support ticket — our technicians and support team will take it from here. Installation and service are chargeable.</p>
+  <h1>How can we help?</h1>
+  <p>Installation and service visits are free with Edge and Edge Max. For other models, installation is ₹500–700 by area and visits are chargeable.</p>
   <div class="sup-contacts">
-    <a href="tel:+919196068335">📞 +91 91960 68335</a>
-    <a href="https://wa.me/919196068335?text=Hi%20Knite%2C%20I%20need%20support" target="_blank" rel="noopener">💬 WhatsApp</a>
-    <a href="mailto:support@knite.in">📧 support@knite.in</a>
+    <a href="tel:+919196068335">+91 91960 68335</a>
+    <a href="https://wa.me/919196068335?text=Hi%20Knite%2C%20I%20need%20support" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="mailto:support@knite.in">support@knite.in</a>
   </div>
 </section>
 
@@ -208,14 +209,14 @@
   <!-- ── FLOW CHOOSER ── -->
   <div class="flow-chooser">
     <div class="flow-card" id="card-install" role="button" tabindex="0" onclick="selectFlow('install')">
-      <div class="fc-icon">🔧</div>
-      <h3>Book an Installation</h3>
-      <p>Bought a Knite purifier? Register here and we'll schedule an installation visit (installation chargeable).</p>
+      
+      <h3>Book installation</h3>
+      <p>Bought a Knite purifier? Register here and we'll schedule a visit.</p>
       <span class="fc-go">Register installation →</span>
     </div>
     <div class="flow-card" id="card-ticket" role="button" tabindex="0" onclick="selectFlow('ticket')">
-      <div class="fc-icon">🎫</div>
-      <h3>Raise a Support Ticket</h3>
+      
+      <h3>Raise a service request</h3>
       <p>Facing an issue, need a service visit, filter change, or a coverage claim? Tell us here.</p>
       <span class="fc-go">Open a ticket →</span>
     </div>
@@ -309,7 +310,7 @@
         </div>
       </div>
       <button type="submit" class="btn-submit">Pay ₹600 &amp; Book Installation →</button>
-      <p class="form-hint">Installation charge: <b>₹600</b> — pay online now or cash on delivery. We typically respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
+      <p class="form-hint">Installation charge: <b>₹600</b> — pay online now or cash on delivery. We typically respond within 2 hours (every day, 9 AM–7 PM).</p>
     </form>
     <div class="success" id="installSuccess">
       <div class="s-icon">✅</div>
@@ -397,7 +398,7 @@
         <div class="form-hint" style="margin-top:4px">Helps our technician find you faster — your browser will ask for location permission.</div>
       </div>
       <button type="submit" class="btn-submit">Submit Ticket →</button>
-      <p class="form-hint">For urgent issues, WhatsApp us on +91 91960 68335 — we respond within 2 hours (Mon–Sat, 9 AM–7 PM).</p>
+      <p class="form-hint">For urgent issues, WhatsApp us on +91 91960 68335 — we respond within 2 hours (every day, 9 AM–7 PM).</p>
     </form>
     <div class="success" id="ticketSuccess">
       <div class="s-icon">🎫</div>
@@ -430,7 +431,7 @@
         <li><a href="/product.html?slug=knite-core">Knite Core</a></li>
         <li><a href="/product.html?slug=knite-flux">Knite Flux</a></li>
         <li><a href="/product.html?slug=knite-prime-white">Knite Prime</a></li>
-        <li><a href="/#products">All Models</a></li>
+        <li><a href="/shop">All Models</a></li>
       </ul>
     </div>
     <div class="footer-col">
@@ -439,15 +440,15 @@
         <li><a href="/support?flow=install">Book Installation</a></li>
         <li><a href="/support?flow=ticket">Service Request</a></li>
         <li><a href="/support?flow=ticket">Coverage Claim</a></li>
-        <li><a href="/#feedback">Contact Us</a></li>
+        <li><a href="/contact">Contact Us</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h4>Company</h4>
       <ul>
-        <li><a href="/#about">About Knite</a></li>
+        <li><a href="/about">About Knite</a></li>
         <li><a href="/blog.html">Blogs</a></li>
-        <li><a href="/#faq">FAQ</a></li>
+        <li><a href="/faq">FAQ</a></li>
       </ul>
     </div>
   </div>
@@ -457,7 +458,7 @@
   </div>
 </footer>
 
-<script src="/nav.js?v=20261224" defer></script>
+<script src="/nav.js?v=20261226" defer></script>
 <script>
   // Model is derived from the serial number, so no model picker is shown.
 

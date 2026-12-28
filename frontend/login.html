@@ -4,272 +4,95 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
-  <title>Login — Knite</title>
+  <title>Sign in — Knite</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/store.css?v=20261226b">
+  <script src="/nav.js?v=20261228" defer></script>
+  <script src="/google-signin.js?v=20261228"></script>
   <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0a1628;line-height:1.55;min-height:100vh;display:flex;flex-direction:column}
-    a{color:inherit;text-decoration:none}
-
-    .nav{background:#0a1628;color:#fff;padding:14px 24px}
-    .nav-wrap{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
-    .nav-brand{display:flex;align-items:center;gap:10px;font-family:Poppins;font-weight:800;font-size:20px;letter-spacing:3px}
-
-    .center{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
-    .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:36px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(10,22,40,0.06)}
-
-    .logo-mark{height:30px;width:auto;margin:0 auto 20px;display:block}
-
-    h1{font-family:Poppins;font-size:24px;font-weight:800;text-align:center;margin-bottom:6px}
-    .sub{text-align:center;color:#64748b;font-size:14px;margin-bottom:24px}
-
-    .field{margin-bottom:14px}
-    .field label{display:block;font-size:12px;color:#475569;font-weight:600;margin-bottom:6px}
-    .field input{width:100%;padding:13px 14px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px;font-family:inherit;letter-spacing:0.5px}
-    .field input:focus{outline:none;border-color:#c07a4a;box-shadow:0 0 0 3px rgba(192,122,74,0.15)}
-
-    .otp-field input{font-size:24px;font-weight:700;letter-spacing:8px;text-align:center;font-family:Poppins}
-
-    .phone-prefix{display:flex;align-items:center;border:1.5px solid #cbd5e1;border-radius:10px;overflow:hidden}
-    .phone-prefix span{padding:13px 14px;background:#f1f5f9;color:#475569;font-weight:600;font-size:15px;border-right:1.5px solid #cbd5e1}
-    .phone-prefix input{border:none !important;flex:1}
-    .phone-prefix:focus-within{border-color:#c07a4a;box-shadow:0 0 0 3px rgba(192,122,74,0.15)}
-
-    .btn{width:100%;background:#0a1628;color:#fff;padding:14px;border-radius:10px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-top:6px;font-family:inherit}
-    .btn:hover{background:#0369a1}
-    .btn:disabled{opacity:0.6;cursor:not-allowed}
-
-    .err{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
-    .ok{background:#dcfce7;border:1px solid #86efac;color:#065f46;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
-
-    .resend{text-align:center;margin-top:14px;font-size:13px;color:#64748b}
-    .resend a{color:#0369a1;font-weight:600;cursor:pointer}
-    .resend .timer{color:#94a3b8}
-
-    .back{text-align:center;margin-top:18px;font-size:13px}
-    .back a{color:#64748b}
-    .back a:hover{color:#0369a1}
-
-    .perks{margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:11px;color:#64748b}
-    .perks .ic{font-size:18px;display:block;margin-bottom:3px}
+    .lg{display:flex;justify-content:center;padding:48px 16px 80px;min-height:62vh}
+    .lg-c{background:var(--tile);border-radius:20px;padding:36px;width:100%;max-width:440px;align-self:flex-start}
+    .lg-c h1{font-size:27px}#step1 h1{margin-bottom:20px}
+    #g-btn{min-height:44px;display:flex;justify-content:center;color-scheme:light}
+    .lg-list{list-style:none;margin:24px 0 0;padding:20px 0 0;border-top:1px solid #d9dde2;display:grid;gap:8px;font-size:15px}
+    .lg-list li{padding-left:26px;position:relative}.lg-list li::before{content:'';position:absolute;left:3px;top:6px;width:11px;height:6px;border:solid var(--ok);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+    .lg-s{font-size:14px;color:var(--muted);margin-top:18px}.lg-s a{color:var(--copper-d)}
+    .lg-e{background:#fdeceb;color:#8f1d14;border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:16px}
+    .lg-app{background:#fff;border-radius:14px;padding:16px 18px;font-size:15px}.lg-app b{display:block;margin-bottom:4px}
+    .lg-app .btn{width:100%;margin-top:14px}
+    .fl{margin-bottom:16px}.fl label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}.fl small{display:block;color:var(--muted);font-size:14px;margin-top:6px}
+    .fl input{width:100%;height:50px;border:1.5px solid #cdd3db;border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
+    .ph{display:flex;border:1.5px solid #cdd3db;border-radius:12px;background:#fff;overflow:hidden}.ph span{padding:0 14px;display:flex;align-items:center;color:var(--muted);border-right:1.5px solid #e4e7eb}.ph input{border:0;border-radius:0;outline:0}
+    .fl input:focus-visible,.ph:focus-within{outline:2px solid var(--copper);outline-offset:1px}.ph input:focus-visible{outline:0}
+    #step2 .btn{width:100%}.skip{display:block;width:100%;margin-top:10px;min-height:44px;border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .who{display:flex;align-items:center;gap:12px;margin-bottom:20px}.who img{width:44px;height:44px;border-radius:50%}.who b{display:block}.who span{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+    [hidden]{display:none!important}
+    @media (max-width:760px){.lg{padding:20px 16px 48px}.lg-c{padding:24px 20px}}
   </style>
-  <script src="/nav.js?v=20261224" defer></script>
 </head>
 <body>
-
 <div id="knite-nav"></div>
+<main class="lg"><div class="lg-c">
+  <div class="lg-e" id="err" role="alert" hidden></div>
 
-<main class="center">
-  <div class="card">
-    <img class="logo-mark" src="/knite-logo.png?v=20260619" width="660" height="135" alt="Knite">
-
-    <div id="err" class="err"></div>
-    <div id="ok"  class="ok"></div>
-
-    <!-- STEP 1: PHONE -->
-    <form id="phone-form" onsubmit="sendOtp(event)">
-      <h1>Sign in to Knite</h1>
-      <div class="sub">We'll send you an OTP on WhatsApp</div>
-      <div class="field">
-        <label>Phone Number</label>
-        <div class="phone-prefix">
-          <span>+91</span>
-          <input type="tel" id="phone" name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile">
-        </div>
-      </div>
-      <button type="submit" class="btn" id="send-btn">Send OTP →</button>
-      <div class="perks">
-        <div><span class="ic">📦</span>Track orders</div>
-        <div><span class="ic">📍</span>Saved addresses</div>
-        <div><span class="ic">🛡️</span>1-Yr warranty</div>
-      </div>
-    </form>
-
-    <!-- STEP 2: OTP -->
-    <form id="otp-form" onsubmit="verifyOtp(event)" style="display:none">
-      <h1>Verify OTP</h1>
-      <div class="sub">Enter the 6-digit code sent to <strong id="phone-display"></strong></div>
-      <div class="field otp-field">
-        <label>OTP Code</label>
-        <input type="text" inputmode="numeric" id="otp" name="otp" required pattern="[0-9]{6}" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
-      </div>
-      <div class="field" id="name-field" style="display:none">
-        <label>Your Name (first time only)</label>
-        <input type="text" id="name" name="name" placeholder="As on your address">
-      </div>
-      <div class="field" id="email-field" style="display:none">
-        <label>Email (first time only)</label>
-        <input type="email" id="email" name="email" placeholder="for order receipts">
-      </div>
-      <button type="submit" class="btn" id="verify-btn">Verify & Sign In →</button>
-      <div class="resend">
-        <span class="timer" id="resend-timer">Resend OTP in <span id="seconds">30</span>s</span>
-        <a id="resend-link" style="display:none" onclick="resendOtp()">Resend OTP</a>
-      </div>
-      <div class="back"><a onclick="goBack()">← Use a different number</a></div>
-    </form>
+  <div id="step1">
+    <h1>Sign in to KNITE</h1>
+    <div id="g-btn"></div>
+    <div class="lg-app" id="app" hidden><b>Open this page in your browser to sign in</b><span id="app-t"></span><a class="btn btn-ink" id="app-l" hidden>Open in Chrome</a></div>
+    <ul class="lg-list"><li>See all your orders and invoices</li><li>Save your addresses</li><li>Check out faster</li></ul>
+    <p class="lg-s" id="buy" hidden><a href="/checkout.html">Check out without signing in</a></p>
+    <p class="lg-s">We take your name, email and photo from Google, nothing else. See our <a href="/privacy">privacy page</a>.</p>
   </div>
-</main>
 
+  <form id="step2" hidden novalidate>
+    <h1>One last step</h1>
+    <p style="color:var(--muted);margin:8px 0 20px">We’ll use your number for delivery and installation.</p>
+    <div class="who"><img id="pic" alt="" hidden referrerpolicy="no-referrer"><div><b id="nm"></b><span id="em"></span></div></div>
+    <div class="fl"><label for="phone">Mobile number</label><div class="ph"><span>+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="18" placeholder="10-digit number"></div></div>
+    <button class="btn btn-ink" id="save">Save and continue</button>
+    <button type="button" class="skip" id="skip">Skip for now</button>
+  </form>
+</div></main>
 <script>
-let currentPhone = null;
-let resendTimer = null;
-const params = new URLSearchParams(window.location.search);
-const redirectTo = params.get('next') || '/account.html';
+const $ = (id) => document.getElementById(id);
+// Only pages of this website can be opened after signing in
+const next = (() => { const n = new URLSearchParams(location.search).get('next') || ''; try { const u = new URL(n, location.origin); return n.startsWith('/') && u.origin === location.origin ? u.pathname + u.search + u.hash : '/account.html'; } catch { return '/account.html'; } })();
+const go = () => location.replace(next);
+const fail = (t) => { $('err').textContent = t; $('err').hidden = !t; };
 
-// If already logged in, redirect immediately
 (async () => {
-  try {
-    const r = await fetch('/api/shop/me');
-    const data = await r.json();
-    if (data.logged_in) window.location.replace(redirectTo);
-  } catch {}
+  let me = {};
+  try { me = await (await fetch('/api/shop/me', { credentials: 'include' })).json(); } catch {}
+  if (me.logged_in) return go();
+  try { $('buy').hidden = !(JSON.parse(localStorage.getItem('knite_cart_v1')) || []).length; } catch {}
+  if (kniteGoogle.inApp) {
+    const link = kniteGoogle.chromeLink(location.pathname + location.search);
+    $('g-btn').hidden = true; $('app').hidden = false;
+    $('app-t').textContent = link ? 'Google doesn’t allow signing in from inside the Instagram or Facebook app.' : 'Google doesn’t allow signing in from inside the Instagram or Facebook app. Tap the three dots at the top and choose “Open in browser”.';
+    if (link) { $('app-l').href = link; $('app-l').hidden = false; }
+    return;
+  }
+  kniteGoogle.button($('g-btn'), { clientId: me.google_client_id, onError: fail, onDone(d) {
+    fail('');
+    if (d.customer.phone) return go();
+    $('nm').textContent = d.customer.name || ''; $('em').textContent = d.customer.email || '';
+    if (d.customer.picture) { $('pic').src = d.customer.picture; $('pic').hidden = false; }
+    $('step1').hidden = true; $('step2').hidden = false; $('phone').focus();
+  } });
 })();
 
-function showErr(msg) {
-  const el = document.getElementById('err');
-  el.textContent = '⚠️ ' + msg; el.style.display = 'block';
-  document.getElementById('ok').style.display = 'none';
-}
-function showOk(msg) {
-  const el = document.getElementById('ok');
-  el.textContent = '✓ ' + msg; el.style.display = 'block';
-  document.getElementById('err').style.display = 'none';
-}
-
-async function sendOtp(e) {
+$('skip').onclick = go;
+$('step2').onsubmit = async (e) => {
   e.preventDefault();
-  const phone = document.getElementById('phone').value.trim();
-  if (!/^[0-9]{10}$/.test(phone)) { showErr('Enter a valid 10-digit number'); return; }
-  const btn = document.getElementById('send-btn');
-  btn.disabled = true; btn.textContent = 'Sending OTP…';
+  const b = $('save'); b.disabled = true; fail('');
   try {
-    const r = await fetch('/api/shop/auth/send-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone })
-    });
-    const body = await r.json();
-    if (!r.ok) throw new Error(body.error || 'Failed to send OTP');
-    currentPhone = phone;
-
-    // Show OTP step
-    document.getElementById('phone-form').style.display = 'none';
-    document.getElementById('otp-form').style.display = 'block';
-    document.getElementById('phone-display').textContent = '+91 ' + phone;
-    document.getElementById('otp').focus();
-    showOk('OTP sent on WhatsApp');
-    startResendTimer();
-  } catch (err) {
-    showErr(err.message);
-  } finally {
-    btn.disabled = false; btn.textContent = 'Send OTP →';
-  }
-}
-
-let OTP_VERIFIED = false;  // becomes true after server validates the OTP
-
-async function verifyOtp(e) {
-  e.preventDefault();
-  const otp   = document.getElementById('otp').value.trim();
-  const name  = document.getElementById('name').value.trim();
-  const email = document.getElementById('email').value.trim();
-  const btn   = document.getElementById('verify-btn');
-  btn.disabled = true; btn.textContent = OTP_VERIFIED ? 'Saving…' : 'Verifying…';
-
-  try {
-    // ── Stage 2: OTP already verified; this submit is just to save name/email ──
-    if (OTP_VERIFIED) {
-      if (!name) { showErr('Please enter your name'); btn.disabled = false; btn.textContent = 'Complete Sign In →'; return; }
-      const r2 = await fetch('/api/shop/me', {
-        method: 'PATCH', credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, email: email || undefined })
-      });
-      if (!r2.ok) throw new Error('Could not save your name');
-      showOk('Welcome to Knite! Redirecting…');
-      setTimeout(() => window.location.replace(redirectTo), 600);
-      return;
-    }
-
-    // ── Stage 1: verify the OTP ──
-    const r = await fetch('/api/shop/auth/verify-otp', {
-      method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: currentPhone, otp, name, email })
-    });
-    const body = await r.json();
-    if (!r.ok) throw new Error(body.error || 'Verification failed');
-
-    OTP_VERIFIED = true;
-
-    // First-time user (no name on profile, none typed yet) → reveal name/email fields and ask
-    if (!body.customer.name && !name) {
-      // Hide OTP field, show name/email
-      document.getElementById('otp').closest('.field').style.display = 'none';
-      document.getElementById('resend-link').style.display = 'none';
-      document.getElementById('timer').style.display = 'none';
-      document.getElementById('name-field').style.display  = 'block';
-      document.getElementById('email-field').style.display = 'block';
-      document.getElementById('name').required = true;
-      document.getElementById('name').focus();
-      btn.disabled = false; btn.textContent = 'Complete Sign In →';
-      showOk('OTP verified — one last step');
-      return;
-    }
-
-    // Customer already has a name (returning user) OR provided name mid-flow → done
-    showOk('Signed in! Redirecting…');
-    setTimeout(() => window.location.replace(redirectTo), 600);
-  } catch (err) {
-    showErr(err.message);
-    btn.disabled = false;
-    btn.textContent = OTP_VERIFIED ? 'Complete Sign In →' : 'Verify & Sign In →';
-  }
-}
-
-function startResendTimer() {
-  let s = 30;
-  document.getElementById('seconds').textContent = s;
-  document.getElementById('resend-timer').style.display = 'inline';
-  document.getElementById('resend-link').style.display = 'none';
-  clearInterval(resendTimer);
-  resendTimer = setInterval(() => {
-    s--;
-    document.getElementById('seconds').textContent = s;
-    if (s <= 0) {
-      clearInterval(resendTimer);
-      document.getElementById('resend-timer').style.display = 'none';
-      document.getElementById('resend-link').style.display = 'inline';
-    }
-  }, 1000);
-}
-
-async function resendOtp() {
-  if (!currentPhone) return;
-  try {
-    const r = await fetch('/api/shop/auth/send-otp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: currentPhone })
-    });
-    const body = await r.json();
-    if (!r.ok) throw new Error(body.error || 'Failed');
-    showOk('OTP resent');
-    startResendTimer();
-  } catch (err) {
-    showErr(err.message);
-  }
-}
-
-function goBack() {
-  document.getElementById('otp-form').style.display = 'none';
-  document.getElementById('phone-form').style.display = 'block';
-  document.getElementById('err').style.display = 'none';
-  document.getElementById('ok').style.display = 'none';
-  clearInterval(resendTimer);
-}
+    const r = await fetch('/api/shop/me', { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: $('phone').value }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save. Please try again.');
+    go();
+  } catch (x) { fail(x.message); b.disabled = false; }
+};
 </script>
 </body>
 </html>
