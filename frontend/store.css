@@ -53,8 +53,8 @@ h1,h2,h3{font-family:'Poppins',sans-serif;font-weight:600;line-height:1.15;lette
 .cp-r b{color:var(--ink);font-weight:600}.cp-r:hover span{text-decoration:underline}
 .cp-r i,.sr{display:inline-block;width:82px;height:15px;background:linear-gradient(90deg,var(--copper) var(--r),#d9dde3 var(--r));-webkit-mask:var(--stars);mask:var(--stars);--stars:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z'/%3E%3C/svg%3E") 0 0/var(--sz) repeat-x;--sz:16.4px 15px}
 .cp-m{display:flex;align-items:center;gap:6px;color:var(--muted)}.cp-m svg{flex:none;color:var(--copper)}.cp-m b{color:var(--ink);font-weight:600}
-.stars{display:inline-flex;gap:2px}
-.rv-sum{display:flex;align-items:center;gap:14px}.rv-sum>b{font:600 44px/1 'Poppins',sans-serif}.rv-sum span{display:block;font-size:14px;color:var(--muted)}.rv-sum .sr{width:110px;height:20px;--sz:22px 20px}
+/* our own rating summary, in the pop-up and on product pages; the Amazon block keeps its own styles in product.html */
+.rv-top .rv-sum,.rv-pop .rv-sum{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;margin:0}.rv-top .rv-sum>b,.rv-pop .rv-sum>b{font:600 44px/1 'Poppins',sans-serif}.rv-top .rv-sum span,.rv-pop .rv-sum span{display:block;font-size:14px;color:var(--muted)}.rv-sum .sr{width:110px;height:20px;--sz:22px 20px}
 .rv-bars{display:grid;gap:8px;margin-top:16px}.rv-bars>div{display:grid;grid-template-columns:46px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px;color:var(--muted)}.rv-bars span:last-child{text-align:right}
 .rv-bars i{height:12px;border-radius:6px;background:#e4e7eb;overflow:hidden}.rv-bars i b{display:block;height:100%;background:var(--copper);border-radius:6px}
 .rv-pop{position:fixed;margin:auto;width:min(380px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px 24px 24px;color:var(--ink);box-shadow:0 24px 64px rgba(10,22,40,.28)}.rv-pop::backdrop{background:rgba(10,22,40,.45)}
