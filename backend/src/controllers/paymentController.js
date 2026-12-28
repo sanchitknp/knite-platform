@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────
 // Payment controller — Cashfree integration
 // Endpoints:
-//   POST /api/shop/payment/create-order  (auth required, expects {order_id})
-//   POST /api/shop/payment/verify        (auth required, expects {cf_order_id})
+//   POST /api/shop/payment/create-order  {order_id, phone}  (session, or phone matching the order)
+//   POST /api/shop/payment/verify        {order_id, phone}  (session, or phone matching the order)
 //   POST /api/webhooks/cashfree          (raw body, signature-verified)
 // ─────────────────────────────────────────────────────────────
 const { pool } = require('../db');
@@ -10,9 +10,24 @@ const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
 const invoiceGen = require('../services/invoiceGenerator');
 
+// Load an order the caller may pay for: the signed-in customer's own order, or — for guest
+// checkout — an order whose phone matches (same proof the /order.html tracking page uses).
+async function findPayableOrder(req, orderId) {
+  const customerId = req.shopCustomer ? req.shopCustomer.id : null;
+  const phone10 = String(req.body.phone || '').replace(/[^0-9]/g, '').slice(-10);
+  const r = await pool.query(
+    `SELECT id, order_number, total_amount, customer_id, customer_name, customer_email, customer_phone,
+            cashfree_order_id, payment_status, payment_method
+     FROM shop_orders
+     WHERE id = $1 AND (customer_id = $2::int OR customer_phone = $3) LIMIT 1`,
+    [orderId, customerId, phone10.length === 10 ? phone10 : null]
+  );
+  return r.rows[0] || null;
+}
+
 // Generate the customer-facing return URL after they finish payment on Cashfree's page
-function returnUrlFor(orderRow, customer) {
-  const phone = String(customer?.phone || '').replace(/[^0-9]/g, '').slice(-10);
+function returnUrlFor(orderRow) {
+  const phone = String(orderRow.customer_phone || '').replace(/[^0-9]/g, '').slice(-10);
   // Order tracking page; we'll verify status server-side again when this loads
   return `https://knite.in/order.html?id=${orderRow.id}&phone=${phone}&pay=1`;
 }
@@ -23,19 +38,11 @@ async function createOrder(req, res) {
     if (!cf.isConfigured()) {
       return res.status(503).json({ error: 'Payments temporarily unavailable. Please use Cash on Delivery.' });
     }
-    const customer = req.shopCustomer;
-    if (!customer) return res.status(401).json({ error: 'Login required' });
-
     const orderId = parseInt(req.body.order_id, 10);
     if (!orderId) return res.status(400).json({ error: 'order_id required' });
 
-    const oR = await pool.query(
-      `SELECT id, order_number, total_amount, customer_id, payment_status, payment_method
-       FROM shop_orders WHERE id = $1 AND customer_id = $2 LIMIT 1`,
-      [orderId, customer.id]
-    );
-    if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-    const order = oR.rows[0];
+    const order = await findPayableOrder(req, orderId);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
 
     if (order.payment_status === 'paid') {
       return res.status(409).json({ error: 'Order already paid' });
@@ -44,16 +51,30 @@ async function createOrder(req, res) {
     // Cashfree wants a unique order_id; use our order_number (also short-circuit if we already created one)
     const cfOrderId = order.order_number;
 
-    const cfOrder = await cf.createOrder({
+    // Retry of an order already registered with Cashfree: reuse its session (same order_id can't be created twice)
+    let cfOrder = null;
+    if (order.cashfree_order_id) {
+      cfOrder = await cf.getOrder(cfOrderId).catch(() => null);
+      if (cfOrder && cfOrder.order_status === 'PAID') {
+        await markPaid(order.id, cfOrder, 'verify');
+        return res.status(409).json({ error: 'Order already paid' });
+      }
+      if (cfOrder && cfOrder.order_status !== 'ACTIVE') {
+        return res.status(410).json({ error: 'This payment link has expired. Please place the order again.' });
+      }
+    }
+
+    if (!cfOrder) cfOrder = await cf.createOrder({
       orderId: cfOrderId,
       amount: Number(order.total_amount),
       customer: {
-        id: 'cust_' + customer.id,
-        name: customer.name || 'Knite Customer',
-        email: customer.email || `customer${customer.id}@knite.in`,
-        phone: customer.phone,
+        // Contact details come from the order itself, never from the saved profile for this phone
+        id: order.customer_id ? 'cust_' + order.customer_id : 'guest_' + order.id,
+        name: order.customer_name || 'Knite Customer',
+        email: order.customer_email,
+        phone: order.customer_phone,
       },
-      returnUrl: returnUrlFor(order, customer),
+      returnUrl: returnUrlFor(order),
       note: `Knite order ${order.order_number}`,
     });
 
@@ -88,25 +109,18 @@ async function createOrder(req, res) {
 async function verifyPayment(req, res) {
   try {
     if (!cf.isConfigured()) return res.status(503).json({ error: 'Payments unavailable' });
-    const customer = req.shopCustomer;
-    if (!customer) return res.status(401).json({ error: 'Login required' });
-
     const orderId = parseInt(req.body.order_id, 10);
     if (!orderId) return res.status(400).json({ error: 'order_id required' });
 
-    const oR = await pool.query(
-      `SELECT id, order_number, cashfree_order_id, payment_status, customer_id
-       FROM shop_orders WHERE id = $1 AND customer_id = $2`,
-      [orderId, customer.id]
-    );
-    if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-    const order = oR.rows[0];
+    const order = await findPayableOrder(req, orderId);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
 
     if (order.payment_status === 'paid') {
       return res.json({ ok: true, payment_status: 'paid' });
     }
 
-    const cfOrderId = order.cashfree_order_id || order.order_number;
+    // Cashfree looks orders up by the id WE sent (order_number), not its internal cf_order_id
+    const cfOrderId = order.order_number;
     const cfData = await cf.getOrder(cfOrderId);
     // cfData.order_status is "PAID" | "ACTIVE" | "EXPIRED"
 

@@ -300,6 +300,17 @@ async function updateMe(req, res) {
 // GET /api/shop/my-orders/:id/invoice  — download (or generate-then-download) GST invoice
 // ─────────────────────────────────────────────────────────────
 async function myOrderInvoice(req, res) {
+  return sendInvoice(req, res, 'customer_id = $2', req.shopCustomer.id);
+}
+
+// GET /api/shop/orders/:id/invoice?phone=10digits — same, for guest orders (phone must match the order)
+async function guestOrderInvoice(req, res) {
+  const phone = normalizePhone(req.query.phone);
+  if (!phone) return res.status(400).json({ error: 'phone required' });
+  return sendInvoice(req, res, 'customer_phone = $2', phone);
+}
+
+async function sendInvoice(req, res, ownerClause, ownerValue) {
   try {
     const orderId = parseInt(req.params.id, 10);
     if (!orderId) return res.status(400).json({ error: 'Invalid order id' });
@@ -307,8 +318,8 @@ async function myOrderInvoice(req, res) {
     const oR = await db.query(
       `SELECT id, order_number, status, payment_status, invoice_url, invoice_number
        FROM shop_orders
-       WHERE id = $1 AND customer_id = $2 LIMIT 1`,
-      [orderId, req.shopCustomer.id]
+       WHERE id = $1 AND ${ownerClause} LIMIT 1`,
+      [orderId, ownerValue]
     );
     if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
     const order = oR.rows[0];
@@ -415,6 +426,7 @@ module.exports = {
   updateMe,
   myOrders,
   myOrderInvoice,
+  guestOrderInvoice,
   listAddresses,
   addAddress,
   deleteAddress,

@@ -9,6 +9,7 @@ const invoiceGen = require('../services/invoiceGenerator');
 const GST_RATE = 18;          // % default
 const FREE_SHIPPING_OVER = 0;  // ₹0 = free shipping for everyone (no surprises at checkout)
 const FLAT_SHIPPING = 0;       // ₹0 — included in price for now
+const GUEST_ORDERS_PER_HOUR = 5; // unpaid guest orders allowed per phone (stock is reserved on placement)
 
 // ─────────────────────────────────────────────────────────
 // PUBLIC: Products
@@ -155,6 +156,11 @@ async function placeOrder(req, res) {
     if (!items.length) return res.status(400).json({ error: 'Cart is empty' });
     if (!customer.name || !customer.email || !customer.phone)
       return res.status(400).json({ error: 'Customer name, email, phone are required' });
+    // Unverified input ends up in admin/order pages and WhatsApp messages — keep it plain text
+    customer.name  = String(customer.name).replace(/[<>"]/g, '').trim().slice(0, 100);
+    customer.email = String(customer.email).trim().toLowerCase().slice(0, 255);
+    if (!customer.name) return res.status(400).json({ error: 'Enter your full name' });
+    if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(customer.email)) return res.status(400).json({ error: 'Enter a valid email address' });
     if (!shipping_address.line1 || !shipping_address.city || !shipping_address.state || !shipping_address.pincode)
       return res.status(400).json({ error: 'Complete shipping address is required' });
 
@@ -162,7 +168,22 @@ async function placeOrder(req, res) {
     const phone10 = normPhone.length === 12 && normPhone.startsWith('91')
       ? normPhone.slice(2)
       : normPhone;
-    if (phone10.length !== 10) return res.status(400).json({ error: 'Invalid phone number' });
+    if (!/^[6-9][0-9]{9}$/.test(phone10)) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+
+    // Guests are not phone-verified, so they must pay online and can't pile up unpaid orders.
+    if (!req.shopCustomer) {
+      if (payment_method !== 'online') {
+        return res.status(400).json({ error: 'Please pay online to place this order' });
+      }
+      const recent = await client.query(
+        `SELECT COUNT(*)::int AS c FROM shop_orders
+         WHERE customer_phone = $1 AND payment_status <> 'paid' AND created_at > NOW() - INTERVAL '1 hour'`,
+        [phone10]
+      );
+      if (recent.rows[0].c >= GUEST_ORDERS_PER_HOUR) {
+        return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or WhatsApp us on +91 91960 68335.' });
+      }
+    }
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);
