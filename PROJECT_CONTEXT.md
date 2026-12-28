@@ -92,7 +92,8 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - `order_created` and `payment_result` come from the server. Orders keep the `visit` they came from, so a sale can be traced to its ad.
 - Reports: Admin > Website Clicks > Why visitors leave.
 - Testing: open any page once with `?test=1` (a red TEST MODE label shows) and `?test=0` to stop, or start the customer name with TEST. Tests stay out of every report and list. Never ship a TEST order; cancel and refund it the same day.
-- `frontend/tags.js` loads Meta Pixel and Microsoft Clarity, only once their ids are set, and never on login, account, order or admin pages. Purchases are sent to Meta by the server (`metaConversions.js`) with the phone and email hashed. Keep "automatic advanced matching" off in Meta Events Manager, or the Pixel may read form boxes.
+- `frontend/tags.js` loads Meta Pixel and Microsoft Clarity, only once their ids are set, and never on login, account, order or admin pages. Purchases are sent to Meta by the server (`metaConversions.js`) with the phone and email hashed. Keep "automatic advanced matching" off in Meta Events Manager, or the Pixel may read form boxes. Keep "automatic events" and "automatically include more detailed page and product info" off too: the site already sends the right events, and `/privacy` lists only those.
+- Meta's terms ask for a visible notice with a link on every page that has the Pixel. `tags.js` adds it to the footer by itself while the Pixel or Clarity is on.
 - Settings in the server's `.env` (never in this repository): `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_TEST_EVENT_CODE` (optional), `CLARITY_ID`, `GEOIP_DB` (path to a GeoLite2-City file; also needs `npm install maxmind`). Without them that part stays off and nothing else changes.
 - IP addresses are cleared after 30 days and events deleted after 400. `/privacy` must always match what the site does.
 
@@ -182,3 +183,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Checked on the live site with a TEST order without an email address: every step was recorded, the Cashfree payment page opened, and leaving it led back to the saved order. The order was not paid and was cancelled.
 - Still off until their settings are added on the server: Meta Pixel and Conversions API, Clarity, state and city.
 - Known: the store pages wait for Google's fonts before showing anything; the checkout page does not.
+
+### 28 December 2026 — Meta Pixel switched on
+
+- The Pixel "KNITE website" belongs to the Knite business portfolio and is linked to the ad account that runs the Instagram ads. `META_PIXEL_ID` is set in the server's `.env`.
+- It sends PageView, ViewContent, AddToCart and InitiateCheckout. A footer notice appears on the same pages, and `/privacy` now mentions Meta.
+- Paid orders are not reported to Meta yet: that needs `META_CAPI_TOKEN` in the server's `.env`.
+- To switch it off: remove `META_PIXEL_ID` from `.env` and restart the backend. The footer notice and the Meta lines on `/privacy` disappear with it.
