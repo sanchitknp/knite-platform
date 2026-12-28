@@ -24,6 +24,7 @@ const insights = require('./src/controllers/insightsController');
 const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
 const callback      = require('./src/controllers/callbackController');
+const homesBadge    = require('./src/data/homesBadge');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
@@ -1039,6 +1040,10 @@ async function start() {
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] website_leads:', err.message);
   }
+
+  // "Installed in N+ homes" badge number on each product (0 = hidden)
+  try { await homesBadge.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] products.homes_installed:', err.message); }
 
   // Google sign-in for customers, and private order links
   try { await shopAuth.ensureSchema(); }
