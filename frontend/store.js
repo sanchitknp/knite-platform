@@ -128,7 +128,7 @@
     var box = $('#reviewsBody'), u = '/api/shop/products/' + encodeURIComponent(P.slug);
     var amz = P.asin ? 'https://www.amazon.in/product-reviews/' + P.asin : P.amazon;
     var amzLink = '<a class="link" href="' + amz + '" target="_blank" rel="noopener">Read reviews on Amazon</a>';
-    function none() { return '<p class="rv-none">No reviews here yet. ' + amzLink + '</p>'; }
+    function none() { return '<p class="rv-none">' + ($('#reviews .az') ? 'No reviews written on knite.in yet.' : 'No reviews here yet. ' + amzLink) + '</p>'; }
     Promise.all([fetch(u + '/reviews').then(function (r) { return r.json(); }), fetch(u + '/review-eligibility').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (x) {
       var list = (x[0] && x[0].reviews) || [], ag = (x[0] && x[0].aggregate) || {}, el = x[1] || {};
       var html = '';

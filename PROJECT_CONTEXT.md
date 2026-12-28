@@ -110,6 +110,13 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Every 20 minutes the parcels are checked: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
 - Not bookable: unpaid online orders, orders with a tracking number, and orders of ₹50,000 or more (e-way bill).
 
+### Reviews from Amazon
+
+- `backend/src/data/amazonReviews.js` holds them, for Flux only so far. Every written review of a model goes in, good or bad, as a short quote. Never only the good ones, and never under another model.
+- They stay out of `shop_reviews`, the site's own star rating and the data for Google, because they were not written on knite.in.
+- Seller Central > Customer Reviews lists only the past 90 days, and the page says so (`days: 90`). Seller Central > Voice of the Customer has the exact rating.
+- Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/amzreviews-20261228/rollback.sh`.
+
 ### Website tracking
 
 - `frontend/insights.js` sends visits, clicks, reading time, page speed, errors and checkout steps to `site_events`. What each event may carry is listed in `TYPES` in `insightsController.js`; anything else is dropped. Never add typed values, names, numbers or full links.
