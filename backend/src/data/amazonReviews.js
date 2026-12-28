@@ -8,7 +8,7 @@
 //   - these reviews stay out of shop_reviews, the site's own star rating and the data for Google: they were not written on knite.in
 const AMAZON_REVIEWS = {
   flux: {
-    asin: 'B0H6SNBZTS', rating: 5, count: 5, checked: '2026-12-28', days: 90,
+    rating: 5, count: 5, checked: '2026-12-28', days: 90,
     reviews: [
       { stars: 5, date: '2026-11-26', name: 'Santhosh', colour: 'Black', quote: '…water taste is like a distilled water and value for money…' },
     ],
@@ -23,9 +23,9 @@ const stars = (n) => `<span class="stars" role="img" aria-label="${n} out of 5">
 function amazonReviews(family) {
   const a = family && AMAZON_REVIEWS[family.key];
   if (!a) return '';
-  const link = `https://www.amazon.in/product-reviews/${a.asin}`, list = [...a.reviews].sort((x, y) => (x.date < y.date ? 1 : -1));
+  const list = [...a.reviews].sort((x, y) => (x.date < y.date ? 1 : -1));
   return `<div class="az"><h3>Reviews from Amazon</h3>
-      <div class="rv-sum"><b>${a.rating}</b><div>${stars(a.rating)}<span>${a.count} rating${a.count === 1 ? '' : 's'} on Amazon, checked ${day(a.checked)}</span></div><a class="link" href="${link}" target="_blank" rel="noopener" data-track="Amazon reviews">See them on Amazon</a></div>
+      <div class="rv-sum"><b>${a.rating}</b><div>${stars(a.rating)}<span>${a.count} rating${a.count === 1 ? '' : 's'} on Amazon, checked ${day(a.checked)}</span></div></div>
       <div class="rv-list">${list.map((r) => `<article>${stars(r.stars)}<p>${esc(r.quote)}</p><small>${esc(r.name)}, ${esc(family.name)} in ${esc(r.colour.toLowerCase())} · ${day(r.date)}</small></article>`).join('')}</div>
       <p class="az-n">Quotes are shortened. ${a.days ? `This is every written ${esc(family.name)} review on Amazon from the ${a.days} days before ${day(a.checked)}, good or bad. Any older ones are on Amazon.` : `This is every written ${esc(family.name)} review on Amazon up to ${day(a.checked)}, good or bad.`}</p></div>`;
 }
