@@ -25,7 +25,7 @@
 
   if (navigator.globalPrivacyControl || navigator.webdriver) return;
   var viewsOnly = /^\/(login|checkout|account|order)$/.test(page);          // personal pages: count the visit, not the clicks
-  var limited = /^\/(support|warranty)$/.test(page);                        // forms: only menus, contact links and the two main choices
+  var limited = /^\/(support|warranty|review)$/.test(page);                        // forms: only menus, contact links and the two main choices
 
   // ── Visit: random id, where it came from ──
   var KEY = 'kn_visit', HALF_HOUR = 1800000, now = Date.now(), visit;

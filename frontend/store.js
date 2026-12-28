@@ -124,29 +124,40 @@
   // ── Reviews ──
   var STAR = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 6.91-1.01z';
   function stars(n) { return '<span class="stars" role="img" aria-label="' + n + ' out of 5">' + [1, 2, 3, 4, 5].map(function (i) { return '<svg viewBox="0 0 24 24" width="17" height="17" fill="' + (i <= Math.round(n) ? '#c07a4a' : '#dfe3e8') + '" aria-hidden="true"><path d="' + STAR + '"/></svg>'; }).join('') + '</span>'; }
+  // Average, stars and one bar for each star, like a marketplace
+  function summary(ag) {
+    return '<div class="rv-sum"><b>' + Number(ag.avg).toFixed(1) + '</b><div><i class="sr" role="img" aria-label="' + Number(ag.avg).toFixed(1) + ' out of 5" style="--r:' + Math.round(ag.avg * 20) + '%"></i><span>' + ag.count + ' rating' + (+ag.count === 1 ? '' : 's') + (ag.written ? ', ' + ag.written + ' with a review' : '') + '</span></div></div><div class="rv-bars">' +
+      [5, 4, 3, 2, 1].map(function (n) { var p = Math.round((+ag['r' + n] || 0) / ag.count * 100); return '<div><span>' + n + ' star</span><i><b style="width:' + p + '%"></b></i><span>' + p + '%</span></div>'; }).join('') + '</div>';
+  }
+
+  // Tap the rating on a card: star bars in a small window
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.cp-r[data-slug]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement) return;
+    e.preventDefault();
+    fetch('/api/shop/products/' + encodeURIComponent(a.dataset.slug) + '/reviews').then(function (r) { return r.json(); }).then(function (d) {
+      var ag = d.aggregate || {}; if (!+ag.count) { location.href = a.href; return; }
+      var w = document.createElement('dialog'); w.className = 'rv-pop'; w.setAttribute('aria-label', a.dataset.name + ' ratings');
+      w.innerHTML = '<button type="button" class="x" aria-label="Close">×</button><h2>' + esc(a.dataset.name) + '</h2>' + summary(ag) + '<a class="btn btn-ink" href="' + esc(a.getAttribute('href')) + '">See customer reviews</a>';
+      w.addEventListener('click', function (ev) { if (ev.target === w || ev.target.closest('.x')) w.close(); });
+      w.addEventListener('close', function () { w.remove(); a.focus({ preventScroll: true }); });
+      document.body.appendChild(w); w.showModal();
+    }).catch(function () { location.href = a.href; });
+  });
   function reviews() {
     var box = $('#reviewsBody'), u = '/api/shop/products/' + encodeURIComponent(P.slug);
     var amz = P.asin ? 'https://www.amazon.in/product-reviews/' + P.asin : P.amazon;
     var amzLink = '<a class="link" href="' + amz + '" target="_blank" rel="noopener">Read reviews on Amazon</a>';
-    function none() { return '<p class="rv-none">No reviews here yet. ' + amzLink + '</p>'; }
-    Promise.all([fetch(u + '/reviews').then(function (r) { return r.json(); }), fetch(u + '/review-eligibility').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (x) {
-      var list = (x[0] && x[0].reviews) || [], ag = (x[0] && x[0].aggregate) || {}, el = x[1] || {};
-      var html = '';
-      if (ag.count) html += '<div class="rv-sum"><b>' + Number(ag.avg).toFixed(1) + '</b><div>' + stars(ag.avg) + '<span>' + ag.count + ' verified review' + (+ag.count === 1 ? '' : 's') + '</span></div>' + amzLink + '</div><div class="rv-list">' +
-        list.map(function (r) { return '<article>' + stars(r.rating) + (r.title ? '<h3>' + esc(r.title) + '</h3>' : '') + '<p>' + esc(r.body) + '</p><small>' + esc(r.reviewer_name) + (r.reviewer_city ? ', ' + esc(r.reviewer_city) : '') + (r.is_verified ? ' · Verified buyer' : '') + '</small></article>'; }).join('') + '</div>';
-      else html += none();
-      if (el.canReview) html += '<form class="rv-form" id="rvForm"><h3>Review your ' + esc(P.name) + '</h3><fieldset><legend>Your rating</legend>' + [5, 4, 3, 2, 1].map(function (n) { return '<input type="radio" name="rating" id="rv' + n + '" value="' + n + '" required><label for="rv' + n + '" aria-label="' + n + ' stars">★</label>'; }).join('') + '</fieldset>' +
-        '<label>Title (optional)<input name="title" maxlength="120"></label><label>Your review<textarea name="body" rows="4" minlength="10" maxlength="2000" required></textarea></label><button class="btn btn-ink">Submit review</button></form>';
-      else if (el.reason === 'not-logged-in') html += '<p class="rv-none">Bought this from us? <a class="link" href="/login.html?next=' + encodeURIComponent('/product.html?slug=' + P.slug) + '">Log in to write a review</a></p>';
+    var write = '<div class="rv-write"><h3>Review this product</h3><p>Own one? Tell other customers how it works for you.</p><a class="btn btn-line" href="/review?p=' + encodeURIComponent(P.family || P.slug) + '">Write a review</a></div>';
+    function none() { return '<p class="rv-none">No reviews here yet. ' + amzLink + '</p>' + write; }
+    fetch(u + '/reviews').then(function (r) { return r.json(); }).then(function (x) {
+      var list = x.reviews || [], ag = x.aggregate || {}, html = '';
+      if (ag.count) html += '<div class="rv-top"><div>' + summary(ag) + '<p>' + amzLink + '</p>' + write + '</div><div class="rv-list">' + (list.length ? list.map(function (r) {
+        return '<article>' + stars(r.rating) + (r.title ? '<h3>' + esc(r.title) + '</h3>' : '') + '<p>' + esc(r.body).replace(/\n+/g, '<br>') + '</p><small><b>' + esc(r.reviewer_name) + '</b>' + (r.reviewer_city ? ', ' + esc(r.reviewer_city) : '') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.is_verified ? ' · Verified buyer' : '') + '</small>' +
+          (r.reply ? '<div class="rv-reply"><b>KNITE replied</b><p>' + esc(r.reply).replace(/\n+/g, '<br>') + '</p></div>' : '') + '</article>'; }).join('') : '<p class="rv-none">No written reviews yet, only ratings.</p>') + '</div></div>';
+      else html = none();
+      $('#reviews').classList.toggle('full', !!+ag.count);
       box.innerHTML = html;
-      var form = $('#rvForm');
-      if (form) form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var b = $('button', form); b.disabled = true;
-        fetch(u + '/reviews', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating: +form.elements.rating.value, title: form.elements.title.value.trim(), body: form.elements.body.value.trim() }) })
-          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not submit'); toast('Thanks for your review'); setTimeout(reviews, 700); }); })
-          .catch(function (err) { toast(err.message || 'Network error'); b.disabled = false; });
-      });
     }).catch(function () { box.innerHTML = none(); });
   }
 })();

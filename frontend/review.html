@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rate your KNITE water purifier | Knite</title>
+  <meta name="description" content="Own a KNITE water purifier? Rate it in one minute. Good or bad, please be honest.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://knite.in/review">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knite.in/review">
+  <meta property="og:title" content="Rate your KNITE water purifier">
+  <meta property="og:description" content="It takes one minute. Good or bad, please be honest.">
+  <meta property="og:image" content="https://knite.in/og-image.png">
+  <!--SSR:head-->
+  <style>
+    .rvw [hidden]{display:none!important}
+    .rvw{max-width:760px;padding-top:36px;padding-bottom:72px}
+    .rvw h1{font-size:clamp(28px,3vw,38px)}.rvw .sub{color:var(--muted);margin:10px 0 0}
+    .rvw form{display:grid;gap:26px;margin-top:28px}
+    .rvw fieldset{border:0;min-width:0}.rvw legend,.rvw label.f{font-weight:600;font-size:16px}
+    .mods>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+    .mod{position:relative;display:grid;justify-items:center;gap:8px;padding:14px 8px 12px;border:1.5px solid #cdd3db;border-radius:14px;cursor:pointer;font-weight:500;font-size:15px;text-align:center}
+    .mod img{width:84px;height:84px;object-fit:contain}.mod:hover{border-color:var(--ink)}
+    .mod input,.st input{position:absolute;opacity:0;width:1px;height:1px}
+    .mod:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.mod:has(input:focus-visible){outline:2px solid var(--copper);outline-offset:2px}
+    .mine{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;background:var(--tile);border-radius:16px}
+    .mine img{width:64px;height:64px;object-fit:contain;mix-blend-mode:multiply}.mine div{flex:1;min-width:0}.mine small{display:block;color:var(--muted);font-size:14px}.mine b{display:block;font-weight:600;font-size:18px;line-height:1.3}
+    .mine button{border:0;background:none;min-height:44px;padding:0 4px;font-weight:500;color:var(--copper-d);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .st>div{display:flex;align-items:center;gap:2px;margin-top:6px;flex-wrap:wrap}
+    .st label{cursor:pointer;color:#d5dae1;padding:4px;border-radius:8px;line-height:0}.st label:first-of-type{margin-left:-4px}.st label.on{color:var(--copper)}.st svg{width:44px;height:44px;fill:currentColor}
+    .st input:focus-visible+label{outline:2px solid var(--copper)}.st output{margin-left:10px;font-weight:500;color:var(--muted)}
+    .rvw label.f{display:grid;gap:8px}.rvw label.f small{font-weight:400;font-size:14px;color:var(--muted)}.rvw label.f i{font-style:normal;font-weight:400;color:var(--muted)}
+    .rvw input:not([type=radio]),.rvw textarea{width:100%;min-width:0;border:1.5px solid #8b95a1;border-radius:12px;background:#fff;padding:0 14px;height:50px;font:400 16px Inter,system-ui,sans-serif}
+    .rvw textarea{height:auto;padding:12px 14px;resize:vertical;line-height:1.5}.rvw [aria-invalid=true]{border-color:#b42318}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;align-items:start}
+    .hp{position:absolute!important;left:-9999px;width:1px!important;height:1px!important}
+    .err{color:#b42318;font-weight:500}.err:empty{display:none}
+    .rvw .btn{width:100%;height:54px;font-size:17px}.fine{color:var(--muted);font-size:14px;margin-top:-12px}
+    #done{margin-top:8px}#done p{margin-top:12px;max-width:56ch}#done .help{background:var(--tile);border-radius:16px;padding:18px 20px;margin-top:22px}#done .go{display:inline-block;margin-top:24px}
+    @media (max-width:760px){.rvw{padding-top:24px;padding-bottom:48px}.mods>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mod{grid-template-columns:52px 1fr;justify-items:start;align-items:center;text-align:left;padding:8px 10px;gap:10px;min-height:68px}.mod img{width:52px;height:52px}.two{grid-template-columns:minmax(0,1fr)}.st>div{gap:0}.st output{margin-left:0;flex-basis:100%;padding-top:4px}}
+  </style>
+</head>
+<body>
+<div id="knite-nav"></div>
+<main class="w rvw">
+  <section id="ask">
+    <h1>Rate your KNITE</h1>
+    <p class="sub">It takes one minute. Good or bad, please be honest.</p>
+    <form id="rv" novalidate data-clarity-mask="true">
+      <fieldset class="mods" id="mods"><legend>Which purifier do you have?</legend><div><!--SSR:review-models--></div></fieldset>
+      <div class="mine" id="mine" hidden><img alt="" width="64" height="64"><div><small>Your product</small><b></b></div><button type="button">Change</button></div>
+      <fieldset class="st" id="st"><legend>Your rating</legend><div></div></fieldset>
+      <label class="f"><span>Your review <i>(optional)</i></span><textarea name="body" rows="4" maxlength="2000" placeholder="What do you like? What could be better?"></textarea></label>
+      <div class="two"><label class="f">Your name<input name="name" autocomplete="name" maxlength="60"></label><label class="f"><span>City <i>(optional)</i></span><input name="city" autocomplete="address-level2" maxlength="60"></label></div>
+      <div class="two" id="check">
+        <label class="f">Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16"><small>Only to check that you bought it. We never show it.</small></label>
+        <label class="f"><span>Serial or order number <i>(optional)</i></span><input name="purchase_ref" maxlength="60" autocomplete="off"><small>The serial number is on the side of the purifier.</small></label>
+      </div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn btn-cu" type="submit">Submit review</button>
+      <p class="fine">Your name, city and review will be shown on knite.in. <a href="/privacy.html">Privacy</a></p>
+    </form>
+  </section>
+  <section id="done" hidden tabindex="-1"><h1></h1><p id="doneText"></p>
+    <div class="help" id="help" hidden><b>Is something not working?</b><p style="margin-top:6px">We want to fix it. <a class="link" href="/support">Ask for service</a> or call <a class="link" href="tel:+919196068335">+91 91960 68335</a>, every day from 9 am to 7 pm.</p></div>
+    <a class="btn btn-line go" id="see" href="/shop">See reviews</a></section>
+</main>
+<script>
+(function () {
+  var WORDS = ['Tap a star', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good'], STAR = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z';
+  var q = new URLSearchParams(location.search), form = document.getElementById('rv'), f = form.elements, mods = document.getElementById('mods'), mine = document.getElementById('mine'), st = document.getElementById('st'), err = document.getElementById('err'), go = form.querySelector('.btn'), key = '', test = false;
+  try { test = q.get('test') === '1' || localStorage.getItem('kn_test') === '1'; } catch (e) {}
+  st.querySelector('div').innerHTML = [1, 2, 3, 4, 5].map(function (n) { return '<input type="radio" name="rating" id="s' + n + '" value="' + n + '"><label for="s' + n + '" aria-label="' + n + (n > 1 ? ' stars, ' : ' star, ') + WORDS[n].toLowerCase() + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR + '"/></svg></label>'; }).join('') + '<output>' + WORDS[0] + '</output>';
+  function paint(n) { st.querySelectorAll('label').forEach(function (l, i) { l.classList.toggle('on', i < n); }); st.querySelector('output').textContent = WORDS[n || 0]; }
+  function rated() { var c = st.querySelector('input:checked'); return c ? +c.value : 0; }
+  st.addEventListener('change', function () { paint(rated()); err.textContent = ''; });
+  st.addEventListener('mouseover', function (e) { var l = e.target.closest('label'); if (l) paint(+l.htmlFor.slice(1)); });
+  st.addEventListener('mouseleave', function () { paint(rated()); });
+  function model() { return mods.querySelector('input:checked'); }
+  function choose(k) {
+    var r = k && mods.querySelector('input[value="' + String(k).replace(/[^a-z0-9-]/g, '') + '"]'); if (!r) return;
+    r.checked = true; var l = r.closest('label'); mine.querySelector('img').src = l.querySelector('img').src; mine.querySelector('b').textContent = l.dataset.name; if (l.classList.contains('sp')) mods.querySelectorAll('.sp').forEach(function (x) { x.hidden = false; });
+    mods.hidden = true; mine.hidden = false;
+  }
+  mine.querySelector('button').addEventListener('click', function () { mine.hidden = true; mods.hidden = false; model().focus(); });
+  choose(q.get('p'));
+  if (q.get('k')) fetch('/api/review/' + encodeURIComponent(q.get('k'))).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return;                                        // an old or wrong link still works as the normal page
+    key = q.get('k'); choose(d.model); document.getElementById('check').hidden = true; mine.querySelector('button').hidden = !!d.model;
+    f.name.value = f.name.value || d.name; f.city.value = f.city.value || d.city; if (d.body && !f.body.value) f.body.value = d.body;
+    if (d.rating && !rated()) { document.getElementById('s' + d.rating).checked = true; paint(d.rating); go.textContent = 'Update review'; }
+  }).catch(function () {});
+  function fail(d) {
+    err.textContent = d.error || 'Could not send your review. Please try again.'; go.disabled = false; go.textContent = 'Submit review';
+    var el = d.field === 'model' ? mods.querySelector('input') : d.field === 'rating' ? document.getElementById('s1') : f[d.field];
+    if (d.field === 'model') { mine.hidden = true; mods.hidden = false; }
+    if (el && el.focus) { if (el.type !== 'radio') el.setAttribute('aria-invalid', 'true'); el.focus(); (el.closest('fieldset,label') || el).scrollIntoView({ block: 'center' }); }
+  }
+  form.addEventListener('input', function (e) { e.target.removeAttribute('aria-invalid'); err.textContent = ''; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); if (go.disabled) return;
+    var m = model(), n = rated();
+    if (!m) return fail({ field: 'model', error: 'Choose your purifier.' });
+    if (!n) return fail({ field: 'rating', error: 'Tap a star to rate it.' });
+    if (f.name.value.trim().length < 2) return fail({ field: 'name', error: 'Enter your name.' });
+    if (!key && !/^(?:\+?91|0)?[6-9]\d{9}$/.test(f.phone.value.replace(/[\s-]/g, ''))) return fail({ field: 'phone', error: 'Enter a valid 10-digit mobile number.' });
+    go.disabled = true; go.textContent = 'Sending…'; err.textContent = '';
+    fetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m.value, rating: n, body: f.body.value, name: f.name.value, city: f.city.value, phone: f.phone.value, purchase_ref: f.purchase_ref.value, website: f.website.value, k: key, test: test }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) return fail(d); done(d, m, n); }); }, function () { fail({ error: 'No connection. Please try again.' }); });
+  });
+  function done(d, m, n) {
+    var box = document.getElementById('done'), name = m.closest('label').dataset.name;
+    document.getElementById('ask').hidden = true; box.hidden = false; box.querySelector('h1').textContent = 'Thank you, ' + f.name.value.trim().split(/\s+/)[0] + '.';
+    document.getElementById('doneText').textContent = d.live ? 'Your ' + name + ' review is now on knite.in. To change it, open the same link again.' : 'Your ' + name + ' review will show on knite.in after we match it to your purchase.';
+    document.getElementById('help').hidden = n > 3; var see = document.getElementById('see'); see.href = m.closest('label').dataset.url + '#reviews'; see.textContent = 'See ' + name;
+    box.focus({ preventScroll: true }); scrollTo(0, 0);
+  }
+})();
+</script>
+</body>
+</html>

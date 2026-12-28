@@ -488,6 +488,7 @@
     <button class="nav-item" data-s="shop-products"><svg><use href="#i-box"/></svg>Shop Products</button>
     <button class="nav-item" data-s="checkout-leads"><svg><use href="#i-cart"/></svg>Unfinished Checkouts</button>
     <button class="nav-item" data-s="website-leads"><svg><use href="#i-mail"/></svg>Website Leads</button>
+    <button class="nav-item" data-s="reviews"><svg><use href="#i-mail"/></svg>Reviews</button>
     <button class="nav-item" data-s="website-clicks"><svg><use href="#i-chart"/></svg>Website Clicks</button>
     <div class="nav-h">Team</div>
     <button class="nav-item" data-s="board"><svg><use href="#i-board"/></svg>Team Board</button>
@@ -635,6 +636,17 @@
       <div class="card-header"><span class="title" id="cl-count">Unfinished checkouts</span></div>
       <div class="card-body" id="checkoutLeadsTable"><div class="loading">Loading...</div></div>
     </div>
+  </div>
+
+  <!-- REVIEWS -->
+  <div class="section" id="section-reviews">
+    <div class="page-title">Reviews</div>
+    <div class="page-subtitle">Ratings customers give at <a class="lk" href="/review" target="_blank" rel="noopener">knite.in/review</a>. Those that match an installation or a delivered website order are published by themselves. Check the others before you publish them.</div>
+    <div class="refresh-bar" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="loadReviews()">Refresh</button>
+      <select id="rv-filter" onchange="loadReviews()" class="sel" aria-label="Show"><option value="">All reviews</option><option value="pending">To check</option><option value="published">On the site</option><option value="hidden">Hidden</option></select>
+    </div>
+    <div class="card"><div class="card-header"><span class="title" id="rv-count">Reviews</span></div><div class="card-body" id="reviewsTable"><div class="loading">Loading...</div></div></div>
   </div>
 
   <!-- WEBSITE CLICKS -->
@@ -1092,6 +1104,7 @@ function renderSection(name) {
     zones: loadZones,
     users: loadUsers,
     'website-leads': loadWebsiteLeads,
+    reviews: loadReviews,
     'website-clicks': loadWebsiteClicks,
     'checkout-leads': loadCheckoutLeads,
     installations: loadInstallations,
@@ -2327,6 +2340,41 @@ async function updateWebsiteLead(id, status) {
   loadWebsiteLeads();
 }
 
+// ── Reviews ──
+const RV_PROOF = { amazon: 'Amazon order', flipkart: 'Flipkart order', bill: 'Shop or distributor bill', serial: 'Serial number' };
+const RV_HIDE = { buyer: 'No purchase found', abuse: 'Abusive words', personal: 'Has personal details', product: 'Wrong product' };
+const _stars = n => `<span role="img" aria-label="${n} out of 5" style="color:#e0a47c;letter-spacing:1px;font-size:15px">${'★'.repeat(n)}<span style="color:#3a4a5e">${'★'.repeat(5 - n)}</span></span>`;
+const _pick = (id, key, label, list) => `<select class="sel" aria-label="${label}" onchange="if(this.value)updateReview('${id}',{${key}:this.value})"><option value="">${label}</option>${Object.entries(list).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>`;
+async function loadReviews() {
+  const box = document.getElementById('reviewsTable'), show = document.getElementById('rv-filter').value;
+  try {
+    const r = await fetch(`${API}/api/admin/reviews`);
+    if (!r.ok) throw new Error('error ' + r.status);
+    const rows = window._reviews = (await r.json()), list = rows.filter(x => !show || x.status === show), wait = rows.filter(x => x.status === 'pending' && !x.test).length;
+    document.getElementById('rv-count').textContent = `Reviews (${list.length})${wait ? `, ${wait} to check` : ''}`;
+    if (!list.length) { box.innerHTML = `<div class="loading">${rows.length ? 'No reviews match this filter.' : 'No reviews yet. Ask installed customers from Messages, or share knite.in/review.'}</div>`; return; }
+    box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>Rating and review</th><th>Purchase</th><th>On the site</th></tr></thead><tbody>${list.map(x => `<tr>
+      <td class="mut" style="white-space:nowrap">${_when(x.created_at)}</td>
+      <td>${x.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(x.reviewer_name)}</span>${x.reviewer_city ? `<div class="mut">${_esc(x.reviewer_city)}</div>` : ''}${x.phone ? `<div>${_tel(x.phone)}</div>` : ''}</td>
+      <td style="max-width:440px">${_stars(x.rating)} <span class="mut">${_esc(x.product)}</span>${x.body ? `<div class="clamp" style="-webkit-line-clamp:4;margin-top:4px" onclick="this.classList.toggle('open')">${_esc(x.body)}</div>` : ''}${x.reply ? `<div class="mut" style="margin-top:6px">You replied: ${_esc(x.reply)}</div>` : ''}</td>
+      <td>${x.proof ? _esc(x.proof) : '<span class="mut">Not matched yet</span>'}${x.purchase_ref ? `<div class="mut">Customer wrote: ${_esc(x.purchase_ref)}</div>` : ''}${x.repeat_of ? '<div class="mut">Second review from this number. Publishing it replaces the first.</div>' : ''}${x.checked_by ? `<div class="mut">Checked by ${_esc(x.checked_by)}</div>` : ''}</td>
+      <td>${x.status === 'published' ? '<span class="badge badge-green">On the site</span>' : x.status === 'hidden' ? `<span class="badge badge-red">Hidden</span><div class="mut">${_esc(x.hidden_reason || '')}</div>` : '<span class="badge badge-orange">To check</span>'}
+        <div class="acts" style="margin-top:8px;flex-wrap:wrap">${x.status !== 'published' ? _pick(x.id, 'publish', 'Publish: checked by', RV_PROOF) : `<button class="rb" onclick="replyReview('${x.id}')">${x.reply ? 'Edit reply' : 'Reply'}</button>`}${x.status !== 'hidden' ? _pick(x.id, 'hide', 'Hide because', RV_HIDE) : ''}</div></td>
+    </tr>`).join('')}</tbody></table>`;
+  } catch (err) { box.innerHTML = `<div class="loading">Could not load the reviews (${_esc(err.message)}). Press Refresh to try again.</div>`; }
+}
+async function updateReview(id, change) {
+  const r = await fetch(`${API}/api/admin/reviews/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) }), d = await r.json().catch(() => ({}));
+  showToast(r.ok ? 'Saved' : d.error || 'Could not save');
+  loadReviews();
+}
+function replyReview(id) {
+  const x = (window._reviews || []).find(v => String(v.id) === String(id)); if (!x) return;
+  showModal('Reply to ' + x.reviewer_name, `<div style="display:flex;flex-direction:column;gap:12px"><div class="mut">Everyone can see your reply under the review.</div>
+    <textarea id="rv-reply" rows="4" maxlength="1000" aria-label="Your reply" style="width:100%;padding:10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">${_esc(x.reply || '')}</textarea>
+    <button class="btn btn-secondary" onclick="updateReview('${id}',{reply:document.getElementById('rv-reply').value});hideModal()">Save reply</button></div>`);
+}
+
 // ── Installation Requests ──
 const INST_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', scheduled: '#a78bfa', installed: '#34d399', cancelled: '#9aa7b4' };
 function nearestFromInstall(lat, lng, installId, installRef) {
@@ -2644,7 +2692,7 @@ async function logComm(id, type) {
     });
   } catch (e) { /* non-blocking */ }
   const l = (window._installRows || []).find(r => String(r.id) === String(id));
-  if (l) { const col = { notify: 'notified_at', ask_status: 'status_asked_at', review: 'review_sent_at' }[type]; if (col) l[col] = new Date().toISOString(); }
+  if (l) { const col = { notify: 'notified_at', ask_status: 'status_asked_at', review: 'review_sent_at', site_review: 'site_review_sent_at' }[type]; if (col) l[col] = new Date().toISOString(); }
   if (document.getElementById('section-communications')?.classList.contains('active')) renderCommTable();
 }
 // ── Water TDS: technicians' readings and what to expect at a pincode ──
@@ -2854,13 +2902,29 @@ function sendReview(id) {
   const opts = cat.map(p => `<option value="${p.slug}"${l.product_slug === p.slug ? ' selected' : ''}>${_esc(p.name)}</option>`).join('');
   showModal('Send Review Request · ' + l.ref, `
     <div style="display:flex;flex-direction:column;gap:12px">
-      <div style="font-size:12px;color:#8aa">${l.product_name ? 'Customer\'s product: <b>' + _esc(l.product_name) + '</b>. ' : ''}Confirm the product, then we'll open WhatsApp with the Amazon review link.</div>
+      ${l.status === 'installed' ? `<div style="font-size:13px;color:#c5d0db">Rating on our own website, for ${_esc(l.product_name || 'their purifier')}. The link is only for this customer.</div>
+      <button onclick="sendSiteReview('${l.id}')" class="btn btn-primary" style="justify-content:center">Ask for a rating on knite.in</button>` : '<div style="font-size:13px;color:#c5d0db">To ask for a rating on knite.in, mark this installation as Installed first.</div>'}
+      <div style="font-size:13px;color:#c5d0db;border-top:1px solid #2a4a6a;padding-top:12px">Or ask for a review on Amazon. ${l.product_name ? 'Customer\'s product: <b>' + _esc(l.product_name) + '</b>.' : 'Confirm the product.'}</div>
       <label style="font-size:12px;color:#aaa">Product
         <select id="rev-product" style="width:100%;margin-top:4px;padding:8px 10px;background:#0d1f2d;border:1px solid #2a4a6a;border-radius:6px;color:#e0e0e0;font-size:14px">${opts}</select>
       </label>
       ${l.cust_lang ? '' : `<label style="font-size:12px;color:#aaa">Send message in ${langSelectHtml('rev-lang')}</label>`}
-      <button onclick="submitReview('${l.id}')" style="padding:10px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:14px;font-weight:600;cursor:pointer">Send review request on WhatsApp</button>
+      <button onclick="submitReview('${l.id}')" style="padding:10px;background:#2a2410;border:1px solid #ffd166;border-radius:6px;color:#ffd166;font-size:14px;font-weight:600;cursor:pointer">Ask for an Amazon review</button>
     </div>`);
+}
+// The customer's own link to knite.in/review: no login, and it knows their purifier
+async function sendSiteReview(id) {
+  const l = (window._installRows || []).find(r => String(r.id) === String(id)); if (!l) return;
+  if (!_num91(l.phone)) { showToast('Customer has no phone number'); return; }
+  window._waLang = l.cust_lang || document.getElementById('rev-lang')?.value || 'en';
+  if (!l.cust_lang) saveLang(id, 'cust_lang', window._waLang);
+  const waWin = window.open('', '_blank');   // reserve popup within the click
+  const r = await fetch(`${API}/api/admin/installations/${id}/review-link`, { method: 'POST' }), d = await r.json().catch(() => ({}));
+  if (!r.ok) { if (waWin) waWin.close(); showToast(d.error || 'Could not make the link'); return; }
+  hideModal();
+  openWaTranslated(l.phone, [`Hi ${l.name || 'there'}, how is your ${d.product} working?`, '', 'Please rate it on our website, good or bad. It takes one minute and you do not need to log in.'].join('\n'), waWin, `\n👉 ${d.url}\n\nTeam KNITE`);
+  logComm(id, 'site_review');
+  showToast('Opening WhatsApp with their review link');
 }
 function submitReview(id) {
   const l = (window._installRows || []).find(r => String(r.id) === String(id));
@@ -2881,7 +2945,7 @@ function submitReview(id) {
   const msg = [
     `Hi ${l.name || 'there'}, I hope your ${label} was installed successfully and it was a hassle-free experience for you. 😊`,
     '',
-    `If you liked the product, we would sincerely request you to share your genuine feedback on Amazon:`,
+    `Please share your honest feedback on Amazon, good or bad:`,
     `👉 ${url}`,
     '',
     `Your review will help us grow and give us the confidence to serve you better going forward. Thank you! 🙏 — Team Knite`,
@@ -3268,7 +3332,7 @@ function renderCommTable() {
           ${_techCell(l, 'installation')}
           ${commCell('Tell the customer', l.notified_at, l.assigned_tech_name ? `notifyCustomer('${l.id}')` : null, 'Send details')}
           ${commCell('Ask the technician', l.status_asked_at, l.assigned_tech_name ? `askStatus('${l.id}')` : null, 'Ask')}
-          ${commCell('Ask for a review', l.review_sent_at, `sendReview('${l.id}')`, 'Ask for review')}
+          <td data-l="Ask for a review"><div><button class="rb" onclick="sendReview('${l.id}')">Ask for review</button><div class="mut${l.site_review_sent_at ? ' sent' : ''}" style="margin-top:4px">${l.site_review_sent_at ? 'knite.in: sent ' + timeAgo(l.site_review_sent_at) : 'knite.in: not sent'}<br>${l.review_sent_at ? 'Amazon: sent ' + timeAgo(l.review_sent_at) : 'Amazon: not sent'}</div></div></td>
         </tr>`).join('')}
       </tbody>
     </table>`;
