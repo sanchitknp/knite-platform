@@ -9,6 +9,8 @@ const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
 const { ownsOrder } = require('./shopController');
+const insights = require('./insightsController');
+const meta = require('../services/metaConversions');
 
 // Generate the customer-facing return URL after they finish payment on Cashfree's page
 function returnUrlFor(order) {
@@ -132,7 +134,7 @@ async function markPaid(orderId, cfData, source) {
          cashfree_payment_id = COALESCE(cashfree_payment_id, $2),
          status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END
      WHERE id = $1 AND payment_status != 'paid'
-     RETURNING id, order_number, customer_name, customer_phone, total_amount, access_key`,
+     RETURNING id, order_number, customer_name, customer_email, customer_phone, total_amount, access_key, visit, test, ad_info`,
     [orderId, cfData?.cf_order_id || cfData?.cf_payment_id || null]
   );
   if (!r.rows.length) return false; // already paid
@@ -147,6 +149,9 @@ async function markPaid(orderId, cfData, source) {
      VALUES ($1, $2, 'PAYMENT_SUCCESS', $3, $4, TRUE)`,
     [orderId, cfData?.order_id || null, source, JSON.stringify(cfData)]
   );
+
+  insights.record(r.rows[0].visit, 'payment_result', { order_id: orderId, result: 'paid' }, r.rows[0].test);
+  meta.purchase(r.rows[0]);   // tells Meta which ad led to a paid order; does nothing until META_PIXEL_ID and META_CAPI_TOKEN are set
 
   // Fire WhatsApp confirmation + invoice (async, don't block)
   setImmediate(async () => {
@@ -231,10 +236,11 @@ async function cashfreeWebhook(req, res) {
     if (type === 'PAYMENT_SUCCESS_WEBHOOK' || type === 'PAYMENT_SUCCESS') {
       await markPaid(orderId, { ...data.payment, order_id: cfOrderId }, 'webhook');
     } else if (type === 'PAYMENT_FAILED_WEBHOOK' || type === 'PAYMENT_USER_DROPPED_WEBHOOK') {
-      await pool.query(
-        `UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_status != 'paid'`,
+      const f = await pool.query(
+        `UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_status != 'paid' RETURNING visit, test`,
         [orderId]
       );
+      if (f.rows.length) insights.record(f.rows[0].visit, 'payment_result', { order_id: orderId, result: type === 'PAYMENT_FAILED_WEBHOOK' ? 'failed' : 'dropped' }, f.rows[0].test);
     } else if (type === 'REFUND_STATUS_WEBHOOK') {
       const refundAmount = Number(data.refund?.refund_amount || 0);
       const status       = data.refund?.refund_status; // SUCCESS / PENDING / FAILED

@@ -33,7 +33,8 @@ async function ensureSchema() {
   await db.query(`ALTER TABLE shop_customers ADD COLUMN IF NOT EXISTS google_sub TEXT, ADD COLUMN IF NOT EXISTS picture TEXT,
                   ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(15), ADD COLUMN IF NOT EXISTS pincode VARCHAR(10)`);
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_shop_customers_google ON shop_customers (google_sub)`);
-  await db.query(`ALTER TABLE shop_orders ADD COLUMN IF NOT EXISTS access_key TEXT, ADD COLUMN IF NOT EXISTS alt_phone VARCHAR(15)`);
+  await db.query(`ALTER TABLE shop_orders ADD COLUMN IF NOT EXISTS access_key TEXT, ADD COLUMN IF NOT EXISTS alt_phone VARCHAR(15),
+                  ADD COLUMN IF NOT EXISTS visit TEXT, ADD COLUMN IF NOT EXISTS test BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS ad_info JSONB`);
 }
 
 const publicCustomer = (c) => ({

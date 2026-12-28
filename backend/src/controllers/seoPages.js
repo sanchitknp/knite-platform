@@ -196,8 +196,8 @@ module.exports = function seoPages(frontendPath) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/store.css?v=20261226b">
-  <script src="/nav.js?v=20261226" defer></script>
-  <script src="/store.js?v=20261226b" defer></script>`;
+  <script src="/nav.js?v=20261229" defer></script>
+  <script src="/store.js?v=20261229" defer></script>`;
 
   function fill(html, list) {
     const by = Object.fromEntries(list.map((p) => [p.slug, p]));
@@ -298,39 +298,39 @@ module.exports = function seoPages(frontendPath) {
     const ic = (k) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[k]}</svg>`;
     const body = `
     <div class="pd">
-      <div class="pd-gal"><div class="pd-main" id="galMain" tabindex="0" aria-label="Product photos">${gallery.map((g, i) => `<figure class="${i === 0 ? 'cut' : g.startsWith('/photos/') ? 'full' : ''}"><img src="${esc(g)}" alt="${esc(name)}${i ? `, photo ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="900" height="900" decoding="async"></figure>`).join('')}</div>
+      <div class="pd-gal" data-section="photos"><div class="pd-main" id="galMain" tabindex="0" aria-label="Product photos">${gallery.map((g, i) => `<figure class="${i === 0 ? 'cut' : g.startsWith('/photos/') ? 'full' : ''}"><img src="${esc(g)}" alt="${esc(name)}${i ? `, photo ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="900" height="900" decoding="async"></figure>`).join('')}</div>
         <div class="pd-thumbs" id="galThumbs">${gallery.map((g, i) => `<button type="button" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(g)}" alt="" width="80" height="80" loading="lazy"></button>`).join('')}</div></div>
       <div class="pd-info">
         <h1>${esc(name)}</h1>
         ${p.review_count > 0 ? `<a class="pd-rate" href="#reviews">★ ${Number(p.rating_avg).toFixed(1)} from ${p.review_count} review${p.review_count === 1 ? '' : 's'}</a>` : ''}
         <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
-        <div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
-        <p class="pd-tax">Includes all taxes. Free delivery across India.</p>
-        ${key.length ? `<ul class="pd-key">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
+        <div data-section="price"><div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
+        <p class="pd-tax">Includes all taxes. Free delivery across India.</p></div>
+        ${key.length ? `<ul class="pd-key" data-section="key_specs">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
         ${fam && fam.v.length > 1 ? `<div class="pd-col"><span>Colour: <b>${esc(fam.v.find((x) => x[0] === slug)[1])}</b></span><div class="sw">${fam.v.filter((x) => by[x[0]]).map((x) => `<a href="${productUrl(by[x[0]])}" aria-label="${esc(x[1])}" title="${esc(x[1])}"${x[0] === slug ? ' aria-current="true"' : ''}><i style="--c:${x[2]}"></i></a>`).join('')}</div></div>` : ''}
-        <div class="pd-buy" id="buyBox">
+        <div class="pd-buy" id="buyBox" data-section="buy_box">
           <div class="qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="One less">−</button><output id="qty">1</output><button type="button" data-q="1" aria-label="One more">+</button></div>
           <button type="button" class="btn btn-line" id="addBtn"${out ? ' disabled' : ''}>Add to cart</button>
           <button type="button" class="btn btn-cu" id="buyBtn"${out ? ' disabled' : ''}>${out ? 'Out of stock' : 'Buy now'}</button>
         </div>
-        <a class="pd-amz" href="${amazon(slug)}" target="_blank" rel="noopener" data-track="Buy on Amazon" aria-label="Buy ${esc(name)} on Amazon, opens in a new tab"><img src="/available-at-amazon.png" alt="Available at Amazon" width="92" height="49" decoding="async"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+        <a class="pd-amz" data-section="amazon" href="${amazon(slug)}" target="_blank" rel="noopener" data-track="Buy on Amazon" aria-label="Buy ${esc(name)} on Amazon, opens in a new tab"><img src="/available-at-amazon.png" alt="Available at Amazon" width="92" height="49" decoding="async"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
         <ul class="pd-svc">
           ${spare ? `<li>${ic('truck')}<div><b>Free delivery across India</b>Prices include all taxes.</div></li><li>${ic('tool')}<div><b>Fits most domestic RO purifiers</b>Not sure it fits yours? <a href="${ask}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div></li>`
-      : `<li>${ic('tool')}<div><b>${free ? 'Free installation at your home' : 'Installation at your home, ₹500–700 by area'}</b>A local technician visits within 24 hours of delivery.
+      : `<li data-section="installation">${ic('tool')}<div><b>${free ? 'Free installation at your home' : 'Installation at your home, ₹500–700 by area'}</b>A local technician visits within 24 hours of delivery.
             <div class="pin"><form data-pin><input inputmode="numeric" maxlength="6" placeholder="Your pincode" aria-label="Your pincode" autocomplete="postal-code"><button type="submit">Check</button></form><output aria-live="polite"></output></div></div></li>
-          <li>${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
-          <li>${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
+          <li data-section="coverage">${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
+          <li data-section="replacement">${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
         </ul>
         <p class="pd-ask">Questions first? <a href="${ask}" target="_blank" rel="noopener">WhatsApp us</a>, <a href="tel:+919196068335">call +91 91960 68335</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
       </div>
     </div>
-    ${feats.length ? `<section class="pd-sec"><h2>${spare ? 'What you get' : `What you get with ${esc(fam ? fam.name : name)}`}</h2><ul class="pd-feats">${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
-    ${Object.keys(s).length ? `<section class="pd-sec"><h2>Specifications</h2><div class="pd-specs">${specTables(p)}</div></section>` : ''}`;
+    ${feats.length ? `<section class="pd-sec" data-section="what_you_get"><h2>${spare ? 'What you get' : `What you get with ${esc(fam ? fam.name : name)}`}</h2><ul class="pd-feats">${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
+    ${Object.keys(s).length ? `<section class="pd-sec" data-section="specifications"><h2>Specifications</h2><div class="pd-specs">${specTables(p)}</div></section>` : ''}`;
 
     const others = spare ? list.filter((x) => x.slug !== slug && isSpare(x)).slice(0, 4).map((x) => spareCard(x)).join('')
       : FAMILIES.filter((f) => f !== fam).map((f) => ({ f, d: Math.abs(Number(by[f.v[0][0]]?.selling_price || 1e9) - Number(p.selling_price)) })).sort((x, y) => x.d - y.d).slice(0, 4)
         .sort((x, y) => FAMILIES.indexOf(x.f) - FAMILIES.indexOf(y.f)).map((x) => familyCard(x.f, by)).join('');
-    const related = `<section class="pd-sec"><div class="sec-h"><h2>${spare ? 'Other spares' : 'Compare with'}</h2><a class="link" href="${spare ? '/shop#spares' : '/shop#compare'}">${spare ? 'All spares and kits' : 'Compare all side by side'}</a></div><div class="grid">${others}</div></section>`;
+    const related = `<section class="pd-sec" data-section="related"><div class="sec-h"><h2>${spare ? 'Other spares' : 'Compare with'}</h2><a class="link" href="${spare ? '/shop#spares' : '/shop#compare'}">${spare ? 'All spares and kits' : 'Compare all side by side'}</a></div><div class="grid">${others}</div></section>`;
 
     const set = (html, re, value) => html.replace(re, (_, x) => x + esc(value));
     let html = read('product.html').replace('<!--SSR:head-->', () => HEAD);
