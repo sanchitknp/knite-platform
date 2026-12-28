@@ -145,4 +145,6 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Website Clicks leaves out devices that have signed in to the admin panel.
 - `master` also holds the Nearest Technicians panel and the Smart TDS system, which are not released on knite.in. Do not deploy `master` as a whole.
 - Validation: API and browser tests on a local PostgreSQL database with stand-ins for Google and Cashfree.
-- Deployment: check the server before assuming this is live.
+- Deployment: live on knite.in since 28 December 2026, about 2:31 pm, on top of the guest checkout release (17 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/google-20261228/rollback.sh`. The Google sign-in is published for all users.
+- Not tested yet on the live site: a real Google sign-in and a real payment.
+- Before changing files on the server, pull `master` first and tell the other person, so releases do not overwrite each other.
