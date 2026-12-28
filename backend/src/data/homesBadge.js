@@ -1,7 +1,7 @@
-// "Installed in N+ homes" badge on purifier pages and cards.
+// "Sold to N+ homes" badge on purifier pages, "N+ sold" on cards.
 //
-// The number is products.homes_installed in the database. 0 = no badge, and every product starts at 0.
-// Customers read it as a fact, so enter real counts only (Admin > Installations, or units sold). Colours of one model share the highest number.
+// The number is products.homes_installed in the database: total units sold in all places (Amazon, Flipkart, stores, knite.in). 0 = no badge, and every product starts at 0.
+// Customers read it as a fact, so enter real counts only. Colours of one model share the highest number.
 //
 // SAMPLE is only for checking the layout: shown on a page opened with ?test=1, always with a SAMPLE tag, never to customers.
 const SAMPLE = { 'aqua-flux': 400, flux: 200, core: 200, prime: 100, shield: 100, edge: 50, 'edge-max': 50 };
@@ -15,8 +15,8 @@ const ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke
 function homesBadge(family, by, { test = false, small = false } = {}) {
   const n = test ? SAMPLE[family.key] || 0 : Math.max(0, ...family.v.map(([slug]) => Number(by[slug]?.homes_installed) || 0));
   if (!n) return '';
-  const count = `<b>${n.toLocaleString('en-IN')}+</b> homes`;
-  return `<p class="hb${small ? ' hb-s' : ''}"${test ? ' data-sample' : ''}><i>${ICON}</i><span>${small ? count : `Installed in ${count}`}</span></p>`;
+  const count = `${n.toLocaleString('en-IN')}+`;
+  return `<p class="hb${small ? ' hb-s' : ''}"${test ? ' data-sample' : ''}><i>${ICON}</i><span>${small ? `<b>${count}</b> sold` : `Sold to <b>${count}</b> homes`}</span></p>`;
 }
 
 module.exports = { homesBadge, ensureSchema };
