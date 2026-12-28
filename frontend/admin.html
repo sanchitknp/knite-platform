@@ -476,6 +476,7 @@
     <div class="nav-h">Website</div>
     <button class="nav-item" data-s="shop-orders"><svg><use href="#i-cart"/></svg>Shop Orders</button>
     <button class="nav-item" data-s="shop-products"><svg><use href="#i-box"/></svg>Shop Products</button>
+    <button class="nav-item" data-s="checkout-leads"><svg><use href="#i-cart"/></svg>Unfinished Checkouts</button>
     <button class="nav-item" data-s="website-leads"><svg><use href="#i-mail"/></svg>Website Leads</button>
     <button class="nav-item" data-s="website-clicks"><svg><use href="#i-chart"/></svg>Website Clicks</button>
     <div class="nav-h">Team</div>
@@ -608,11 +609,32 @@
     </div>
   </div>
 
+  <!-- UNFINISHED CHECKOUTS -->
+  <div class="section" id="section-checkout-leads">
+    <div class="page-title">Unfinished Checkouts</div>
+    <div class="page-subtitle">People who gave their number at checkout on knite.in and have not paid yet. They appear here 10 minutes after they stop.</div>
+    <div class="refresh-bar" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="loadCheckoutLeads()">Refresh</button>
+      <select id="cl-filter" onchange="loadCheckoutLeads()" class="sel" aria-label="Show">
+        <option value="open">To call</option>
+        <option value="all">Everyone, also called and paid</option>
+      </select>
+      <label class="wi-check"><input type="checkbox" id="cl-test" onchange="loadCheckoutLeads()"> Show tests</label>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="title" id="cl-count">Unfinished checkouts</span></div>
+      <div class="card-body" id="checkoutLeadsTable"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
   <!-- WEBSITE CLICKS -->
   <div class="section" id="section-website-clicks">
     <div class="page-title">Website Clicks</div>
     <div class="page-subtitle">What visitors open and click on knite.in</div>
     <div class="wi-bar">
+      <div class="wi-seg" id="wi-tab" role="group" aria-label="Report">
+        <button type="button" data-t="clicks" aria-pressed="true">Visits and clicks</button><button type="button" data-t="why" aria-pressed="false">Why visitors leave</button>
+      </div>
       <div class="wi-seg" id="wi-range" role="group" aria-label="Period">
         <button type="button" data-d="1" aria-pressed="false">Today</button><button type="button" data-d="7" aria-pressed="true">7 days</button><button type="button" data-d="30" aria-pressed="false">30 days</button><button type="button" data-d="90" aria-pressed="false">90 days</button>
       </div>
@@ -1061,6 +1083,7 @@ function renderSection(name) {
     users: loadUsers,
     'website-leads': loadWebsiteLeads,
     'website-clicks': loadWebsiteClicks,
+    'checkout-leads': loadCheckoutLeads,
     installations: loadInstallations,
     communications: loadCommunications,
     water: loadWater,
@@ -1152,7 +1175,7 @@ async function loadOverview() {
   const open = tkt && tkt.filter(t => ['open', 'in_progress', 'waiting'].includes(t.status));
   const noTech = inst ? n(inst, i => !i.assigned_tech_name) : 0, fresh = open ? n(open, t => t.status === 'open') : 0;
   const left = (claims || []).filter(c => !c.images_expired && c.image_count > 0).map(c => Math.ceil((new Date(c.expires_at) - Date.now()) / 864e5)).filter(isFinite).sort((a, b) => a - b)[0];
-  const todo = orders && orders.filter(o => ['pending', 'confirmed', 'processing'].includes(o.status));
+  const todo = orders && orders.filter(o => !o.test && ['pending', 'confirmed', 'processing'].includes(o.status));
   box.innerHTML =
     tile('installations', 'Open installations', inst, !inst || !inst.length ? 'All done' : noTech ? noTech + ' without a technician' : 'All have a technician', noTech) +
     tile('tickets', 'Open support tickets', open, !open || !open.length ? 'All done' : fresh ? fresh + ' not started' : 'All in progress', fresh) +
@@ -1194,7 +1217,7 @@ function fmtHours(h) {
 
 // ── Website Clicks ──
 // Everything shown here came from a public endpoint, so every text goes through _esc().
-const WI = { days: 7, data: null, links: [], product: '', page: '', all: false, metric: 'visits' };
+const WI = { tab: 'clicks', days: 7, data: null, links: [], product: '', page: '', all: false, metric: 'visits' };
 const WI_PAGES = { '/': 'Home', '/shop': 'Shop', '/find': 'Help me choose', '/about': 'About', '/contact': 'Contact', '/faq': 'Common questions', '/blog': 'Blog', '/cart': 'Cart', '/checkout': 'Checkout', '/login': 'Sign in', '/account': 'My account', '/order': 'Order status', '/support': 'Support', '/warranty': 'Check coverage', '/partner': 'Service partners', '/product': 'Product pages' };
 const WI_KIND = { product: 'Product page', page: 'Page', amazon: 'Amazon', flipkart: 'Flipkart', whatsapp: 'WhatsApp', call: 'Phone call', email: 'Email', instagram: 'Instagram', external: 'Other website', cart: 'Adds to cart', buy: 'Buy now', checkout: 'Checkout', colour: 'Changes colour', question: 'Opens an answer', button: 'Button' };
 const wiN = n => Number(n || 0).toLocaleString('en-IN');
@@ -1202,6 +1225,13 @@ const wiPage = p => WI_PAGES[p] || (p.indexOf('/blog/') === 0 ? 'Blog: ' + p.sli
 const wiDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const wiCell = n => `<td class="n${n ? '' : ' z'}">${wiN(n)}</td>`;
 const wiName = p => p.name.replace(/^Knite /, '');
+
+document.getElementById('wi-tab').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.t === WI.tab) return;
+  WI.tab = b.dataset.t; WI.data = null; WHY.data = null;
+  document.querySelectorAll('#wi-tab button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  loadWebsiteClicks();
+});
 
 document.getElementById('wi-range').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1213,12 +1243,14 @@ document.getElementById('wi-range').addEventListener('click', e => {
 function wiQuery(extra) { return '?days=' + WI.days + '&staff=' + (document.getElementById('wi-staff').checked ? 1 : 0) + (extra || ''); }
 
 async function loadWebsiteClicks() {
+  if (WI.tab === 'why') return loadWhy();
   const box = document.getElementById('wi-body');
   if (!WI.data) box.innerHTML = '<div class="loading">Loading...</div>';
   try {
     const r = await fetch('/api/admin/insights' + wiQuery());
     if (!r.ok) throw new Error('Could not load the numbers (error ' + r.status + ')');
-    WI.data = await r.json(); WI.product = WI.page = ''; WI.all = false; WI.links = WI.data.links;
+    const got = await r.json(); if (WI.tab !== 'clicks') return;
+    WI.data = got; WI.product = WI.page = ''; WI.all = false; WI.links = WI.data.links;
     wiRender();
   } catch (e) { box.innerHTML = '<div class="card"><div class="wi-note">' + _esc(e.message) + '. Press Refresh to try again.</div></div>'; }
 }
@@ -1334,6 +1366,98 @@ function wiCsv(what) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
   a.download = 'knite-' + what + '-' + WI.days + '-days.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ── Website Clicks: why visitors leave ──
+const WHY = { data: null, from: 'all', product: '', page: '/product', seq: 0 };
+const WHY_PART = { photos: 'Photos', price: 'Price', key_specs: 'Main numbers (TDS, tank, stages)', buy_box: 'Add to cart and Buy now', amazon: 'Amazon button', installation: 'Installation cost', coverage: 'Coverage', replacement: '10-day replacement', what_you_get: 'What you get', specifications: 'Specifications', related: 'Compare with', questions: 'Good to know', reviews: 'Reviews',
+  banner: 'Top banner', promises: 'Delivery and coverage promises', purifiers: 'Purifiers', water_source: 'Start with your water', how_it_works: 'You order, we do the rest', spares: 'Filters and spares', help_links: 'Help links',
+  phone_check: 'Check by phone number', covered: 'What is covered', technician_charges: 'Technician visits are chargeable', filters: 'Filters are not covered' };
+const WHY_FIELD = { phone: 'Mobile number', name: 'Name', line1: 'House or flat', line2: 'Street, area, landmark', pincode: 'Pincode', city: 'City', state: 'State', email: 'Email', alt_phone: 'Another mobile number', notes: 'Delivery note' };
+const WHY_STOP = { opened: 'Opened checkout, filled in nothing', phone_given: 'Tapped Continue, then stopped at the address', place_order: 'Tapped Pay, but the order was not saved', phone: 'Filled in the mobile number, did not continue', name: 'Filled in the name, did not continue' };
+const WHY_ASK = { price: 'Price', installation: 'Installation cost', warranty: 'Coverage or service', trust: 'Not sure about the brand', comparing: 'Comparing others', looking: 'Just looking' };
+const whySec = n => n == null ? '–' : n < 60 ? n + ' sec' : Math.floor(n / 60) + ' min ' + (n % 60 ? n % 60 + ' sec' : '');
+const whyPct = (n, of) => of ? (n && Math.round(n / of * 100) === 0 ? 'under 1%' : Math.round(n / of * 100) + '%') : '–';
+const whyTitle = s => _esc(String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()));
+
+async function loadWhy() {
+  const box = document.getElementById('wi-body'), n = ++WHY.seq;
+  if (!WHY.data) box.innerHTML = '<div class="loading">Loading...</div>';
+  try {
+    const r = await fetch('/api/admin/insights/behaviour' + wiQuery('&from=' + WHY.from + '&product=' + encodeURIComponent(WHY.product) + '&page=' + encodeURIComponent(WHY.page)));
+    if (!r.ok) throw new Error('Could not load the numbers (error ' + r.status + ')');
+    const got = await r.json(); if (n !== WHY.seq || WI.tab !== 'why') return;
+    WHY.data = got; whyRender();
+  } catch (e) { if (n === WHY.seq) box.innerHTML = '<div class="card"><div class="wi-note">' + _esc(e.message) + '. Press Refresh to try again.</div></div>'; }
+}
+function whyRender() {
+  const d = WHY.data, box = document.getElementById('wi-body'), s = d.steps, base = s.product;
+  if (!d.since) { box.innerHTML = '<div class="card"><div class="wi-note">Nothing measured yet. Reading time and checkout steps appear here after the first visit.</div></div>'; return; }
+  const bar = (label, n, of, note) => `<div class="wi-step"><div><span>${label}</span><b>${wiN(n)}<small>${note === undefined ? whyPct(n, of) : note}</small></b></div><u><i style="width:${of ? Math.min(100, n / of * 100) : 0}%"></i></u></div>`;
+  const table = (rows, head, cell, none, max) => rows.length ? `<table class="wi-t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, max || 15).map(r => `<tr>${cell(r)}</tr>`).join('')}</tbody></table>` : `<div class="wi-note">${none}</div>`;
+  const card = (title, body, note, extra) => `<div class="card"><div class="card-header"><span class="title">${title}</span>${extra || ''}</div>${body}${note ? `<div class="wi-note">${note}</div>` : ''}</div>`;
+  const num = t => `<td class="n">${t}</td>`;
+  const parts = Object.keys(WHY_PART).map(k => d.sections.find(x => x.section === k)).filter(Boolean), V = d.reading.visits;
+  const stops = d.stopped.map(x => ({ n: x.n, label: WHY_STOP[x.step] || 'Address: last filled in ' + (WHY_FIELD[x.step] || x.step).toLowerCase() })), stopT = stops.reduce((a, x) => a + x.n, 0);
+  const fields = Object.keys(WHY_FIELD).map(k => d.fields.find(x => x.field === k)).filter(Boolean);
+  const pay = Object.fromEntries(d.payments.map(x => [x.result, x.n]));
+  const answered = d.answers.list.reduce((a, x) => a + x.n, 0);
+  const where = x => ({ left: 'Left the site', amazon: 'Amazon', whatsapp: 'WhatsApp', call: 'Called us' })[x] || wiPage(x);
+  const opts = (list, on) => list.map(([v, t]) => `<option value="${_esc(v)}"${v === on ? ' selected' : ''}>${_esc(t)}</option>`).join('');
+  box.innerHTML = `<div class="wi-bar wi-filters"><select id="why-from" aria-label="Visitors">${opts([['all', 'All visitors'], ['ad', 'From ads only'], ['other', 'Everyone else']], WHY.from)}</select>
+      <select id="why-prod" aria-label="Product">${opts([['', 'All products'], ...d.products.map(p => [p.slug, wiName(p)])], WHY.product)}</select></div>
+    <div class="wi-two">
+      ${card('From product page to paid order', `<div class="wi-steps">${bar('Opened a product page', base, base, 'visits')}${bar('Stayed 10 seconds or more', s.stayed, base)}${bar('Saw the price', s.price, base)}${bar('Saw the installation cost', s.installation, base)}${bar('Tapped Buy now or Add to cart', s.tapped, base)}${bar('Opened checkout', s.checkout, base)}${bar('Gave their mobile number', s.phone, base)}${bar('Placed an order', s.ordered, base)}${bar('Paid', s.paid, base)}</div>`, `${wiN(s.amazon)} visit${s.amazon === 1 ? '' : 's'} (${whyPct(s.amazon, base)}) went on to Amazon.`)}
+      ${card('Where people stop in checkout', stops.length ? `<div class="wi-steps">${stops.map(x => bar(_esc(x.label), x.n, stopT)).join('')}</div>` : '<div class="wi-note">Nobody left checkout without ordering in this period.</div>', `Payments: ${wiN(pay.paid)} paid, ${wiN(pay.failed)} failed, ${wiN(pay.dropped)} closed the payment page.`)}
+    </div>
+    ${card('What they read', `<div class="card-body">${table(parts, ['Part of the page', 'Saw it', 'Typical time on it', 'Last thing on screen'], x => `<td><b>${_esc(WHY_PART[x.section])}</b></td>${num(whyPct(x.seen, V))}${num(whySec(x.seconds))}${num(whyPct(x.last, V))}`, 'No reading time for this page in this period.', 30)}</div>`,
+      V ? `${wiN(V)} visit${V === 1 ? '' : 's'}. Typical time on the whole page: ${whySec(d.reading.seconds)}, and they scrolled ${d.reading.scroll}% of it. “Last thing on screen” is the part they were looking at when they left.` : '', `<div class="wi-filters"><select id="why-page" aria-label="Page">${opts([['/product', 'Product pages'], ['/', 'Home page'], ['/warranty', 'Coverage page']], WHY.page)}</select></div>`)}
+    <div class="wi-two">
+      ${card('Time on each page', `<div class="card-body">${table(d.pages, ['Page', 'Visits', 'Typical time', 'Scrolled', 'Left from here'], x => `<td>${_esc(wiPage(x.page))}</td>${wiCell(x.visits)}${num(whySec(x.seconds))}${num(x.scroll + '%')}${num(whyPct(x.left_here, x.visits))}`, 'No visits in this period.')}</div>`)}
+      ${card('Boxes in checkout', `<div class="card-body">${table(fields, ['Box', 'Filled in', 'Got an error'], x => `<td>${WHY_FIELD[x.field]}</td>${wiCell(x.done)}${wiCell(x.errors)}`, 'Nobody typed in checkout in this period.')}</div>`, 'We only count that a box was filled in. What was typed is never recorded here.')}
+    </div>
+    ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.', 50)}</div>`)}
+    <div class="wi-three">
+      ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now.`)}
+      ${card('Where they are', `<div class="card-body">${table(d.places, ['State and city', 'Visits', 'Buy now or cart', 'Orders'], x => `<td>${_esc(x.state)}${x.city ? `<small>${_esc(x.city)}</small>` : ''}</td>${wiCell(x.visits)}${wiCell(x.tapped)}${wiCell(x.ordered)}`, 'Location is not set up yet.')}</div>`, d.places.length ? 'Worked out from the internet connection. The state is usually right, the city often is not.' : '')}
+      ${card('After the coverage page', `<div class="card-body">${table(d.coverage, ['They went to', 'Times'], x => `<td>${_esc(where(x.next))}</td>${wiCell(x.n)}`, 'Nobody opened it in this period.')}</div>`)}
+    </div>
+    <div class="wi-two">
+      ${card('Taps that did nothing, and errors', `<div class="card-body">${table(d.problems, ['What', 'Page', 'Visits'], x => `<td><b>${x.type === 'rage_tap' ? 'Tapped again and again: ' : 'Error: '}</b>${_esc(x.what)}</td>${num(_esc(wiPage(x.page)))}${wiCell(x.visits)}`, 'None in this period.', 30)}</div>`)}
+      ${card('How fast pages open', `<div class="card-body">${table(d.speed, ['Page', 'Typical', 'Slowest 1 in 10'], x => `<td>${_esc(wiPage(x.page))}</td>${num((x.ms / 1000).toFixed(1) + ' sec')}${num((x.slow_ms / 1000).toFixed(1) + ' sec')}`, 'Nothing measured in this period.')}</div>`, 'Until the main photo or text shows.')}
+    </div>
+    <div class="wi-note" style="padding:0 0 20px">Measured since ${_esc(new Date(d.since).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}. Time counts only while the page is open in front of them and used in the last 30 seconds. “Typical” is the middle value, so one very long visit doesn’t change it. Test visits count as our own.</div>`;
+  const on = (id, k) => document.getElementById(id).addEventListener('change', e => { WHY[k] = e.target.value; loadWhy(); });
+  on('why-from', 'from'); on('why-prod', 'product'); on('why-page', 'page');
+}
+
+// ── Unfinished Checkouts ──
+const CL_STATUS_COLORS = { new: '#f59e0b', called: '#60a5fa', not_interested: '#9aa7b4' };
+const CL_STEP = { phone_given: 'Gave their number', place_order: 'Tapped Pay', order_created: 'Order saved, not paid', payment_opened: 'Opened the payment page', payment_result: 'Payment did not go through' };
+async function loadCheckoutLeads() {
+  const box = document.getElementById('checkoutLeadsTable'), show = document.getElementById('cl-filter').value;
+  try {
+    const r = await fetch(`${API}/api/admin/checkout-leads?show=${show}&test=${document.getElementById('cl-test').checked ? 1 : 0}`);
+    if (!r.ok) throw new Error('error ' + r.status);
+    const rows = await r.json(), money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
+    if (!rows.length) { box.innerHTML = `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
+    box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
+      const paid = l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
+      return `<tr>
+      <td class="mut" style="white-space:nowrap">${_when(l.updated_at)}</td>
+      <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}<div class="mut">${l.whatsapp_ok ? 'WhatsApp offers: yes' : 'WhatsApp offers: no, call only'}</div></td>
+      <td>${(l.cart || []).map(i => _esc(String(i.name).replace(/^Knite /, '')) + (i.quantity > 1 ? ' × ' + Number(i.quantity) : '')).join('<br>') || '–'}<div class="mut">${l.total ? money(l.total) : ''}</div></td>
+      <td>${paid ? '<span class="badge badge-green">Paid</span>' : _esc(step)}${l.order_number ? `<div class="mut">${_esc(l.order_number)}</div>` : ''}</td>
+      <td>${_esc(l.source ? l.source.replace(/^./, c => c.toUpperCase()) : 'Unknown')}<div class="mut">${[...[l.ad || l.campaign, l.placement].filter(Boolean).map(whyTitle), _esc([l.city, l.state].filter(Boolean).join(', '))].filter(Boolean).join('<br>')}</div></td>
+      ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS)}</tr>`; }).join('')}</tbody></table>`;
+  } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
+}
+async function updateCheckoutLead(id, status) {
+  if (!status) return;
+  const r = await fetch(`${API}/api/admin/checkout-leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => ({}));
+  showToast(r.ok ? 'Saved: ' + status.replace('_', ' ') : 'Not saved. Please try again.');
+  loadCheckoutLeads();
 }
 
 // ── Partner Applications (technician onboarding review) ──
@@ -3995,10 +4119,10 @@ async function loadShopOrders() {
         <tbody>
           ${orders.map(o => `
             <tr style="border-top:1px solid #1a3a5c">
-              <td style="padding:12px 8px;font-family:monospace;font-size:11px;color:#00d4aa">${o.order_number}</td>
+              <td style="padding:12px 8px;font-family:monospace;font-size:11px;color:#00d4aa">${o.order_number}${o.test ? ' <span class="badge badge-red">TEST</span>' : ''}</td>
               <td style="padding:12px 8px">
                 <div>${_esc(o.customer_name)}</div>
-                <div style="color:#90a4ae;font-size:11px">+91 ${_esc(o.customer_phone)}${o.alt_phone ? ' · alternate +91 ' + _esc(o.alt_phone) : ''} · ${_esc(o.customer_email)}</div>
+                <div style="color:#90a4ae;font-size:11px">+91 ${_esc(o.customer_phone)}${o.alt_phone ? ' · alternate +91 ' + _esc(o.alt_phone) : ''}${o.customer_email ? ' · ' + _esc(o.customer_email) : ''}</div>
               </td>
               <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">
@@ -4063,7 +4187,7 @@ async function viewShopOrder(id) {
 ─────────────────────────
 Customer: ${o.customer_name}
 Phone: +91 ${o.customer_phone}${o.alt_phone ? '\nAlternate: +91 ' + o.alt_phone : ''}
-Email: ${o.customer_email}
+Email: ${o.customer_email || 'not given'}
 
 Items:
 ${itemsTxt}

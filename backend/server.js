@@ -21,6 +21,8 @@ const payment = require('./src/controllers/paymentController');
 const adminAuth = require('./src/controllers/adminAuthController');
 const partner = require('./src/controllers/partnerController');
 const insights = require('./src/controllers/insightsController');
+const insightsReports = require('./src/controllers/insightsReports');
+const checkoutLeads = require('./src/controllers/checkoutLeadsController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
@@ -324,6 +326,11 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
 app.get ('/api/support/check-pincode', support.checkPincode);
 // Website visit and click counts (see frontend/insights.js). High limit: mobile networks share addresses.
 app.post('/api/insights', rateLimit({ max: 1500, minutes: 10 }), insights.collect);
+// Public ids for Meta Pixel and Microsoft Clarity (see frontend/tags.js). Empty until they are set in .env, and then nothing loads.
+app.get('/api/tags', (req, res) => {
+  const pixel = process.env.META_PIXEL_ID || '', clarity = process.env.CLARITY_ID || '';
+  res.set('Cache-Control', 'public, max-age=600').json({ pixel: /^\d{8,20}$/.test(pixel) ? pixel : null, clarity: /^[a-z0-9]{6,16}$/.test(clarity) ? clarity : null });
+});
 // TDS estimate for an area, and the page where technicians enter what their meter shows
 app.get ('/api/water/estimate', rateLimit({ max: 150, minutes: 10 }), water.estimate);
 app.get ('/api/water/job/:token', rateLimit({ max: 60, minutes: 10 }), water.getJob);
@@ -355,6 +362,7 @@ app.get ('/api/shop/products/:slug/reviews',            reviews.listReviews);
 app.get ('/api/shop/products/:slug/review-eligibility', reviews.getEligibility);
 app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCustomer, reviews.createReview);
 app.post('/api/shop/cart/validate',    shop.validateCart);
+app.post('/api/shop/checkout/start',   orderLimit, checkoutLeads.start);        // name and number, saved when Continue is tapped
 app.post('/api/shop/orders',           orderLimit, shop.placeOrder);            // signing in is optional
 app.get('/api/shop/orders/:id',        lookupLimit, shop.getOrderForCustomer);
 app.get('/api/shop/orders/:id/invoice', lookupLimit, shop.orderInvoice);
@@ -516,6 +524,9 @@ app.post('/api/admin/users/:id/reset-password', adminAuth.resetPassword);
 
 app.get('/api/admin/insights', insights.summary);
 app.get('/api/admin/insights/links', insights.links);
+app.get('/api/admin/insights/behaviour', insightsReports.behaviour);
+app.get('/api/admin/checkout-leads', checkoutLeads.adminList);
+app.patch('/api/admin/checkout-leads/:id', checkoutLeads.adminUpdate);
 
 app.get('/api/admin/stats', admin.getStats);
 app.get('/api/admin/units', admin.getUnits);
@@ -1026,6 +1037,10 @@ async function start() {
   // Google sign-in for customers, and private order links
   try { await shopAuth.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] shop_customers google:', err.message); }
+
+  // Unfinished checkouts (Admin > Unfinished Checkouts)
+  try { await checkoutLeads.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] checkout_leads:', err.message); }
 
   // Website clicks (Admin > Website Clicks)
   try { await insights.ensureSchema(); }

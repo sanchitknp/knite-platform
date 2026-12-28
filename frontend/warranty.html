@@ -54,7 +54,7 @@ a{color:#0369a1;text-decoration:none}
 @media(max-width:600px){.hero h1{font-size:30px}}
 </style>
   <link rel="stylesheet" href="/inner.css?v=20261226">
-<script src="/nav.js?v=20261226" defer></script>
+<script src="/nav.js?v=20261229" defer></script>
 </head>
 <body data-p="coverage">
 <div id="knite-nav"></div>
@@ -67,12 +67,12 @@ a{color:#0369a1;text-decoration:none}
 
 <main class="wrap">
   <div class="panel">
-    <div class="lookup">
+    <div class="lookup" data-section="phone_check" data-clarity-mask="true">
       <div class="ph"><span>+91</span><input id="w-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="registered mobile number" autocomplete="tel"></div>
       <button id="w-btn" onclick="checkWarranty()">Check coverage</button>
     </div>
     <div class="hint">We'll look up your purchases and installation bookings linked to this number.</div>
-    <div id="result"></div>
+    <div id="result" data-clarity-mask="true"></div>
     <div class="foot-help">
       Something missing or incorrect? Message us on <a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp (+91 91960 68335)</a> or email <a href="mailto:support@knite.in">support@knite.in</a>.
     </div>
@@ -82,9 +82,9 @@ a{color:#0369a1;text-decoration:none}
     <h2>Coverage Terms &amp; Conditions</h2>
     <div class="sub">What your Knite coverage covers — and what it doesn't.</div>
     <ul>
-      <li><b>Covered — all electrical components.</b> If any electrical component stops working during the coverage period, Knite replaces it <b>free of cost</b> under these terms &amp; conditions.</li>
-      <li><b>Technician support.</b> You get technician support throughout the coverage period. The <b>technician visit is chargeable</b>; the faulty covered component itself is replaced free.</li>
-      <li><b>Filters are not covered</b> under the component coverage. Instead, filter sets are provided based on your coverage duration vs. the filter life:
+      <li data-section="covered"><b>Covered — all electrical components.</b> If any electrical component stops working during the coverage period, Knite replaces it <b>free of cost</b> under these terms &amp; conditions.</li>
+      <li data-section="technician_charges"><b>Technician support.</b> You get technician support throughout the coverage period. The <b>technician visit is chargeable</b>; the faulty covered component itself is replaced free.</li>
+      <li data-section="filters"><b>Filters are not covered</b> under the component coverage. Instead, filter sets are provided based on your coverage duration vs. the filter life:
         <ul>
           <li><b>2-year coverage</b> (Knite Shield, Prime): as filter life is about 1 year, you receive <b>two filter sets</b> — one at the time of installation, and a second at the start of the second year.</li>
           <li><b>1-year coverage</b> (Knite Core, Flux, Aqua Flux): the initial filter set is included with installation; any further <b>filter replacement is chargeable</b>.</li>

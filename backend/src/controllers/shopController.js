@@ -8,6 +8,9 @@ const db = require('../db');
 const { normalizePhone } = require('./shopAuthController');
 const wa = require('../services/whatsappService');
 const invoiceGen = require('../services/invoiceGenerator');
+const insights = require('./insightsController');
+const leads = require('./checkoutLeadsController');
+const meta = require('../services/metaConversions');
 
 const GST_RATE = 18;          // % default
 const FREE_SHIPPING_OVER = 0;  // ₹0 = free shipping for everyone (no surprises at checkout)
@@ -158,8 +161,8 @@ async function placeOrder(req, res) {
 
     // Basic validation
     if (!items.length) return res.status(400).json({ error: 'Cart is empty' });
-    if (!customer.name || !customer.email || !customer.phone)
-      return res.status(400).json({ error: 'Customer name, email, phone are required' });
+    if (!customer.name || !customer.phone)
+      return res.status(400).json({ error: 'Your name and mobile number are required' });
     if (!shipping_address.line1 || !shipping_address.city || !shipping_address.state || !shipping_address.pincode)
       return res.status(400).json({ error: 'Complete shipping address is required' });
 
@@ -175,7 +178,9 @@ async function placeOrder(req, res) {
       if (!altPhone) return res.status(400).json({ error: 'Enter a valid 10-digit alternate number, or leave it empty' });
       if (altPhone === phone10) altPhone = null;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email).trim())) return res.status(400).json({ error: 'Enter a valid email address' });
+    const email = String(customer.email || '').trim().toLowerCase().slice(0, 255);   // optional
+    if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty' });
+    const visit = insights.visitId(req.body.visit), test = leads.isTest(customer.name, req.body.test);
     if (!/^[1-9]\d{5}$/.test(String(shipping_address.pincode).trim())) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
     const recent = await client.query(
@@ -244,14 +249,14 @@ async function placeOrder(req, res) {
       `INSERT INTO shop_orders
          (order_number, customer_id, customer_name, customer_email, customer_phone,
           subtotal, tax_amount, shipping_amount, total_amount,
-          shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14)
+          shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone, visit, test, ad_info)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14,$15,$16,$17)
        RETURNING id, order_number, total_amount, created_at`,
       [
         order_number,
         customerId,
         customer.name.trim(),
-        customer.email.trim().toLowerCase(),
+        email,
         phone10,
         +subtotal.toFixed(2),
         +tax.toFixed(2),
@@ -262,6 +267,9 @@ async function placeOrder(req, res) {
         notes ? String(notes).slice(0, 1000) : null,
         accessKey,
         altPhone,
+        visit,
+        test,
+        meta.adInfo(req),
       ]
     );
     const order = oR.rows[0];
@@ -294,7 +302,9 @@ async function placeOrder(req, res) {
 
     await client.query('COMMIT');
 
-    console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method} phone=${phone10}`);
+    console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method}${test ? ' TEST' : ''}`);
+    insights.record(visit, 'order_created', { order_id: order.id }, test);
+    leads.linkOrder(phone10, order.id);
 
     // The customer's WhatsApp confirmation goes out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
@@ -303,8 +313,8 @@ async function placeOrder(req, res) {
     const adminPhone = process.env.ADMIN_NOTIFY_PHONE || '919196068335';
     wa.sendText(
       adminPhone,
-      `🛒 *New order started, payment pending — ${order.order_number}*\n` +
-      `${customer.name} · ${customer.email} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
+      `🛒 *${test ? 'TEST: ' : ''}New order started, payment pending — ${order.order_number}*\n` +
+      `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
       `Total: ₹${total.toLocaleString('en-IN')} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
       `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
@@ -444,7 +454,7 @@ async function adminListOrders(req, res) {
   let where = '';
   if (status) { params.push(status); where = `WHERE status = $${params.length}`; }
   const r = await db.query(
-    `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone,
+    `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone, test,
             subtotal, tax_amount, shipping_amount, total_amount,
             status, payment_status, payment_method,
             tracking_number, shipping_carrier, created_at
@@ -459,7 +469,7 @@ async function adminGetOrder(req, res) {
   const { id } = req.params;
   const oR = await db.query(`SELECT * FROM shop_orders WHERE id = $1`, [id]);
   if (!oR.rows.length) return res.status(404).json({ error: 'Order not found' });
-  delete oR.rows[0].access_key;
+  delete oR.rows[0].access_key; delete oR.rows[0].ad_info;
   const iR = await db.query(`SELECT * FROM shop_order_items WHERE order_id = $1 ORDER BY id ASC`, [id]);
   res.json({ ...oR.rows[0], items: iR.rows });
 }

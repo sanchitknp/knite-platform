@@ -1,10 +1,13 @@
-// Website visits and clicks (first party). Written by /insights.js, read by Admin > Website Clicks.
-// No IP address, name, phone number or customer id is stored.
+// Website visits, clicks, reading time and checkout steps (first party). Written by /insights.js, read by Admin > Website Clicks.
+// No name, phone number, email, address or anything typed is stored. The IP address is kept for 30 days, then cleared.
+const net = require('net');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { COOKIE_NAME, TEAM_COOKIE, JWT_SECRET } = require('../middleware/adminAuth');
+const geoip = require('../services/geoip');
 
 const KEEP_DAYS = 400;
+const KEEP_IP_DAYS = 30;
 const TZ = 'Asia/Kolkata';
 
 async function ensureSchema() {
@@ -25,18 +28,60 @@ async function ensureSchema() {
       device    TEXT,
       staff     BOOLEAN NOT NULL DEFAULT false
     )`);
+  await db.query(`ALTER TABLE site_events
+    ADD COLUMN IF NOT EXISTS pv TEXT, ADD COLUMN IF NOT EXISTS visitor TEXT,
+    ADD COLUMN IF NOT EXISTS adset TEXT, ADD COLUMN IF NOT EXISTS ad TEXT, ADD COLUMN IF NOT EXISTS placement TEXT,
+    ADD COLUMN IF NOT EXISTS state TEXT, ADD COLUMN IF NOT EXISTS city TEXT, ADD COLUMN IF NOT EXISTS ip INET,
+    ADD COLUMN IF NOT EXISTS test BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS data JSONB`);
+  await db.query('CREATE INDEX IF NOT EXISTS site_events_visit_idx ON site_events (visit, id)');
+  await db.query('CREATE INDEX IF NOT EXISTS site_events_type_idx ON site_events (type, at)');
+  await db.query('CREATE INDEX IF NOT EXISTS site_events_test_idx ON site_events (visit) WHERE test');
   await db.query('CREATE INDEX IF NOT EXISTS site_events_at_idx ON site_events (at)');
   await db.query('CREATE INDEX IF NOT EXISTS site_events_product_idx ON site_events (product, at) WHERE product IS NOT NULL');
   await db.query('CREATE INDEX IF NOT EXISTS site_events_staff_idx ON site_events (visit) WHERE staff');
-  const tidy = () => db.query(`DELETE FROM site_events WHERE at < now() - interval '${KEEP_DAYS} days'`).catch((e) => console.error('[INSIGHTS] tidy:', e.message));
+  const tidy = async () => {
+    try {
+      await db.query(`DELETE FROM site_events WHERE at < now() - interval '${KEEP_DAYS} days'`);
+      await db.query(`UPDATE site_events SET ip = NULL WHERE ip IS NOT NULL AND at < now() - interval '${KEEP_IP_DAYS} days'`);
+      await db.query(`UPDATE shop_orders SET ad_info = ad_info - 'ip' - 'ua' WHERE ad_info ? 'ip' AND created_at < now() - interval '${KEEP_IP_DAYS} days'`);
+    } catch (e) { console.error('[INSIGHTS] tidy:', e.message); }
+  };
   await tidy();
   setInterval(tidy, 24 * 3600 * 1000).unref();
 }
 
 // ── POST /api/insights (public) ──
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|python|curl|wget|axios|monitor|pingdom|gtmetrix/i;
-const TYPES = new Set(['view', 'click', 'search']);
 const text = (v, n) => { const s = typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : ''; return s || null; };
+const noNumbers = (s) => (s && (/\d(?:[\s-]?\d){9}/.test(s) || /\S@\S/.test(s)) ? null : s);   // safety net: never a phone number or email
+
+// Every event type, and the only details each one may carry. Anything else that is sent is dropped.
+const int = (max) => (v) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, Math.min(max, Math.round(+v))) : undefined);
+const oneOf = (...list) => (v) => (list.includes(v) ? v : undefined);
+const SECTION = /^[a-z_]{2,24}$/;
+const section = (v) => (SECTION.test(v || '') ? v : undefined);
+const sections = (v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, n]) => SECTION.test(k) && +n > 0).slice(0, 24).map(([k, n]) => [k, int(7200)(n)])) : undefined);
+const FIELDS = oneOf('phone', 'name', 'whatsapp_ok', 'pincode', 'line1', 'line2', 'city', 'state', 'email', 'alt_phone', 'notes');
+const TYPES = {
+  view: {}, click: {}, search: {},
+  page_speed: { load_ms: int(120000), lcp_ms: int(120000) },
+  page_leave: { seconds: int(7200), scroll: int(100), last_section: section, sections },
+  rage_tap: {},
+  error: { message: (v) => noNumbers(text(String(v || '').replace(/[?#]\S*/g, ''), 120)) || undefined, status: int(599) },
+  coverage_open: {},
+  pincode_check: { result: oneOf('available', 'arranged', 'invalid') },
+  checkout_start: { total: int(1000000), items: int(150) },
+  phone_given: {}, place_order: {}, payment_opened: {},
+  field_done: { field: FIELDS, valid: (v) => v === true },
+  field_error: { field: FIELDS },
+  poll_shown: {},
+  poll_answer: { answer: oneOf('price', 'installation', 'warranty', 'trust', 'comparing', 'looking') },
+};
+const details = (type, d) => {
+  const out = {};
+  for (const [k, check] of Object.entries(TYPES[type])) { const v = check((d || {})[k]); if (v !== undefined) out[k] = v; }
+  return Object.keys(out).length ? out : null;
+};
 
 // Our own team: a device that has ever signed in to the admin panel, or is signed in now.
 function isStaff(req) {
@@ -52,17 +97,33 @@ async function collect(req, res) {
     const origin = req.get('origin');
     if (origin && new URL(origin).hostname !== req.hostname) return;
     if (!/^[a-f0-9]{12,32}$/.test(b.v || '') || !Array.isArray(b.e)) return;
-    const base = { visit: b.v, source: text(b.s, 40) || 'direct', campaign: text(b.c, 60), device: ['phone', 'tablet', 'computer'].includes(b.d) ? b.d : null, staff: isStaff(req) };
-    const rows = b.e.slice(0, 40).filter((e) => e && TYPES.has(e.type) && /^\/[\w\-/.]{0,100}$/.test(e.page || '')).map((e) => ({
-      ...base, type: e.type, page: e.page, area: text(e.area, 40), label: text(e.label, 80), kind: text(e.kind, 20), target: text(e.target, 80),
-      product: /^[a-z0-9-]{2,80}$/.test(e.product || '') ? e.product : null }));
+    const place = geoip.lookup(req.ip);
+    const base = { visit: b.v, source: text(b.s, 40) || 'direct', campaign: text(b.c, 60), adset: text(b.as, 60), ad: text(b.ad, 60), placement: text(b.pl, 60),
+      device: ['phone', 'tablet', 'computer'].includes(b.d) ? b.d : null, visitor: /^[a-f0-9]{18}$/.test(b.u || '') ? b.u : null,
+      state: place.state, city: place.city, ip: net.isIP(req.ip || '') ? req.ip : null, staff: isStaff(req), test: b.t === 1 };
+    const rows = b.e.slice(0, 40).filter((e) => e && Object.hasOwn(TYPES, e.type) && /^\/[\w\-/.]{0,100}$/.test(e.page || '')).map((e) => ({
+      ...base, type: e.type, page: e.page, area: text(e.area, 40), label: noNumbers(text(e.label, 80)), kind: text(e.kind, 20), target: text(e.target, 80),
+      product: /^[a-z0-9-]{2,80}$/.test(e.product || '') ? e.product : null, pv: /^[a-f0-9]{12}$/.test(e.pv || '') ? e.pv : null, data: details(e.type, e.data) }));
     if (!rows.length) return;
-    const cols = ['visit', 'type', 'page', 'area', 'label', 'kind', 'target', 'product', 'source', 'campaign', 'device', 'staff'];
+    const cols = ['visit', 'type', 'page', 'area', 'label', 'kind', 'target', 'product', 'source', 'campaign', 'device', 'staff', 'pv', 'visitor', 'adset', 'ad', 'placement', 'state', 'city', 'ip', 'test', 'data'];
     const vals = [];
     const sql = rows.map((r) => `(${cols.map((c) => `$${vals.push(r[c])}`).join(',')})`).join(',');
     await db.query(`INSERT INTO site_events (${cols.join(',')}) VALUES ${sql}`, vals);
   } catch (e) { console.error('[INSIGHTS] collect:', e.message); }
 }
+
+// Steps the server sees for itself (order saved, payment result): the visitor may have closed the page by then.
+// The row copies where the visit came from, so an order can be traced to its ad.
+async function record(visit, type, data, test) {
+  if (!/^[a-f0-9]{12,32}$/.test(visit || '')) return;
+  try {
+    await db.query(
+      `INSERT INTO site_events (visit, type, page, data, source, campaign, adset, ad, placement, device, visitor, state, city, staff, test)
+       SELECT visit, $2, '/checkout', $3, source, campaign, adset, ad, placement, device, visitor, state, city, staff, test OR $4 FROM site_events WHERE visit = $1 ORDER BY id LIMIT 1`,
+      [visit, type, data, !!test]);
+  } catch (e) { console.error('[INSIGHTS] record:', e.message); }
+}
+const visitId = (v) => (/^[a-f0-9]{12,32}$/.test(v || '') ? v : null);
 
 // ── Admin ──
 // Period = the last N days including today, in Indian time. The comparison is the same stretch just before it.
@@ -73,8 +134,8 @@ async function period(req) {
      FROM (SELECT (date_trunc('day', now() AT TIME ZONE '${TZ}') - ($1::int - 1) * interval '1 day') AT TIME ZONE '${TZ}' AS f) x`, [days]);
   return { days, staff: req.query.staff === '1', ...rows[0] };
 }
-// One event by our team makes the whole visit ours, so pages opened just before signing in are left out too.
-const NOT_OURS = '($3::boolean OR visit NOT IN (SELECT visit FROM site_events WHERE staff))';
+// One event by our team makes the whole visit ours, so pages opened just before signing in are left out too. TEST visits are left out the same way.
+const NOT_OURS = '($3::boolean OR visit NOT IN (SELECT visit FROM site_events WHERE staff OR test))';
 // Instagram and Facebook ads arrive as "ig" and "fb": count them with Instagram and Facebook.
 const SOURCE = "CASE min(source) WHEN 'ig' THEN 'instagram' WHEN 'fb' THEN 'facebook' ELSE min(source) END";
 const LINKS = `
@@ -101,7 +162,7 @@ async function summary(req, res) {
       count(*) FILTER (WHERE type='click' AND kind IN ('whatsapp','call','email'))::int AS contact,
       count(*) FILTER (WHERE type='click' AND kind IN ('cart','buy'))::int AS cart
     FROM site_events WHERE ${W}`, a);
-  const orderCount = (f, t) => db.query(`SELECT count(*)::int AS n FROM shop_orders WHERE created_at >= $1 AND created_at <= $2 AND status <> 'cancelled'`, [f, t]);
+  const orderCount = (f, t) => db.query(`SELECT count(*)::int AS n FROM shop_orders WHERE created_at >= $1 AND created_at <= $2 AND status <> 'cancelled' AND NOT test`, [f, t]);
 
   const [cur, prev, ord, pord, daily, products, top, pages, sources, searches, devices, steps, first, own] = await Promise.all([
     totals(A), totals([p.pfrom, p.pto, p.staff]), orderCount(p.from, p.to), orderCount(p.pfrom, p.pto),
@@ -121,7 +182,7 @@ async function summary(req, res) {
           count(*) FILTER (WHERE type='click' AND kind='amazon') amazon, count(*) FILTER (WHERE type='click' AND kind IN ('whatsapp','call','email')) contact
         FROM site_events WHERE product IS NOT NULL AND ${W} GROUP BY product) e ON e.product = p.slug
       LEFT JOIN (SELECT i.product_id, sum(i.quantity) units FROM shop_order_items i JOIN shop_orders s ON s.id = i.order_id
-        WHERE s.created_at >= $1 AND s.created_at <= $2 AND s.status <> 'cancelled' GROUP BY 1) o ON o.product_id = p.id
+        WHERE s.created_at >= $1 AND s.created_at <= $2 AND s.status <> 'cancelled' AND NOT s.test GROUP BY 1) o ON o.product_id = p.id
       WHERE p.is_active ORDER BY COALESCE(e.clicks,0) + COALESCE(e.views,0) DESC, p.sort_order`, A),
     db.query(LINKS, [...A, null, null]),
     db.query(`SELECT page, count(*)::int AS views, count(DISTINCT visit)::int AS visits FROM site_events WHERE type='view' AND page <> '/product' AND ${W} GROUP BY page ORDER BY views DESC LIMIT 100`, A),
@@ -148,4 +209,4 @@ async function summary(req, res) {
   });
 }
 
-module.exports = { ensureSchema, collect, summary, links };
+module.exports = { ensureSchema, collect, record, visitId, summary, links, period, NOT_OURS };

@@ -17,7 +17,7 @@ const otp = require('./otpService');
 const session = require('./sessionService');
 const wa = require('./whatsappService');
 
-const PRIVATE_KEY_PATH = path.join(__dirname, '../../flow_private_key.pem');
+const PRIVATE_KEY_PATH = process.env.FLOW_PRIVATE_KEY_PATH || path.join(__dirname, '../../flow_private_key.pem');
 const privateKey = fs.readFileSync(PRIVATE_KEY_PATH, 'utf8');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

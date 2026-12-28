@@ -171,7 +171,7 @@ async function generateInvoiceForOrder(orderId) {
       addr.line1, addr.line2,
       `${addr.city || ''}, ${buyerState} ${addr.pincode || ''}`,
       `State Code: ${buyerStateCode}`,
-      `Phone: +91 ${order.customer_phone}  ·  Email: ${order.customer_email}`,
+      `Phone: +91 ${order.customer_phone}${order.customer_email ? `  ·  Email: ${order.customer_email}` : ''}`,
     ].filter(Boolean);
     let by = y + 28;
     addrLines.forEach(line => { doc.text(line, X, by); by += 13; });

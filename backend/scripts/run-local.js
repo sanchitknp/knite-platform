@@ -57,11 +57,15 @@ async function copyProducts(db) {
     await copyProducts(db); await db.end();
   } catch (e) { console.error('Could not prepare the database:', e.message); return stop(1); }
 
+  // The server needs a key for WhatsApp forms to start. The real one is not in the repository, so make a throwaway one for this computer.
+  const key = path.join(HOME, 'flow_private_key.pem');
+  if (!fs.existsSync(key)) fs.writeFileSync(key, require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } }).privateKey, { mode: 0o600 });
+
   // A clean environment, and a working folder without a .env file, so no real keys can be picked up
   const keep = Object.fromEntries(['PATH', 'HOME', 'USER', 'LANG', 'TMPDIR', 'SystemRoot'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   const log = fs.createWriteStream(path.join(HOME, 'server.log'));
   const server = spawn(process.execPath, [path.join(BACKEND, 'server.js')], { cwd: HOME, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...keep, NODE_ENV: 'development', HOST: 'localhost', PORT: String(PORT), DATABASE_URL: URL, WHATSAPP_MODE: 'simulator', JWT_SECRET: 'local-only', DEFAULT_ADMIN_PASSWORD: 'knite-local',
+    env: { ...keep, NODE_ENV: 'development', HOST: 'localhost', PORT: String(PORT), DATABASE_URL: URL, WHATSAPP_MODE: 'simulator', JWT_SECRET: 'local-only', DEFAULT_ADMIN_PASSWORD: 'knite-local', FLOW_PRIVATE_KEY_PATH: key,
       UPLOAD_DIR: path.join(HOME, 'uploads'), FRONTEND_PATH: path.join(BACKEND, '..', 'frontend') } });
   server.stdout.pipe(log); server.stderr.pipe(log);
   let closing = false;

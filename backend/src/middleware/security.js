@@ -5,7 +5,7 @@ function securityHeaders(req, res, next) {
   res.set('Strict-Transport-Security', 'max-age=31536000');
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('X-Frame-Options', 'SAMEORIGIN');
-  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('Referrer-Policy', 'strict-origin');   // order links hold a private key, so not even our own next page is told the full address
   if (/^\/(admin|admin-login|simulator)(\.html)?$/.test(req.path) || req.path.startsWith('/api/')) {
     res.set('X-Robots-Tag', 'noindex');
   }
