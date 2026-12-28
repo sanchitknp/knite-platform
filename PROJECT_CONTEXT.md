@@ -92,9 +92,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Delivered marks the cash as received (`payment_status = 'paid'`), which also allows the invoice. Moving it back from Delivered undoes that.
 - An unpaid online order can be changed to cash for 24 hours (`POST /api/shop/orders/:id/cod`). If the customer then still pays on the open Cashfree page, the order becomes a paid online order.
 
-### "Installed in N+ homes" badge
+### "Sold to N+ homes" badge
 
-- The number is `products.homes_installed`. 0 means no badge, and every product starts at 0. A change shows within a minute.
+- The number is `products.homes_installed`, and it means total units sold in all places. 0 means no badge, and every product starts at 0. A change shows within a minute.
 - Enter real counts only: customers read it as a fact. The colours of one model share the highest number.
 - `?test=1` on a product, shop or home link shows sample numbers with a SAMPLE tag, for checking the layout. They are never shown to customers.
 
