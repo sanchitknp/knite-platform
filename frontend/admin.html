@@ -4254,7 +4254,7 @@ const _rs = (n) => '₹' + Number(n).toLocaleString('en-IN');
 async function courierCall(path, method = 'GET', body) {
   const r = await fetch(`${API}/api/admin/shop/${path}`, { method, credentials: 'include', ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { ask: j.ask });
   return j;
 }
 async function courierLoad() {
@@ -4272,8 +4272,15 @@ async function courierDo(btn, path, body, busy, done) {
     loadShopOrders();
     if (_sfx === me) { me.s = s; courierDraw(); }
   } catch (e) {
-    showToast(e.message); all.forEach(b => { b.disabled = false; }); btn.textContent = was;
-    if (_sfx === me) { const n = document.getElementById('sfxMsg'); if (n) { n.className = 'so-note bad'; n.textContent = e.message; } }
+    if (!e.ask) showToast(e.message); all.forEach(b => { b.disabled = false; }); btn.textContent = was;
+    const n = _sfx === me && document.getElementById('sfxMsg');
+    if (n) {
+      n.className = 'so-note ' + (e.ask ? 'warn' : 'bad'); n.textContent = e.message;
+      if (e.ask) {      // the server wants a yes for this one
+        const y = document.createElement('button'), box = document.createElement('div'); y.className = 'btn btn-primary'; y.textContent = 'Yes, it is this order'; box.className = 'so-act';
+        y.onclick = () => courierDo(y, path, { ...body, sure: true }, busy, done); box.append(y); n.append(box);
+      }
+    }
   } finally { _sfxBusy = false; }
 }
 function courierDraw() {
@@ -4305,7 +4312,7 @@ function courierDraw() {
   const manual = o.tracking_number ? copy('Tracking number', o.tracking_number, _esc(o.tracking_number) + (o.shipping_carrier ? ` <i>${_esc(o.shipping_carrier)}</i>` : '')) : '';
   const last = b && b.state === 'failed' && b.error ? `<div class="so-note bad">Not booked. Shadowfax said: ${_esc(b.error)}</div>` : b && b.state === 'cancelled' ? `<div class="so-note">Booking ${_esc(b.awb)} was cancelled.</div>` : '';
   if (s.blocked) return _sfxBox(last + (manual || `<div class="so-note">${_esc(s.blocked)}.</div>`)
-    + (s.connected && /^SF/i.test(o.tracking_number || '') && o.status !== 'cancelled' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierDo(this, 'link', { awb: _sfx.o.tracking_number }, 'Checking…', 'Parcel details added')">Get parcel details from Shadowfax</button></div>${msg}` : ''));
+    + (s.connected && /^SF/i.test(o.tracking_number || '') && o.status !== 'cancelled' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierDo(this, 'link', { awb: _sfx.o.tracking_number }, 'Checking…', s => s.booking.state === 'booked' ? 'Parcel details added' : 'That parcel is cancelled')">Get parcel details from Shadowfax</button></div>${msg}` : ''));
   if (!s.connected) return _sfxBox('<div class="so-note">Shadowfax is not connected yet.</div>');
   _sfxBox(`${test}${last}<div class="so-act"><button class="btn btn-primary" onclick="courierReview()">Book Shadowfax</button>
     <button class="btn btn-secondary" onclick="courierHand()">Already booked</button></div>`);
@@ -4357,7 +4364,7 @@ function courierAskCancel() {
 function courierFound(btn, path = 'resolve') {
   const awb = document.getElementById('sfxAwb').value.trim();
   if (!awb) { document.getElementById('sfxAwb').focus(); return; }
-  courierDo(btn, path, { awb }, 'Checking…', 'Tracking number saved');
+  courierDo(btn, path, { awb }, 'Checking…', s => s.booking.state === 'booked' ? 'Tracking number saved' : 'That parcel is cancelled');
 }
 
 // Floating hover tooltip — shows the FULL text of any element with [data-full]

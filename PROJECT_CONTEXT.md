@@ -104,7 +104,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Server `.env`: `SHADOWFAX_TOKEN` (production token from Shadowfax 360 > Integrations) and `SHADOWFAX_MODE=production`. Without both the live site shows "not connected". The testing system is only used with `NODE_ENV=development`, so real customers' details never go there. On a Mac, `run-local.js` reads the testing token from `~/.knite-local/shadowfax-testing-token.txt`.
 - No weight is sent. The full address with the pincode goes in the address line, because Shadowfax has changed a pincode by itself before; the panel warns when its pincode differs.
 - Double bookings: a unique index allows one open booking per order. Shadowfax only recognises a repeated reference for 5 minutes, so a booking without a clear answer stays "unsure" until an admin has looked on their website.
-- A parcel booked by hand on the Shadowfax website is linked with its tracking number ("Already booked" or "Get parcel details from Shadowfax"). Its order ID there must start with our order number.
+- A parcel booked by hand on the Shadowfax website is linked with its tracking number ("Already booked" or "Get parcel details from Shadowfax"). If its order ID there doesn't start with our order number, the admin has to confirm it; another order's number is refused.
+- Shadowfax also sends statuses that its documentation leaves out, such as `cancelled_by_seller`. Any status starting with `cancel` ends the booking and frees the order.
+- The pincode warning compares what the API returns. For Agra 283102 the API said 283102 while the Shadowfax 360 website showed 282009, so the warning does not catch that case.
 - Every 20 minutes the parcels are checked: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
 - Not bookable: unpaid online orders, orders with a tracking number, and orders of ₹50,000 or more (e-way bill).
 
@@ -231,6 +233,6 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 ### 28 December 2026 — Copy buttons and Shadowfax booking in Shop Orders
 
-- The order details open in a window with Copy buttons instead of a browser alert. Shadowfax can be booked from the same window. Tested against a stand-in for the Shadowfax API, not yet with a real booking.
+- The order details open in a window with Copy buttons instead of a browser alert. Shadowfax can be booked from the same window. Checked with the real API: token, tracking, linking and label. Price and booking are only tested against a stand-in so far.
 - (`infra/shadowfax-token.sh`) The production token is entered on the server with `sudo bash /home/sanchit.agrawal/knite-tools/shadowfax-token.sh`. It asks for the token (hidden), checks it without booking anything, saves it in `.env` and restarts the site.
-- Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/shadowfax-20261228/rollback.sh`.
+- Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/shadowfax-20261228/rollback.sh`. A fix the same night (2 files, linking and cancelled parcels) has its own undo in `shadowfax2-20261228`; run that one first.

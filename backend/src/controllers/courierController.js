@@ -9,6 +9,7 @@ const OPEN = `('booking','booked','unsure')`;  // one of these at a time per ord
 const BEFORE_PICKUP = ['new', 'assigned_for_pickup', 'assigned_for_seller_pickup', 'ofp', 'seller_initiated_delay', 'seller_not_contactable', 'pickup_not_attempted', 'pickup_on_hold', 'pending_inscan'];
 const ON_THE_WAY = ['picked', 'received_from_client_warehouse', 'recd_at_rev_hub', 'recd_at_fwd_hub', 'recd_at_fwd_dc', 'assigned_for_delivery', 'ofd', 'cid', 'nc', 'na', 'on_hold', 'ewb_on_hold', 'pincode_updated', 'reopen_ndr'];
 const ENDED = ['delivered', 'cancelled_by_customer', 'rts_d', 'rto_d', 'lost'];
+const isCancelled = (s) => /^cancel/.test(s || '');   // also 'cancelled_by_seller', which their documentation leaves out
 
 async function ensureSchema() {
   await db.query(`CREATE TABLE IF NOT EXISTS courier_bookings (
@@ -28,7 +29,7 @@ const wrap = (fn) => async (req, res) => {
   try { res.json(await fn(req, res)); }
   catch (e) {
     if (typeof e.code !== 'number') console.error('[COURIER]', e.message);
-    res.status(typeof e.code === 'number' ? e.code : 502).json({ error: e.message });
+    res.status(typeof e.code === 'number' ? e.code : 502).json({ error: e.message, ...(e.ask && { ask: true }) });
   }
 };
 const getPickup = async () => (await db.query('SELECT name, phone, address, city, pincode FROM courier_pickup')).rows[0] || null;
@@ -47,7 +48,7 @@ const isOpen = (b) => !!b && ['booking', 'booked', 'unsure'].includes(b.state);
 const show = (b) => b && {
   awb: b.awb, ref: b.ref, state: b.state, status: b.status, status_text: b.status_text, expected_at: b.expected_at, error: b.error, created_at: b.created_at, booked_by: b.booked_by, cod_amount: Number(b.cod_amount),
   pincode: b.pincode, courier_pincode: b.courier_pincode, courier_city: b.courier_city, pincode_changed: !!b.courier_pincode && b.courier_pincode !== b.pincode,
-  before_pickup: b.state === 'booked' && BEFORE_PICKUP.includes(b.status || 'new'), ended: ENDED.includes(b.status),
+  before_pickup: b.state === 'booked' && BEFORE_PICKUP.includes(b.status || 'new'), ended: ENDED.includes(b.status) || isCancelled(b.status),
 };
 
 // Why this order can't be booked now, or null
@@ -97,7 +98,7 @@ const setOrder = (id, body) => new Promise((done) => {
 // Stores what Shadowfax says about a parcel, and moves the order along with it
 async function follow(b, d) {
   const to = d.delivery_details || {}, s = d.status || b.status;
-  const gone = s === 'cancelled_by_customer';
+  const gone = isCancelled(s);
   const r = (await db.query(
     `UPDATE courier_bookings SET status = $2, status_text = $3, expected_at = COALESCE($4, expected_at), courier_pincode = COALESCE($5, courier_pincode), courier_city = COALESCE($6, courier_city),
        state = CASE WHEN $7 THEN 'cancelled' ELSE state END, updated_at = NOW() WHERE id = $1 AND state = 'booked' RETURNING *`,
@@ -213,10 +214,18 @@ const link = wrap(async (req) => {
   if (!/^[A-Z0-9]{6,25}$/.test(awb)) throw fail(400, 'That is not a Shadowfax tracking number');
   if (o.tracking_number && o.tracking_number !== awb) throw fail(409, 'This order has another tracking number');
   const d = await sfx.track(awb);
-  // The website lets you type any order ID, so "KN-26-00003-R" is fine and another order's number is not
-  if (!d || !new RegExp(`^${o.order_number}(?!\\d)`, 'i').test(d.client_order_id || '')) throw fail(409, `Shadowfax has no parcel ${awb} for ${o.order_number}`);
+  if (!d) throw fail(409, `Shadowfax has no parcel ${awb}`);
+  const other = (await db.query(`SELECT o.order_number FROM courier_bookings b JOIN shop_orders o ON o.id = b.order_id WHERE b.awb = $1 AND b.order_id <> $2 LIMIT 1`, [awb, o.id])).rows[0];
+  if (other) throw fail(409, `That parcel belongs to order ${other.order_number}`);
+  // Their website accepts any order ID, or makes one up, and hides the customer's name from us. So unless the ID starts with
+  // our order number ("KN-26-00003-R"), the admin has to say that it is the right parcel. Another order's number is never accepted.
+  const ref = d.client_order_id || '';
+  if (!new RegExp(`^${o.order_number}(?!\\d)`, 'i').test(ref)) {
+    if (/^KN-\d+-\d+/i.test(ref)) throw fail(409, `That parcel is for ${ref}`);
+    if (req.body?.sure !== true) throw Object.assign(fail(409, `Shadowfax calls this parcel “${ref}”. It goes to ${(d.delivery_details || {}).city || 'an unknown city'} ${(d.delivery_details || {}).pincode || ''}, with ${Number(d.cod_amount) ? '₹' + Number(d.cod_amount).toLocaleString('en-IN') + ' to collect' : 'nothing to collect'}. Is it for ${o.order_number}?`), { ask: true });
+  }
   const ins = await db.query(`INSERT INTO courier_bookings (order_id, mode, ref, awb, state, cod_amount, pincode, booked_by) VALUES ($1, $2, $3, $4, 'booking', $5, $6, $7) ON CONFLICT DO NOTHING RETURNING *`,
-    [o.id, sfx.MODE, d.client_order_id, awb, Number(d.cod_amount) || 0, (o.shipping_address || {}).pincode || null, req.adminUser?.username || null]);
+    [o.id, sfx.MODE, ref || awb, awb, Number(d.cod_amount) || 0, (o.shipping_address || {}).pincode || null, req.adminUser?.username || null]);
   if (!ins.rowCount) throw fail(409, 'This order is already booked');
   const b = await accept(ins.rows[0], { ...d, awb_number: awb });
   await follow(b, d);
