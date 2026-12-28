@@ -78,9 +78,23 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 ### Direct shop checkout
 
-- Checkout works with or without signing in: name, mobile number, email and address are collected on `/checkout.html`. Payment is online only (Cashfree).
+- Checkout works with or without signing in, in two steps on `/checkout.html`: mobile number and name first, then the address. Email, a second number and a note are optional. Payment is online only (Cashfree).
+- Tapping Continue saves the name, number and cart in `checkout_leads` (Admin > Unfinished Checkouts). Nothing typed is sent before that tap. The row leaves the list when the order is paid, and is deleted after 180 days. Only message people on WhatsApp who ticked the box.
+- No script, font or style from another website may hold the checkout page back. Cashfree's script loads in the background.
 - Customers sign in with Google. Do not turn a typed phone number into a signed-in session: order history, saved addresses and profile expose personal data.
 - Full order details, payment and invoice need the signed-in owner or the order's private key (`?key=`). A phone number alone shows only status and items. Unpaid orders are capped at 5 per phone per hour.
+
+### Website tracking
+
+- `frontend/insights.js` sends visits, clicks, reading time, page speed, errors and checkout steps to `site_events`. What each event may carry is listed in `TYPES` in `insightsController.js`; anything else is dropped. Never add typed values, names, numbers or full links.
+- Pages mark their parts with `data-section="..."`. Names shown in the admin are in `WHY_PART` in `admin.html`.
+- One page view sends `page_leave` several times, because the Facebook and Instagram browsers often close without warning. Use only the largest row of each `pv`, as `insightsReports.js` does.
+- `order_created` and `payment_result` come from the server. Orders keep the `visit` they came from, so a sale can be traced to its ad.
+- Reports: Admin > Website Clicks > Why visitors leave.
+- Testing: open any page once with `?test=1` (a red TEST MODE label shows) and `?test=0` to stop, or start the customer name with TEST. Tests stay out of every report and list. Never ship a TEST order; cancel and refund it the same day.
+- `frontend/tags.js` loads Meta Pixel and Microsoft Clarity, only once their ids are set, and never on login, account, order or admin pages. Purchases are sent to Meta by the server (`metaConversions.js`) with the phone and email hashed. Keep "automatic advanced matching" off in Meta Events Manager, or the Pixel may read form boxes.
+- Settings in the server's `.env` (never in this repository): `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_TEST_EVENT_CODE` (optional), `CLARITY_ID`, `GEOIP_DB` (path to a GeoLite2-City file; also needs `npm install maxmind`). Without them that part stays off and nothing else changes.
+- IP addresses are cleared after 30 days and events deleted after 400. `/privacy` must always match what the site does.
 
 ## Open items before deployment changes
 
@@ -154,3 +168,17 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Optional second number (`shop_orders.alt_phone`), shown on the full order page, in Shop Orders and in the owner's WhatsApp alert. It is never used to look up or open an order.
 - Live on knite.in since about 2:51 pm. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/altphone-20261228/rollback.sh`.
 - Checked on the live site: real Google sign-in, checkout and the Cashfree payment page. A completed payment has not been tested yet.
+
+### 28 December 2026 — Two-step checkout and website tracking
+
+- Why: most visitors from the ads leave the product page without tapping anything, and nobody has bought. We could not see how long they stayed, what they read or where they stopped, and the checkout page stayed blank until Cashfree's script had loaded.
+- Checkout: rebuilt in two steps, order summary on top, button always on screen, email optional. The page shows at once even when Cashfree is slow. The phone's back button goes from step 2 to step 1, and coming back from the payment page opens the saved order, where it can still be paid.
+- Tracking: reading time per part of the page, page speed, repeated taps, errors, each checkout step, payment result, full ad details, one question for visitors who read for 40 seconds, test mode. New admin report "Why visitors leave" and new list "Unfinished Checkouts".
+- `Referrer-Policy` is now `strict-origin`, so the private key in an order link is never passed on to the next page or another website.
+- `run-local.js` now works on a fresh copy of the repository: it makes its own throwaway key for WhatsApp forms. The live server is unchanged, because it does not set `FLOW_PRIVATE_KEY_PATH`.
+- New database columns and the `checkout_leads` table are added by themselves when the server starts.
+- Validation: browser tests on a local PostgreSQL database with stand-ins for Cashfree, Meta and Clarity, with the Facebook app's browser identity on a 360 x 640 screen, and on a computer. Not tested yet: a real iPhone, a real Android phone inside the Facebook app, a completed payment, real Meta and Clarity accounts.
+- Deployment: live on knite.in since 28 December 2026, about 4:50 pm. 30 files; `admin.html` and `server.js` were merged with the live versions, so the Smart TDS and Nearest Technicians work in `master` is still not released. Undo on the server: `sudo bash /home/anmolkumar33/kn/backup-20261228-111932/rollback.sh` (the new database columns can stay).
+- Checked on the live site with a TEST order without an email address: every step was recorded, the Cashfree payment page opened, and leaving it led back to the saved order. The order was not paid and was cancelled.
+- Still off until their settings are added on the server: Meta Pixel and Conversions API, Clarity, state and city.
+- Known: the store pages wait for Google's fonts before showing anything; the checkout page does not.
