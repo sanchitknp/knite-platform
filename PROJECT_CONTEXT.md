@@ -96,6 +96,8 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 - The number is `products.homes_installed`, and it means total units sold in all places. 0 means no badge, and every product starts at 0. A change shows within a minute.
 - Enter real counts only: customers read it as a fact. The colours of one model share the highest number.
+- Cards on the home and shop pages also show "50+ bought in past month". Enter the exact units sold in 30 days in `products.sold_month` and the last day counted in `products.sold_month_at`. The site rounds down (50+, 100+, 200+), shows nothing under 20, and hides the line 35 days after that day. Take the count from real sales reports.
+- The rating and (reviews) line on a card comes from published reviews on knite.in and links to them. It is hidden until a model has one. Amazon's rating never goes into it.
 - `?test=1` on a product, shop or home link shows sample numbers with a SAMPLE tag, for checking the layout. They are never shown to customers.
 
 ### Shadowfax bookings
@@ -116,6 +118,16 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - They stay out of `shop_reviews`, the site's own star rating and the data for Google, because they were not written on knite.in.
 - Seller Central > Customer Reviews lists only the past 90 days, and the page says so (`days: 90`). Seller Central > Voice of the Customer has the exact rating.
 - Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/amzreviews-20261228/rollback.sh`.
+
+### Reviews and ratings
+
+- Every product page has "Write a review". It opens `/review?p=aqua-flux` (the `key` in `FAMILIES`) or, for a spare part, `/review?p=<slug>`. `/review` alone lets the customer pick the purifier. We can also send a private link from Admin > Installations > Messages (`/review?k=...`, signed, one customer, no phone number needed).
+- A review is published by itself only when it matches an installed customer or a delivered website order for that model. All others wait in Admin > Reviews, and publishing asks how the purchase was checked (Amazon order, Flipkart order, bill, serial number).
+- Low ratings are published like any other. A review can be hidden only for: no purchase found, abuse, personal details, wrong product. We can reply under any review.
+- Averages and counts come only from published reviews in `shop_reviews`. Never type a rating in, and never add sample reviews to the live database. Names starting with TEST never count.
+- All colours of a model share their reviews. The phone number is removed once the purchase is checked.
+- On a page with the Amazon block above, reviews written on knite.in get their own heading and their own average below it.
+- Deployment: live on knite.in since 28 December 2026, night. Undo on the server: `sudo bash /home/anmolkumar33/kn/backup-reviews-20261228/rollback.sh`. Undo scripts put back whole files, so run only the newest one: the Amazon block's undo above would now also break this.
 
 ### Website tracking
 
