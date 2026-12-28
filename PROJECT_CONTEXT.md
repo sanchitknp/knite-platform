@@ -78,11 +78,19 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 ### Direct shop checkout
 
-- Checkout works with or without signing in, in two steps on `/checkout.html`: mobile number and name first, then the address. Email, a second number and a note are optional. Payment is online only (Cashfree).
+- Checkout works with or without signing in, in two steps on `/checkout.html`: mobile number and name first, then the address. Email, a second number and a note are optional. Payment is online (Cashfree) or cash on delivery.
 - Tapping Continue saves the name, number and cart in `checkout_leads` (Admin > Unfinished Checkouts). Nothing typed is sent before that tap. The row leaves the list when the order is paid, and is deleted after 180 days. Only message people on WhatsApp who ticked the box.
 - No script, font or style from another website may hold the checkout page back. Cashfree's script loads in the background.
 - Customers sign in with Google. Do not turn a typed phone number into a signed-in session: order history, saved addresses and profile expose personal data.
 - Full order details, payment and invoice need the signed-in owner or the order's private key (`?key=`). A phone number alone shows only status and items. Unpaid orders are capped at 5 per phone per hour.
+
+### Cash on delivery
+
+- Offered for orders up to ₹25,000 (`COD_MAX` in `shopController.js`). In the server's `.env`, `SHOP_COD_MAX` changes the limit and `SHOP_COD=off` switches it off everywhere except the FAQ text. The checks run on the server; the page only hides the option.
+- A mobile number can have 2 cash on delivery orders on the way at one time. Numbers are not verified, so call the customer before shipping.
+- Stock: a cash order takes it when placed, an online order when paid. `shop_orders.stock_taken` makes sure it happens once, and cancelling gives it back. Always use `takeStock` / `returnStock`.
+- Delivered marks the cash as received (`payment_status = 'paid'`), which also allows the invoice. Moving it back from Delivered undoes that.
+- An unpaid online order can be changed to cash for 24 hours (`POST /api/shop/orders/:id/cod`). If the customer then still pays on the open Cashfree page, the order becomes a paid online order.
 
 ### Website tracking
 
@@ -190,3 +198,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - It sends PageView, ViewContent, AddToCart and InitiateCheckout. A footer notice appears on the same pages, and `/privacy` now mentions Meta.
 - Paid orders are not reported to Meta yet: that needs `META_CAPI_TOKEN` in the server's `.env`.
 - To switch it off: remove `META_PIXEL_ID` from `.env` and restart the backend. The footer notice and the Meta lines on `/privacy` disappear with it.
+
+### 28 December 2026 — Cash on delivery
+
+- Built on 560afba: checkout choice, change to cash after a failed payment, admin labels, stock handling, FAQ and product page line. New column `shop_orders.stock_taken` is added by itself at start.
+- Validation: API and browser tests on a local PostgreSQL database with a stand-in for Cashfree. Not tested with a real courier or a real payment.
+- Deployment: live on knite.in since 28 December 2026, evening. 12 files; `server.js` and `admin.html` were merged with the live versions, so Smart TDS and Nearest Technicians in `master` are still not released. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/cod-20261228/rollback.sh` (the new column can stay).
+- Known: nobody is told about a new order. The WhatsApp number was removed from Meta and the site has no email, so check Admin > Shop Orders.

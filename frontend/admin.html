@@ -617,7 +617,7 @@
       <button class="btn btn-secondary" onclick="loadCheckoutLeads()">Refresh</button>
       <select id="cl-filter" onchange="loadCheckoutLeads()" class="sel" aria-label="Show">
         <option value="open">To call</option>
-        <option value="all">Everyone, also called and paid</option>
+        <option value="all">Everyone, also called and ordered</option>
       </select>
       <label class="wi-check"><input type="checkbox" id="cl-test" onchange="loadCheckoutLeads()"> Show tests</label>
     </div>
@@ -891,7 +891,7 @@
   <!-- SHOP ORDERS -->
   <div class="section" id="section-shop-orders">
     <div class="page-title">Shop Orders</div>
-    <div class="page-subtitle">All customer orders placed via knite.in</div>
+    <div class="page-subtitle">All customer orders placed via knite.in. For cash on delivery, call the customer to confirm before you ship. Choosing Delivered marks the cash as received, and Cancelled puts the items back in stock.</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <button class="btn btn-secondary" onclick="loadShopOrders()">Refresh</button>
       <select id="so-filter" onchange="loadShopOrders()" class="sel">
@@ -1408,7 +1408,7 @@ function whyRender() {
       <select id="why-prod" aria-label="Product">${opts([['', 'All products'], ...d.products.map(p => [p.slug, wiName(p)])], WHY.product)}</select></div>
     <div class="wi-two">
       ${card('From product page to paid order', `<div class="wi-steps">${bar('Opened a product page', base, base, 'visits')}${bar('Stayed 10 seconds or more', s.stayed, base)}${bar('Saw the price', s.price, base)}${bar('Saw the installation cost', s.installation, base)}${bar('Tapped Buy now or Add to cart', s.tapped, base)}${bar('Opened checkout', s.checkout, base)}${bar('Gave their mobile number', s.phone, base)}${bar('Placed an order', s.ordered, base)}${bar('Paid', s.paid, base)}</div>`, `${wiN(s.amazon)} visit${s.amazon === 1 ? '' : 's'} (${whyPct(s.amazon, base)}) went on to Amazon.`)}
-      ${card('Where people stop in checkout', stops.length ? `<div class="wi-steps">${stops.map(x => bar(_esc(x.label), x.n, stopT)).join('')}</div>` : '<div class="wi-note">Nobody left checkout without ordering in this period.</div>', `Payments: ${wiN(pay.paid)} paid, ${wiN(pay.failed)} failed, ${wiN(pay.dropped)} closed the payment page.`)}
+      ${card('Where people stop in checkout', stops.length ? `<div class="wi-steps">${stops.map(x => bar(_esc(x.label), x.n, stopT)).join('')}</div>` : '<div class="wi-note">Nobody left checkout without ordering in this period.</div>', `Payments: ${wiN(pay.paid)} paid, ${wiN(pay.cod)} chose cash on delivery, ${wiN(pay.failed)} failed, ${wiN(pay.dropped)} closed the payment page.`)}
     </div>
     ${card('What they read', `<div class="card-body">${table(parts, ['Part of the page', 'Saw it', 'Typical time on it', 'Last thing on screen'], x => `<td><b>${_esc(WHY_PART[x.section])}</b></td>${num(whyPct(x.seen, V))}${num(whySec(x.seconds))}${num(whyPct(x.last, V))}`, 'No reading time for this page in this period.', 30)}</div>`,
       V ? `${wiN(V)} visit${V === 1 ? '' : 's'}. Typical time on the whole page: ${whySec(d.reading.seconds)}, and they scrolled ${d.reading.scroll}% of it. “Last thing on screen” is the part they were looking at when they left.` : '', `<div class="wi-filters"><select id="why-page" aria-label="Page">${opts([['/product', 'Product pages'], ['/', 'Home page'], ['/warranty', 'Coverage page']], WHY.page)}</select></div>`)}
@@ -1443,12 +1443,12 @@ async function loadCheckoutLeads() {
     document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
     if (!rows.length) { box.innerHTML = `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
-      const paid = l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
+      const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
       return `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.updated_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}<div class="mut">${l.whatsapp_ok ? 'WhatsApp offers: yes' : 'WhatsApp offers: no, call only'}</div></td>
       <td>${(l.cart || []).map(i => _esc(String(i.name).replace(/^Knite /, '')) + (i.quantity > 1 ? ' × ' + Number(i.quantity) : '')).join('<br>') || '–'}<div class="mut">${l.total ? money(l.total) : ''}</div></td>
-      <td>${paid ? '<span class="badge badge-green">Paid</span>' : _esc(step)}${l.order_number ? `<div class="mut">${_esc(l.order_number)}</div>` : ''}</td>
+      <td>${paid ? `<span class="badge badge-green">${cod ? 'Cash on delivery order' : 'Paid'}</span>` : _esc(step)}${l.order_number ? `<div class="mut">${_esc(l.order_number)}</div>` : ''}</td>
       <td>${_esc(l.source ? l.source.replace(/^./, c => c.toUpperCase()) : 'Unknown')}<div class="mut">${[...[l.ad || l.campaign, l.placement].filter(Boolean).map(whyTitle), _esc([l.city, l.state].filter(Boolean).join(', '))].filter(Boolean).join('<br>')}</div></td>
       ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS)}</tr>`; }).join('')}</tbody></table>`;
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
@@ -4083,6 +4083,9 @@ async function updateProductField(id, field, value) {
 }
 
 // ── Shop Orders ──
+const soPay = o => o.payment_method === 'cod'
+  ? ['Cash on delivery', o.payment_status === 'paid' ? 'Cash received' : o.status === 'cancelled' ? 'Cancelled' : 'Collect ₹' + Number(o.total_amount).toLocaleString('en-IN')]
+  : ['Online', o.payment_status === 'paid' ? 'Paid' : o.payment_status === 'refunded' ? 'Refunded' : 'Not paid'];
 async function loadShopOrders() {
   const wrap = document.getElementById('shopOrdersTable');
   wrap.innerHTML = '<div class="loading">Loading...</div>';
@@ -4126,8 +4129,8 @@ async function loadShopOrders() {
               </td>
               <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">
-                ${o.payment_method.toUpperCase()}
-                <div style="font-size:10px;color:#90a4ae">${o.payment_status}</div>
+                ${soPay(o)[0]}
+                <div style="font-size:12px;color:${o.payment_status === 'paid' ? '#10b981' : o.status !== 'cancelled' && o.payment_method === 'cod' ? '#fbbf24' : '#90a4ae'}">${soPay(o)[1]}</div>
               </td>
               <td style="padding:12px 8px">
                 <select onchange="updateOrderStatus(${o.id},'status',this.value)"
@@ -4166,11 +4169,11 @@ async function updateOrderStatus(id, field, value) {
       method:'PATCH', headers:{'Content-Type':'application/json'},
       credentials:'include', body: JSON.stringify(body)
     });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
     showToast('Order updated → ' + value);
     loadShopOrders();
   } catch (e) {
-    showToast('Failed: ' + e.message);
+    showToast('Failed: ' + e.message); loadShopOrders();
   }
 }
 
@@ -4196,8 +4199,8 @@ Subtotal: ${FMT(o.subtotal)}
 GST:      ${FMT(o.tax_amount)}
 Total:    ${FMT(o.total_amount)}
 
-Status: ${o.status} / ${o.payment_status}
-Payment: ${o.payment_method.toUpperCase()}
+Status: ${o.status}
+Payment: ${soPay(o).join(', ')}
 ${o.tracking_number ? '\nTracking: ' + o.tracking_number + ' (' + o.shipping_carrier + ')' : ''}
 
 Address:

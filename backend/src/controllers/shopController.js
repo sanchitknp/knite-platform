@@ -17,6 +17,11 @@ const FREE_SHIPPING_OVER = 0;  // ₹0 = free shipping for everyone (no surprise
 const UNPAID_PER_HOUR = 5;      // unpaid orders allowed per mobile number
 const FLAT_SHIPPING = 0;       // ₹0 — included in price for now
 
+// Cash on delivery. SHOP_COD=off in .env switches it off everywhere; SHOP_COD_MAX changes the largest order it is offered for.
+const COD_MAX = process.env.SHOP_COD === 'off' ? 0 : Number(process.env.SHOP_COD_MAX) || 25000;
+const COD_OPEN = 2;              // cash on delivery orders a mobile number can have on the way at one time
+const codOk = (total) => Number(total) > 0 && Number(total) <= COD_MAX;
+
 // ─────────────────────────────────────────────────────────
 // PUBLIC: Products
 // ─────────────────────────────────────────────────────────
@@ -136,6 +141,7 @@ async function validateCart(req, res) {
       shipping: FLAT_SHIPPING,
       total,
       currency: 'INR',
+      cod: codOk(total), cod_max: COD_MAX,
     });
   } catch (err) {
     console.error('[SHOP] validateCart:', err);
@@ -149,7 +155,7 @@ async function validateCart(req, res) {
  *   items: [{ slug, quantity }],
  *   customer: { name, email, phone },
  *   shipping_address: { line1, line2, city, state, pincode, country },
- *   payment_method: 'online',
+ *   payment_method: 'online' | 'cod',
  *   notes
  * }
  */
@@ -157,7 +163,7 @@ async function placeOrder(req, res) {
   const client = await db.pool.connect();
   try {
     const { items = [], customer = {}, shipping_address = {}, notes } = req.body;
-    const payment_method = 'online';   // the only method offered on the website
+    const payment_method = req.body.payment_method === 'cod' ? 'cod' : 'online';
 
     // Basic validation
     if (!items.length) return res.status(400).json({ error: 'Cart is empty' });
@@ -186,6 +192,8 @@ async function placeOrder(req, res) {
     const recent = await client.query(
       `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_status <> 'paid' AND created_at > NOW() - INTERVAL '1 hour'`, [phone10]);
     if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or WhatsApp us on +91 91960 68335.' });
+
+    if (payment_method === 'cod' && await openCod(client, phone10) >= COD_OPEN) return res.status(429).json({ error: COD_BUSY });
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);
@@ -234,6 +242,10 @@ async function placeOrder(req, res) {
     }
 
     total = +(total + FLAT_SHIPPING).toFixed(2);
+    if (payment_method === 'cod' && !codOk(total)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: COD_MAX ? `Cash on delivery is available for orders up to ₹${COD_MAX.toLocaleString('en-IN')}. Please pay online` : 'Cash on delivery isn’t available just now. Please pay online' });
+    }
 
     // Generate order number — KN-YY-NNNNN
     const seqR = await client.query(`SELECT nextval('shop_order_seq') AS n`);
@@ -288,7 +300,7 @@ async function placeOrder(req, res) {
       await client.query(`UPDATE shop_customers SET contact_phone = $1 WHERE id = $2 AND phone IS NULL`, [phone10, customerId]);
     }
 
-    // Insert items. Stock goes down when the payment arrives (paymentController), so abandoned checkouts don't use it up.
+    // Insert items. An online order takes its stock when the payment arrives (paymentController), so abandoned checkouts don't use it up.
     for (const it of orderItems) {
       await client.query(
         `INSERT INTO shop_order_items
@@ -300,20 +312,26 @@ async function placeOrder(req, res) {
       );
     }
 
+    // A cash on delivery order is final as soon as it is placed, so it takes its stock now
+    if (payment_method === 'cod' && !await takeStock(client, order.id)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Sorry, this just went out of stock' });
+    }
+
     await client.query('COMMIT');
 
     console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method}${test ? ' TEST' : ''}`);
-    insights.record(visit, 'order_created', { order_id: order.id }, test);
+    insights.record(visit, 'order_created', { order_id: order.id, method: payment_method }, test);
     leads.linkOrder(phone10, order.id);
 
-    // The customer's WhatsApp confirmation goes out once the payment arrives.
+    // For online orders the customer's WhatsApp confirmation goes out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
 
     // Notify admin/owner number
     const adminPhone = process.env.ADMIN_NOTIFY_PHONE || '919196068335';
     wa.sendText(
       adminPhone,
-      `🛒 *${test ? 'TEST: ' : ''}New order started, payment pending — ${order.order_number}*\n` +
+      `🛒 *${test ? 'TEST: ' : ''}${payment_method === 'cod' ? 'New cash on delivery order' : 'New order started, payment pending'} — ${order.order_number}*\n` +
       `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
       `Total: ₹${total.toLocaleString('en-IN')} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
@@ -337,6 +355,60 @@ async function placeOrder(req, res) {
   } finally {
     client.release();
   }
+}
+
+// ── Cash on delivery and stock ──
+const COD_BUSY = 'You already have cash on delivery orders on the way. Please pay online, or WhatsApp us on +91 91960 68335';
+const openCod = async (q, phone) => (await q.query(
+  `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_method = 'cod' AND payment_status <> 'paid' AND status NOT IN ('delivered','cancelled')`, [phone])).rows[0].c;
+
+// Takes an order's items out of stock, once. Returns false, and the caller must roll back, when there isn't enough left.
+// force: the customer has already paid, so the order stands whatever the count says.
+async function takeStock(client, orderId, force) {
+  const mine = await client.query(`UPDATE shop_orders SET stock_taken = true WHERE id = $1 AND NOT stock_taken`, [orderId]);
+  if (!mine.rowCount) return true;
+  const need = await client.query(`SELECT product_id, SUM(quantity)::int AS n FROM shop_order_items WHERE order_id = $1 AND product_id IS NOT NULL GROUP BY 1 ORDER BY 1`, [orderId]);
+  for (const x of need.rows) {
+    const r = await client.query(`UPDATE products SET stock = GREATEST(stock - $2, 0) WHERE id = $1 AND ($3::boolean OR stock >= $2)`, [x.product_id, x.n, !!force]);
+    if (!r.rowCount) return false;
+  }
+  return true;
+}
+// A cancelled order gives back what it took
+async function returnStock(client, orderId) {
+  const mine = await client.query(`UPDATE shop_orders SET stock_taken = false WHERE id = $1 AND stock_taken`, [orderId]);
+  if (mine.rowCount) await client.query(
+    `UPDATE products p SET stock = p.stock + i.n FROM (SELECT product_id, SUM(quantity)::int AS n FROM shop_order_items WHERE order_id = $1 GROUP BY 1) i WHERE p.id = i.product_id`, [orderId]);
+}
+
+// An unpaid online order can become cash on delivery, for example after the payment didn't go through
+const canSwitch = (o) => o.payment_method === 'online' && ['pending', 'failed'].includes(o.payment_status) && o.status === 'pending' && codOk(o.total_amount) && Date.now() - new Date(o.created_at) < 24 * 3600 * 1000;
+
+/** POST /api/shop/orders/:id/cod { order_key } → pay in cash instead */
+async function switchToCod(req, res) {
+  const client = await db.pool.connect();
+  try {
+    const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    await client.query('BEGIN');
+    const o = (await client.query('SELECT * FROM shop_orders WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    const stop = async (code, error) => { await client.query('ROLLBACK'); res.status(code).json({ error }); };
+    if (!o || !ownsOrder(o, req, req.body?.order_key)) return await stop(404, 'Order not found');
+    if (o.payment_method === 'cod') { await client.query('ROLLBACK'); return res.json({ ok: true }); }
+    if (!canSwitch(o)) return await stop(409, 'This order can’t be changed to cash on delivery. Refresh the page to see its status');
+    if (await openCod(client, o.customer_phone) >= COD_OPEN) return await stop(429, COD_BUSY);
+    await client.query(`UPDATE shop_orders SET payment_method = 'cod', payment_status = 'pending', updated_at = NOW() WHERE id = $1`, [id]);
+    if (!await takeStock(client, id)) return await stop(400, 'Sorry, this just went out of stock');
+    await client.query('COMMIT');
+    insights.record(o.visit, 'order_created', { order_id: id, method: 'cod' }, o.test);
+    wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
+      `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`, { line: 'service' })
+      .catch((e) => console.error('[SHOP] admin WA notify failed:', e.message));
+    res.json({ ok: true });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('[SHOP] switchToCod:', err);
+    res.status(500).json({ error: 'Could not change the order just now' });
+  } finally { client.release(); }
 }
 
 // Who may see everything about an order: the signed-in customer it belongs to, or whoever holds its private link.
@@ -365,7 +437,7 @@ async function getOrderForCustomer(req, res) {
     const o = r.rows[0];
     if (o && ownsOrder(o, req, req.query.key)) {
       const { access_key, customer_id, ...rest } = o;
-      return res.json({ ...rest, full: true });
+      return res.json({ ...rest, full: true, can_cod: canSwitch(o) });
     }
     if (o && normalizePhone(req.query.phone) === o.customer_phone) return res.json(statusOnly(o));
     res.status(404).json({ error: 'Order not found' });
@@ -475,6 +547,7 @@ async function adminGetOrder(req, res) {
 }
 
 async function adminUpdateOrder(req, res) {
+  const client = await db.pool.connect();
   try {
     const { id } = req.params;
     const allowed = ['status','payment_status','tracking_number','shipping_carrier','admin_notes'];
@@ -489,14 +562,34 @@ async function adminUpdateOrder(req, res) {
     if (req.body.status === 'shipped')   sets.push(`shipped_at   = COALESCE(shipped_at,   NOW())`);
     if (req.body.status === 'delivered') sets.push(`delivered_at = COALESCE(delivered_at, NOW())`);
     if (req.body.status === 'cancelled') sets.push(`cancelled_at = COALESCE(cancelled_at, NOW())`);
-    if (req.body.payment_status === 'paid') sets.push(`paid_at = COALESCE(paid_at, NOW())`);
+
+    await client.query('BEGIN');
+    const was = (await client.query('SELECT * FROM shop_orders WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!was) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Order not found' }); }
+    // Cash on delivery: the courier hands it over against the cash, so delivered means paid
+    const cashIn = was.payment_method === 'cod' && req.body.status === 'delivered' && req.body.payment_status === undefined && was.payment_status !== 'paid';
+    // ... and a "Delivered" picked by mistake is undone the same way
+    const cashOut = was.payment_method === 'cod' && was.status === 'delivered' && was.payment_status === 'paid' && req.body.payment_status === undefined && !['delivered', undefined].includes(req.body.status);
+    if (cashIn) sets.push(`payment_status = 'paid'`);
+    if (cashOut) sets.push(`payment_status = 'pending'`, 'paid_at = NULL', 'delivered_at = NULL');
+    if (req.body.payment_status === 'paid' || cashIn) sets.push(`paid_at = COALESCE(paid_at, NOW())`);
 
     vals.push(id);
-    const r = await db.query(
+    const r = await client.query(
       `UPDATE shop_orders SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${vals.length}
-       RETURNING id, order_number, customer_phone, status, tracking_number, shipping_carrier, access_key`,
+       RETURNING *`,
       vals
     );
+    if (req.body.status === 'cancelled') await returnStock(client, id);
+    else if (was.status === 'cancelled' && req.body.status && (was.payment_method === 'cod' || was.payment_status === 'paid') && !await takeStock(client, id)) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Not enough stock to open this order again' });
+    }
+    await client.query('COMMIT');
+    if (cashIn) {
+      insights.record(was.visit, 'payment_result', { order_id: was.id, result: 'paid' }, was.test);
+      meta.purchase(r.rows[0]);
+    }
     const o = r.rows[0];
 
     // If transition to shipped, notify customer
@@ -547,9 +640,10 @@ async function adminUpdateOrder(req, res) {
 
     res.json({ ok: true });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('[SHOP] adminUpdateOrder:', err);
     res.status(500).json({ error: err.message });
-  }
+  } finally { client.release(); }
 }
 
 module.exports = {
@@ -558,6 +652,9 @@ module.exports = {
   getProduct,
   validateCart,
   placeOrder,
+  switchToCod,
+  takeStock,
+  COD_MAX,
   getOrderForCustomer,
   trackByPhone,
   orderInvoice,

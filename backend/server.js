@@ -364,6 +364,7 @@ app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCust
 app.post('/api/shop/cart/validate',    shop.validateCart);
 app.post('/api/shop/checkout/start',   orderLimit, checkoutLeads.start);        // name and number, saved when Continue is tapped
 app.post('/api/shop/orders',           orderLimit, shop.placeOrder);            // signing in is optional
+app.post('/api/shop/orders/:id/cod',   orderLimit, shop.switchToCod);           // unpaid online order → cash on delivery
 app.get('/api/shop/orders/:id',        lookupLimit, shop.getOrderForCustomer);
 app.get('/api/shop/orders/:id/invoice', lookupLimit, shop.orderInvoice);
 app.post('/api/shop/track',            lookupLimit, shop.trackByPhone);

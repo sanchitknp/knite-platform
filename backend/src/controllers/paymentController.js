@@ -8,7 +8,7 @@
 const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
-const { ownsOrder } = require('./shopController');
+const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
 const meta = require('../services/metaConversions');
 
@@ -43,6 +43,7 @@ async function createOrder(req, res) {
     if (order.payment_status === 'paid') {
       return res.status(409).json({ error: 'Order already paid' });
     }
+    if (order.payment_method === 'cod') return res.status(409).json({ error: 'This order is cash on delivery. Refresh the page' });
 
     // Cashfree wants a unique order_id; use our order_number (also short-circuit if we already created one)
     const cfOrderId = order.order_number;
@@ -105,6 +106,8 @@ async function verifyPayment(req, res) {
       return res.json({ ok: true, payment_status: 'paid' });
     }
 
+    if (order.payment_method === 'cod' && !order.cashfree_order_id) return res.json({ ok: true, payment_status: order.payment_status });
+
     const cfOrderId = order.order_number;   // the number we gave Cashfree (cashfree_order_id holds their own reference)
     const cfData = await cf.getOrder(cfOrderId);
     // cfData.order_status is "PAID" | "ACTIVE" | "EXPIRED"
@@ -115,7 +118,7 @@ async function verifyPayment(req, res) {
       await markPaid(order.id, cfData, 'verify');
     } else if (cfData.order_status === 'EXPIRED') {
       newStatus = 'failed';
-      await pool.query(`UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1`, [order.id]);
+      await pool.query(`UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_method = 'online' AND payment_status <> 'paid'`, [order.id]);
     }
 
     res.json({ ok: true, payment_status: newStatus, cashfree_status: cfData.order_status });
@@ -130,6 +133,7 @@ async function markPaid(orderId, cfData, source) {
   const r = await pool.query(
     `UPDATE shop_orders
      SET payment_status = 'paid',
+         payment_method = 'online',   -- also when they had switched to cash on delivery and then paid on the open payment page
          paid_at = COALESCE(paid_at, NOW()),
          cashfree_payment_id = COALESCE(cashfree_payment_id, $2),
          status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END
@@ -139,10 +143,7 @@ async function markPaid(orderId, cfData, source) {
   );
   if (!r.rows.length) return false; // already paid
 
-  await pool.query(
-    `UPDATE products p SET stock = GREATEST(p.stock - i.q, 0)
-       FROM (SELECT product_id, SUM(quantity) AS q FROM shop_order_items WHERE order_id = $1 GROUP BY product_id) i
-      WHERE p.id = i.product_id`, [orderId]);
+  await takeStock(pool, orderId, true);
 
   await pool.query(
     `INSERT INTO payment_events (order_id, cashfree_order_id, event_type, source, raw_payload, signature_ok)
@@ -237,7 +238,7 @@ async function cashfreeWebhook(req, res) {
       await markPaid(orderId, { ...data.payment, order_id: cfOrderId }, 'webhook');
     } else if (type === 'PAYMENT_FAILED_WEBHOOK' || type === 'PAYMENT_USER_DROPPED_WEBHOOK') {
       const f = await pool.query(
-        `UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_status != 'paid' RETURNING visit, test`,
+        `UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_status != 'paid' AND payment_method = 'online' RETURNING visit, test`,
         [orderId]
       );
       if (f.rows.length) insights.record(f.rows[0].visit, 'payment_result', { order_id: orderId, result: type === 'PAYMENT_FAILED_WEBHOOK' ? 'failed' : 'dropped' }, f.rows[0].test);

@@ -52,7 +52,8 @@ async function behaviour(req, res) {
     q(`SELECT step, count(*)::int AS n FROM (SELECT DISTINCT ON (visit) visit, CASE WHEN type = 'field_done' THEN data->>'field' WHEN type = 'view' THEN 'opened' ELSE type END AS step FROM e
          WHERE (type IN ('field_done','phone_given','place_order') OR (type = 'view' AND page = '/checkout')) AND visit NOT IN (SELECT visit FROM e WHERE type = 'order_created')
          ORDER BY visit, (type <> 'view') DESC, id DESC) z GROUP BY 1 ORDER BY 2 DESC`),
-    q(`SELECT data->>'result' AS result, count(DISTINCT visit)::int AS n FROM e WHERE type = 'payment_result' GROUP BY 1`),
+    q(`SELECT data->>'result' AS result, count(DISTINCT visit)::int AS n FROM e WHERE type = 'payment_result' GROUP BY 1
+       UNION ALL SELECT 'cod', count(DISTINCT visit)::int FROM e WHERE type = 'order_created' AND data->>'method' = 'cod'`),
     // 4. Ads and places
     q(`SELECT campaign, adset, ad, placement, count(*)::int AS visits, count(*) FILTER (WHERE secs >= 10)::int AS stayed, count(*) FILTER (WHERE tapped)::int AS tapped,
          count(*) FILTER (WHERE phone)::int AS phone, count(*) FILTER (WHERE ordered)::int AS ordered, count(*) FILTER (WHERE amazon)::int AS amazon

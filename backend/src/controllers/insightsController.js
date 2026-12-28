@@ -71,7 +71,7 @@ const TYPES = {
   coverage_open: {},
   pincode_check: { result: oneOf('available', 'arranged', 'invalid') },
   checkout_start: { total: int(1000000), items: int(150) },
-  phone_given: {}, place_order: {}, payment_opened: {},
+  phone_given: {}, place_order: { method: oneOf('online', 'cod') }, payment_opened: {},
   field_done: { field: FIELDS, valid: (v) => v === true },
   field_error: { field: FIELDS },
   poll_shown: {},

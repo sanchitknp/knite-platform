@@ -78,6 +78,7 @@
     .t-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.t-st{font-weight:600;color:#15703c}.t-d{font-size:14px;color:#55606e;margin-top:6px}
     .new-banner.wait{background:#fff7e6!important;border-color:#f0cf8a!important;color:#6b4708!important}
     .pay-now{background:#c07a4a;color:#0a1628;border:0;border-radius:12px;min-height:50px;padding:0 24px;font:600 16px Inter,sans-serif;cursor:pointer;margin:4px 0 20px}
+    .pay-cod{background:#fff;color:#0a1628;border:1.5px solid #cdd3db;border-radius:12px;min-height:50px;padding:0 24px;font:600 16px Inter,sans-serif;cursor:pointer;margin:4px 0 20px}
     .new-banner{background:linear-gradient(135deg,#dcfce7,#f0fdf4);border:1px solid #86efac;color:#065f46;padding:14px 18px;border-radius:12px;margin-bottom:18px;font-size:14px}
 
     .loading{padding:60px;text-align:center;color:#94a3b8}
@@ -180,6 +181,17 @@ async function track(e){
       </article>`).join('');
   } catch (x) { err.textContent = x.message; }
 }
+const cash = o => o.payment_method === 'cod' && o.payment_status !== 'paid' && !['cancelled', 'delivered'].includes(o.status);
+async function payCash(id) {
+  const b = document.getElementById('payCod'), err = document.getElementById('payErr');
+  b.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch(`/api/shop/orders/${id}/cod`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_key: KEY }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not change the order. Please try again.');
+    const u = new URL(location.href); u.searchParams.delete('pay'); u.searchParams.set('new', '1'); location.replace(u);
+  } catch (x) { err.textContent = x.message; b.disabled = false; }
+}
 async function payNow(id) {
   const b = document.getElementById('payNow'), err = document.getElementById('payErr');
   b.disabled = true; err.textContent = '';
@@ -216,15 +228,15 @@ function render(order, isNew){
   }).join('');
 
   document.getElementById('root').innerHTML = `
-    ${isNew ? `<div class="new-banner${unpaid(order) ? ' wait' : ''}">${unpaid(order) ? '<strong>Your payment isn’t confirmed yet.</strong> If money was taken, this page updates within a few minutes.' : '<strong>Thank you for your order!</strong>'} Your order number is <strong>${E(order.order_number)}</strong>. You can track it any time with your mobile number.</div>` : ''}
+    ${isNew ? `<div class="new-banner${unpaid(order) ? ' wait' : ''}">${unpaid(order) ? '<strong>Your payment isn’t confirmed yet.</strong> If money was taken, this page updates within a few minutes.' : '<strong>Thank you for your order!</strong>'} Your order number is <strong>${E(order.order_number)}</strong>. ${cash(order) && order.full ? `Please keep <strong>${FMT(order.total_amount)}</strong> ready for the delivery person. We may call you to confirm before we send it. ` : ''}You can track it any time with your mobile number.</div>` : ''}
 
     <div class="hero">
       <div class="num">Order ${E(order.order_number)}</div>
       <h1>${cancelled ? 'Order Cancelled' : (status === 'delivered' ? 'Delivered ✓' : 'Order in Progress')}</h1>
-      <div class="badge">${order.payment_method === 'cod' ? 'Cash on Delivery' : 'Online payment'} · ${unpaid(order) ? 'pending' : E(order.payment_status)}</div>
+      <div class="badge">${order.payment_method === 'cod' ? 'Cash on delivery' + (order.payment_status === 'paid' ? ' · paid' : cash(order) && order.full ? ' · pay ' + FMT(order.total_amount) + ' when it arrives' : '') : 'Online payment · ' + (unpaid(order) ? 'pending' : E(order.payment_status))}</div>
     </div>
 
-    ${order.full && unpaid(order) ? `<button class="pay-now" id="payNow" onclick="payNow(${Number(order.id)})">Pay ${FMT(order.total_amount)} now</button><p class="t-err" id="payErr" role="alert"></p>` : ''}
+    ${order.full && unpaid(order) ? `<button class="pay-now" id="payNow" onclick="payNow(${Number(order.id)})">Pay ${FMT(order.total_amount)} now</button>${order.can_cod ? ` <button class="pay-cod" id="payCod" onclick="payCash(${Number(order.id)})">Pay cash on delivery instead</button>` : ''}<p class="t-err" id="payErr" role="alert"></p>` : ''}
 
     ${cancelled ? '' : `
       <div class="card">

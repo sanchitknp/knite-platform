@@ -112,6 +112,7 @@ const COLOURS = {
 };
 // Store policy, shown on the page and given to Google in the same words
 const REPLACE_DAYS = 10;
+const { COD_MAX } = require('./shopController');
 const familyOf = (slug) => FAMILIES.find((f) => f.v.some((x) => x[0] === slug));
 
 const STORE = 'https://www.amazon.in/stores/page/E975AF9C-4DD6-4BFC-B725-20BCC52B0C9F';
@@ -305,7 +306,7 @@ module.exports = function seoPages(frontendPath) {
         ${p.review_count > 0 ? `<a class="pd-rate" href="#reviews">★ ${Number(p.rating_avg).toFixed(1)} from ${p.review_count} review${p.review_count === 1 ? '' : 's'}</a>` : ''}
         <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
         <div data-section="price"><div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
-        <p class="pd-tax">Includes all taxes. Free delivery across India.</p></div>
+        <p class="pd-tax">Includes all taxes. Free delivery across India.${Number(p.selling_price) <= COD_MAX ? ' Pay online or cash on delivery.' : ''}</p></div>
         ${key.length ? `<ul class="pd-key" data-section="key_specs">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
         ${fam && fam.v.length > 1 ? `<div class="pd-col"><span>Colour: <b>${esc(fam.v.find((x) => x[0] === slug)[1])}</b></span><div class="sw">${fam.v.filter((x) => by[x[0]]).map((x) => `<a href="${productUrl(by[x[0]])}" aria-label="${esc(x[1])}" title="${esc(x[1])}"${x[0] === slug ? ' aria-current="true"' : ''}><i style="--c:${x[2]}"></i></a>`).join('')}</div></div>` : ''}
         <div class="pd-buy" id="buyBox" data-section="buy_box">
