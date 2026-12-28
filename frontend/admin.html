@@ -592,7 +592,7 @@
 
   <div class="section" id="section-website-leads">
     <div class="page-title">Website Leads</div>
-    <div class="page-subtitle">Messages sent from the Contact page on knite.in</div>
+    <div class="page-subtitle">Call-back requests from product pages and messages from the Contact page on knite.in</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-secondary" onclick="loadWebsiteLeads()">Refresh</button>
       <select id="wl-filter" onchange="loadWebsiteLeads()" class="sel">
@@ -1175,13 +1175,14 @@ async function loadOverview() {
   const open = tkt && tkt.filter(t => ['open', 'in_progress', 'waiting'].includes(t.status));
   const noTech = inst ? n(inst, i => !i.assigned_tech_name) : 0, fresh = open ? n(open, t => t.status === 'open') : 0;
   const left = (claims || []).filter(c => !c.images_expired && c.image_count > 0).map(c => Math.ceil((new Date(c.expires_at) - Date.now()) / 864e5)).filter(isFinite).sort((a, b) => a - b)[0];
+  const real = leads && leads.filter(l => !l.test);
   const todo = orders && orders.filter(o => !o.test && ['pending', 'confirmed', 'processing'].includes(o.status));
   box.innerHTML =
     tile('installations', 'Open installations', inst, !inst || !inst.length ? 'All done' : noTech ? noTech + ' without a technician' : 'All have a technician', noTech) +
     tile('tickets', 'Open support tickets', open, !open || !open.length ? 'All done' : fresh ? fresh + ' not started' : 'All in progress', fresh) +
     tile('safety-claims', 'Amazon claims to file', claims, !claims || !claims.length ? 'All filed' : left == null ? 'Photos have expired' : left <= 0 ? 'Photos expire today' : 'Photos expire in ' + left + (left === 1 ? ' day' : ' days'), left == null || left <= 7) +
     tile('partner-apps', 'New partner applications', apps, apps && apps.length ? 'Waiting for your approval' : 'None waiting', true) +
-    tile('website-leads', 'New website leads', leads, leads && leads.length ? 'Not contacted yet' : 'None waiting', true) +
+    tile('website-leads', 'New website leads', real, real && real.length ? 'Not contacted yet' : 'None waiting', true) +
     tile('shop-orders', 'Website orders to ship', todo, todo && todo.length ? 'Not shipped yet' : 'None waiting', true);
   // The old job system is in the Archive. If the WhatsApp bot ever uses it again, say so here.
   const recent = (jobs || []).filter(j => Date.now() - new Date(j.created_at) < 14 * 864e5).length;
@@ -1418,7 +1419,7 @@ function whyRender() {
     </div>
     ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.', 50)}</div>`)}
     <div class="wi-three">
-      ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now.`)}
+      ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now. ${wiN(d.answers.callbacks)} asked for a call back.`)}
       ${card('Where they are', `<div class="card-body">${table(d.places, ['State and city', 'Visits', 'Buy now or cart', 'Orders'], x => `<td>${_esc(x.state)}${x.city ? `<small>${_esc(x.city)}</small>` : ''}</td>${wiCell(x.visits)}${wiCell(x.tapped)}${wiCell(x.ordered)}`, 'Location is not set up yet.')}</div>`, d.places.length ? 'Worked out from the internet connection. The state is usually right, the city often is not.' : '')}
       ${card('After the coverage page', `<div class="card-body">${table(d.coverage, ['They went to', 'Times'], x => `<td>${_esc(where(x.next))}</td>${wiCell(x.n)}`, 'Nobody opened it in this period.')}</div>`)}
     </div>
@@ -2294,7 +2295,7 @@ async function loadWebsiteLeads() {
     if (!leads.length) { box.innerHTML = '<div class="loading">No messages match this filter.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
-      <td><span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
+      <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
       <td>${_esc(l.enquiry_type || 'General')}<div class="mut">${[_esc(l.city || ''), l.rating ? 'Rated us ' + Number(l.rating) + ' out of 5' : ''].filter(Boolean).join(', ')}</div></td>
       <td style="max-width:480px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')" data-full="${_esc(l.message)}">${_esc(l.message)}</div></td>
       ${_statusCell(l, 'updateWebsiteLead', ['new', 'contacted', 'converted', 'closed'], WL_STATUS_COLORS)}

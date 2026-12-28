@@ -318,7 +318,7 @@
   }
 
   // Visits, clicks and reading time for Admin > Website Clicks, then Meta Pixel and Clarity (only once their ids are set)
-  ['/insights.js?v=20261229', '/tags.js?v=20261229b'].forEach((src) => {
+  ['/insights.js?v=20261229c', '/tags.js?v=20261229b'].forEach((src) => {
     const s = document.createElement('script');
     s.src = src; s.async = false;   // in this order, without holding up the page
     document.head.appendChild(s);

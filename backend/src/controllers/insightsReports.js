@@ -65,7 +65,7 @@ async function behaviour(req, res) {
        GROUP BY 1,2 ORDER BY visits DESC LIMIT 60`),
     // 6. Answers to "What's stopping you?"
     q(`SELECT data->>'answer' AS answer, count(DISTINCT visit)::int AS n FROM e WHERE type = 'poll_answer' GROUP BY 1 ORDER BY 2 DESC`),
-    q(`SELECT count(DISTINCT visit)::int AS n FROM e WHERE type = 'poll_shown'`),
+    q(`SELECT count(DISTINCT visit) FILTER (WHERE type = 'poll_shown')::int AS n, count(DISTINCT visit) FILTER (WHERE type = 'callback_request')::int AS callbacks FROM e WHERE type IN ('poll_shown','callback_request')`),
     // Slow pages, repeated taps and errors
     q(`SELECT page, count(*)::int AS n, round(${MEDIAN('ms')})::int AS ms, round((percentile_cont(0.9) WITHIN GROUP (ORDER BY ms)))::int AS slow_ms
        FROM (SELECT page, COALESCE(data->>'lcp_ms', data->>'load_ms')::int AS ms FROM e WHERE type = 'page_speed') z WHERE ms IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 15`),
@@ -78,7 +78,7 @@ async function behaviour(req, res) {
   ]);
   const by = Object.fromEntries(last.map((x) => [x.section, x.n]));
   res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads, places,
-    answers: { shown: asked[0].n, list: answers }, speed, problems, coverage, products });
+    answers: { shown: asked[0].n, callbacks: asked[0].callbacks, list: answers }, speed, problems, coverage, products });
 }
 
 module.exports = { behaviour };

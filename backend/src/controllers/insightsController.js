@@ -76,6 +76,7 @@ const TYPES = {
   field_error: { field: FIELDS },
   poll_shown: {},
   poll_answer: { answer: oneOf('price', 'installation', 'warranty', 'trust', 'comparing', 'looking') },
+  callback_request: {},
 };
 const details = (type, d) => {
   const out = {};
