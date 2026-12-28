@@ -167,6 +167,7 @@
     if (page === '/cart' && el.matches('.sm .btn')) { ev.kind = 'checkout'; return ev; }
     if (el.matches('.sw button')) { ev.kind = 'colour'; ev.product = slugOf(el.dataset.href); return ev; }
     if (el.matches('.pd-col a')) { ev.kind = 'colour'; ev.label = el.getAttribute('aria-label') || ev.label; ev.product = slugOf(el.href); return ev; }
+    if (el.matches('[data-callback]')) { ev.product = here; return ev; }
     if (el.tagName === 'SUMMARY') { ev.kind = 'question'; ev.product = here; return ev; }
     if (el.tagName !== 'A') { ev.product = near || here; return ev; }
     var u; try { u = new URL(el.href, location.href); } catch (e) { return ev; }
@@ -198,10 +199,12 @@
     push({ type: 'rage_tap', area: areaOf(e.target), label: personal ? (el && el.id === 'btn' ? 'Pay or continue button' : '') : el ? textOf(el) : 'Not a button' + (e.target.closest('[data-section]') ? ', in ' + e.target.closest('[data-section]').dataset.section.replace(/_/g, ' ') : ''), product: here });
   }, true);
 
-  // ── "What's stopping you from buying today?" Once per visitor, after 40 seconds of reading a product without tapping Buy or Add. Then "Want a call back?" ──
+  // ── "What's stopping you from buying today?" Once per visitor, after 40 seconds of reading a product without tapping Buy or Add. Then "Want a call back?"
+  // ask(link) opens the call-back step straight away, from "request a call back" on the page. Without this script that link goes to the Contact page ──
   var bought = false;
-  function ask() {
-    try { if (page !== '/product' || !here || bought || localStorage.getItem('kn_poll') || JSON.parse(localStorage.getItem('knite_cart_v1') || '[]').length) return; localStorage.setItem('kn_poll', '1'); } catch (e) { return; }
+  function ask(link) {
+    if (link && document.getElementById('knAsk')) return window.knOffer();
+    try { if (!link && (page !== '/product' || !here || bought || localStorage.getItem('kn_poll') || JSON.parse(localStorage.getItem('knite_cart_v1') || '[]').length)) return; localStorage.setItem('kn_poll', '1'); } catch (e) { if (!link) return; }
     var A = [['price', 'Price'], ['installation', 'Installation cost'], ['warranty', 'Coverage or service'], ['trust', 'Not sure about the brand'], ['comparing', 'Comparing others'], ['looking', 'Just looking']];
     var box = document.createElement('section'), css = document.createElement('style'), bar = document.getElementById('buyBar');
     css.textContent = '#knAsk{position:fixed;z-index:890;right:20px;bottom:20px;width:360px;max-width:calc(100vw - 24px);background:#fff;color:#0a1628;border:1px solid #e4e7eb;border-radius:16px;box-shadow:0 16px 40px rgba(10,22,40,.18);padding:14px 16px 16px;font:15px/1.4 Inter,system-ui,sans-serif;transition:bottom .2s}' +
@@ -221,7 +224,8 @@
       box.style.bottom = keys > 120 ? Math.round(keys) + 10 + 'px' : on ? bar.offsetHeight + 10 + 'px' : '';
     }
     if (view) { view.addEventListener('resize', place); view.addEventListener('scroll', place); }
-    function close() { box.remove(); if (watch) watch.disconnect(); if (view) { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); } }
+    var done;
+    function close() { var had = box.contains(document.activeElement); clearTimeout(done); box.remove(); if (link && had) link.focus({ preventScroll: true }); if (watch) watch.disconnect(); if (view) { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); } }
     var watch = bar && new MutationObserver(place); if (watch) watch.observe(bar, { attributes: true, attributeFilter: ['class'] });
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.type === 'submit') return;
@@ -229,12 +233,13 @@
     });
     // After the answer: leave a number and we call back. The number goes to Admin > Website Leads, never into the visit records.
     function offer(answer) {
-      var about = { price: 'the price', installation: 'installation and its cost', warranty: 'coverage and service', trust: 'any question about KNITE', comparing: 'comparing your options', looking: 'any question you have' }[answer];
+      clearTimeout(done);
+      var about = { price: 'the price', installation: 'installation and its cost', warranty: 'coverage and service', trust: 'any question about KNITE', comparing: 'comparing your options', looking: 'any question you have' }[answer || 'looking'];
       box.setAttribute('aria-label', 'Call back');
-      box.innerHTML = '<div><b tabindex="-1">Want a call back?</b><button type="button" class="x" aria-label="Close">×</button></div><p>Leave your number and our team will help you with ' + about + '.</p>' +
+      box.innerHTML = '<div><b tabindex="-1">' + (answer ? 'Want a call back?' : 'Request a call back') + '</b><button type="button" class="x" aria-label="Close">×</button></div><p>Leave your number and our team will help you with ' + about + '.</p>' +
         '<form novalidate><label for="knTel">Mobile number</label><div class="n"><span>+91</span><input id="knTel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" aria-describedby="knErr"></div><div id="knErr" role="alert"></div><button type="submit">Call me back</button></form><small>We call every day, 9 am to 7 pm.</small>';
       var form = box.querySelector('form'), tel = box.querySelector('input'), err = box.querySelector('#knErr'), go = form.querySelector('button');
-      if (device === 'computer') tel.focus(); else box.querySelector('b').focus({ preventScroll: true });      // on a phone, no keyboard until they tap the box
+      if (device === 'computer' || !answer) tel.focus(); else box.querySelector('b').focus({ preventScroll: true });      // on a phone, no keyboard until they tap the box
       function fail(m) { err.textContent = m; tel.setAttribute('aria-invalid', 'true'); go.disabled = false; go.textContent = 'Call me back'; }
       tel.addEventListener('input', function () { err.textContent = ''; tel.removeAttribute('aria-invalid'); });
       form.addEventListener('submit', function (e) {
@@ -246,9 +251,9 @@
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return r.ok ? null : d.error || 'Could not send. Please try again.'; }); }, function () { return 'No connection. Please try again.'; })
           .then(function (m) {
             if (m) return fail(m);
-            push({ type: 'callback_request', product: here }); flush();
+            push({ type: 'callback_request', product: here, data: { from: answer ? 'question' : 'link' } }); flush();
             box.innerHTML = '<div role="status"><b>Thank you. We’ll call you on ' + n.slice(0, 5) + '&nbsp;' + n.slice(5) + '.</b><button type="button" class="x" aria-label="Close">×</button></div><p style="margin:0">Our team calls every day, 9 am to 7 pm.</p>';
-            setTimeout(close, 8000);
+            done = setTimeout(close, 8000);
           });
       });
       place();
@@ -258,8 +263,15 @@
       if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { setTimeout(put, 3000); return; }   // not while they are typing
       document.head.appendChild(css); document.body.appendChild(box); place(); push({ type: 'poll_shown', product: here });
     }
-    window.knCloseAsk = close; put();
+    window.knCloseAsk = close;
+    window.knOffer = function () { var tel = box.querySelector('input'); if (tel) tel.focus(); else offer(); };
+    if (!link) return put();
+    document.head.appendChild(css); document.body.appendChild(box); offer();
   }
+  if (page === '/product' && here) document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[data-callback]');
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); ask(link); }
+  });
 
   if (!viewsOnly) {
     var onClick = function (e) {
