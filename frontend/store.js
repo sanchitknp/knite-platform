@@ -146,14 +146,11 @@
   });
   function reviews() {
     var box = $('#reviewsBody'), u = '/api/shop/products/' + encodeURIComponent(P.slug);
-    var amz = P.asin ? 'https://www.amazon.in/product-reviews/' + P.asin : P.amazon;
-    var amzLink = '<a class="link" href="' + amz + '" target="_blank" rel="noopener">Read reviews on Amazon</a>';
     var write = '<div class="rv-write"><h3>Review this product</h3><p>Own one? Tell other customers how it works for you.</p><a class="btn btn-line" href="/review?p=' + encodeURIComponent(P.family || P.slug) + '">Write a review</a></div>';
-    var az = $('#reviews .az');                                         // real Amazon reviews are shown above (backend/src/data/amazonReviews.js)
-    function none() { return '<p class="rv-none">' + (az ? 'No reviews written on knite.in yet.' : 'No reviews here yet. ' + amzLink) + '</p>' + write; }
+    function none() { return '<p class="rv-none">No reviews yet.</p>' + write; }
     fetch(u + '/reviews').then(function (r) { return r.json(); }).then(function (x) {
       var list = x.reviews || [], ag = x.aggregate || {}, html = '';
-      if (ag.count) html += (az ? '<h3 class="rv-own">Reviews on knite.in</h3>' : '') + '<div class="rv-top"><div>' + summary(ag) + (az ? '' : '<p>' + amzLink + '</p>') + write + '</div><div class="rv-list">' + (list.length ? list.map(function (r) {
+      if (ag.count) html += '<div class="rv-top"><div>' + summary(ag) + write + '</div><div class="rv-list">' + (list.length ? list.map(function (r) {
         return '<article>' + stars(r.rating) + (r.title ? '<h3>' + esc(r.title) + '</h3>' : '') + '<p>' + esc(r.body).replace(/\n+/g, '<br>') + '</p><small><b>' + esc(r.reviewer_name) + '</b>' + (r.reviewer_city ? ', ' + esc(r.reviewer_city) : '') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.is_verified ? ' · Verified buyer' : '') + '</small>' +
           (r.reply ? '<div class="rv-reply"><b>KNITE replied</b><p>' + esc(r.reply).replace(/\n+/g, '<br>') + '</p></div>' : '') + '</article>'; }).join('') : '<p class="rv-none">No written reviews yet, only ratings.</p>') + '</div></div>';
       else html = none();

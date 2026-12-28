@@ -112,13 +112,6 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Every 20 minutes the parcels are checked: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
 - Not bookable: unpaid online orders, orders with a tracking number, and orders of ₹50,000 or more (e-way bill).
 
-### Reviews from Amazon
-
-- `backend/src/data/amazonReviews.js` holds them, for Flux only so far. Every written review of a model goes in, good or bad, as a short quote. Never only the good ones, and never under another model.
-- They stay out of `shop_reviews`, the site's own star rating and the data for Google, because they were not written on knite.in.
-- Seller Central > Customer Reviews lists only the past 90 days, and the page says so (`days: 90`). Seller Central > Voice of the Customer has the exact rating.
-- Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/amzreviews-20261228/rollback.sh`.
-
 ### Reviews and ratings
 
 - Every product page has "Write a review". It opens `/review?p=aqua-flux` (the `key` in `FAMILIES`) or, for a spare part, `/review?p=<slug>`. `/review` alone lets the customer pick the purifier. We can also send a private link from Admin > Installations > Messages (`/review?k=...`, signed, one customer, no phone number needed).
@@ -126,7 +119,8 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Low ratings are published like any other. A review can be hidden only for: no purchase found, abuse, personal details, wrong product. We can reply under any review.
 - Averages and counts come only from published reviews in `shop_reviews`. Never type a rating in, and never add sample reviews to the live database. Names starting with TEST never count.
 - All colours of a model share their reviews. The phone number is removed once the purchase is checked.
-- On a page with the Amazon block above, reviews written on knite.in get their own heading and their own average below it.
+- Amazon's ratings and reviews are not shown on knite.in at all (Sanchit, 28 Dec 2026).
+- Deployment of that: live since 28 December 2026, late evening (3 files, `amazonReviews.js` removed). Undo on the server, before any older undo: `sudo bash /home/sanchit.agrawal/knite-backups/noamzreviews-20261228/rollback.sh`.
 - Deployment: live on knite.in since 28 December 2026, night. Undo on the server: `sudo bash /home/anmolkumar33/kn/backup-reviews-20261228/rollback.sh`. Undo scripts put back whole files, so run only the newest one: the Amazon block's undo above would now also break this.
 
 ### Website tracking
