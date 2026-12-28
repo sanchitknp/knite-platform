@@ -322,7 +322,7 @@ module.exports = function seoPages(frontendPath) {
           <li data-section="coverage">${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
           <li data-section="replacement">${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
         </ul>
-        <p class="pd-ask">Questions first? <a href="${ask}" target="_blank" rel="noopener">WhatsApp us</a>, <a href="tel:+919196068335">call +91 91960 68335</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
+        <p class="pd-ask">Questions first? <a href="${ask}" target="_blank" rel="noopener">WhatsApp us</a>, <a href="tel:+919196068335">call +91 91960 68335</a>, ${spare ? 'or ' : ''}<a href="/contact.html" data-callback>request a call back</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
       </div>
     </div>
     ${feats.length ? `<section class="pd-sec" data-section="what_you_get"><h2>${spare ? 'What you get' : `What you get with ${esc(fam ? fam.name : name)}`}</h2><ul class="pd-feats">${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
