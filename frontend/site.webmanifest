@@ -1,10 +1,10 @@
 {
   "name": "Knite — RO Water Purifiers",
   "short_name": "Knite",
-  "description": "Premium RO water purifiers with 7-stage purification, copper-alkaline tech and free installation across India.",
+  "description": "RO water purifiers, filters and spares for Indian homes, with free delivery across India.",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "browser",
   "orientation": "portrait",
   "background_color": "#0a1628",
   "theme_color": "#0a1628",

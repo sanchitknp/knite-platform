@@ -206,3 +206,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Validation: API and browser tests on a local PostgreSQL database with a stand-in for Cashfree. Not tested with a real courier or a real payment.
 - Deployment: live on knite.in since 28 December 2026, evening. 12 files; `server.js` and `admin.html` were merged with the live versions, so Smart TDS and Nearest Technicians in `master` are still not released. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/cod-20261228/rollback.sh` (the new column can stay).
 - Known: nobody is told about a new order. The WhatsApp number was removed from Meta and the site has no email, so check Admin > Shop Orders.
+
+### 28 December 2026 — No "Install app" message, and free installation only for Edge and Edge Max
+
+- `site.webmanifest` now has `"display": "browser"`, so Chrome no longer offers "Install app" to shoppers. Don't set it back to `standalone`.
+- Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
+- Deployment: live on knite.in since 28 December 2026, evening (2 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/install-20261228/rollback.sh`.
