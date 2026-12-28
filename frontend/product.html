@@ -76,11 +76,14 @@
     .rv-sum{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}.rv-sum>b{font:600 40px 'Poppins',sans-serif}.rv-sum span{display:block;font-size:14px;color:var(--muted)}
     .rv-list article{padding:16px 0;border-top:1px solid var(--line)}.rv-list h3{font-size:16px;margin:4px 0}.rv-list small{color:var(--muted)}
     .az{margin-bottom:24px}.az h3{font-size:17px;margin-bottom:10px}.az .rv-sum{margin-bottom:16px;gap:8px 16px}.az .rv-sum>div{flex:1 1 220px}.az .rv-list p{margin:6px 0 4px}.az-n{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
-    .rv-form{display:grid;gap:14px;max-width:520px;margin-top:20px}.rv-form label{display:grid;gap:6px;font-weight:500;font-size:15px}
-    .rv-form input:not([type=radio]),.rv-form textarea{border:1.5px solid #cdd3db;border-radius:12px;padding:12px 14px;font-size:16px}
-    .rv-form fieldset{border:0;display:inline-flex;flex-direction:row-reverse;justify-content:flex-end;flex-wrap:wrap}.rv-form legend{font-weight:500;font-size:15px}
-    .rv-form fieldset input{position:absolute;opacity:0}.rv-form fieldset label{font-size:34px;line-height:1;color:#dfe3e8;cursor:pointer;padding:4px}
-    .rv-form fieldset input:checked~label,.rv-form fieldset label:hover,.rv-form fieldset label:hover~label{color:var(--copper)}
+    .rv-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px 72px;align-items:start}.rv-top>div>p{margin-top:18px}
+    .rv-top .rv-list article{padding:18px 0}.rv-top .rv-list article:first-child{border-top:0;padding-top:4px}.rv-top .rv-list article>p{margin:6px 0 8px}.rv-top .rv-list small{font-size:14px}.rv-top .rv-list small b{font-weight:600;color:var(--ink)}
+    .rv-own{font-size:17px;padding-top:24px;border-top:1px solid var(--line);margin-bottom:16px}
+    .rv-reply{margin-top:12px;padding:12px 16px;background:var(--tile);border-radius:12px;font-size:15px}.rv-reply b{font-weight:600}.rv-reply p{margin-top:2px}
+    .pd-r{margin-top:8px;font-size:15px}
+    .pd-two:has(#reviews.full)>section{grid-column:1/-1}
+    @media (max-width:860px){.rv-top{grid-template-columns:minmax(0,1fr)}}
+    .rv-write{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}.rv-write h3{font-size:17px}.rv-write p{color:var(--muted);font-size:15px;margin:4px 0 14px}.rv-write .btn{min-width:200px}
     .bar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(10,22,40,.08);transform:translateY(110%);transition:transform .22s;padding-bottom:env(safe-area-inset-bottom)}
     .bar.on{transform:none}
     .bar .w{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}

@@ -660,7 +660,7 @@ async function deleteInstallation(req, res) {
 // Admin: record that a WhatsApp communication was sent (state tracking per installation).
 async function logCommunication(req, res) {
   const type = (req.body && req.body.type) || '';
-  const col = { notify: 'notified_at', ask_status: 'status_asked_at', review: 'review_sent_at' }[type];
+  const col = { notify: 'notified_at', ask_status: 'status_asked_at', review: 'review_sent_at', site_review: 'site_review_sent_at' }[type];
   if (!col) return res.status(400).json({ error: 'invalid communication type' });
   await db.query(
     `UPDATE installation_requests SET ${col} = now(), updated_at = now() WHERE id = $1`,

@@ -363,10 +363,10 @@ app.post('/api/partner/apply',       partner.apply);
 app.get('/api/shop/products',          shop.listProducts);
 app.get('/api/shop/products/:slug',    shop.getProduct);
 
-// Reviews — public list + eligibility check + create (requires login + delivered purchase)
+// Reviews: public list, and the form at knite.in/review
 app.get ('/api/shop/products/:slug/reviews',            reviews.listReviews);
-app.get ('/api/shop/products/:slug/review-eligibility', reviews.getEligibility);
-app.post('/api/shop/products/:slug/reviews',            shopAuth.requireShopCustomer, reviews.createReview);
+app.get ('/api/review/:k', lookupLimit, reviews.openLink);
+app.post('/api/review',    rateLimit({ max: 20, minutes: 10 }), reviews.submit);
 app.post('/api/shop/cart/validate',    shop.validateCart);
 app.post('/api/shop/checkout/start',   orderLimit, checkoutLeads.start);        // name and number, saved when Continue is tapped
 app.post('/api/shop/orders',           orderLimit, shop.placeOrder);            // signing in is optional
@@ -532,6 +532,9 @@ app.post('/api/admin/users/:id/reset-password', adminAuth.resetPassword);
 app.get('/api/admin/insights', insights.summary);
 app.get('/api/admin/insights/links', insights.links);
 app.get('/api/admin/insights/behaviour', insightsReports.behaviour);
+app.get('/api/admin/reviews', reviews.adminList);
+app.patch('/api/admin/reviews/:id', reviews.adminUpdate);
+app.post('/api/admin/installations/:id/review-link', reviews.adminLink);
 app.get('/api/admin/checkout-leads', checkoutLeads.adminList);
 app.patch('/api/admin/checkout-leads/:id', checkoutLeads.adminUpdate);
 
@@ -1056,6 +1059,10 @@ async function start() {
   // "Installed in N+ homes" badge number on each product (0 = hidden)
   try { await homesBadge.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] products.homes_installed:', err.message); }
+
+  // Reviews from the review link
+  try { await reviews.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] shop_reviews:', err.message); }
 
   // Google sign-in for customers, and private order links
   try { await shopAuth.ensureSchema(); }

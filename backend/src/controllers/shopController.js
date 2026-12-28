@@ -40,7 +40,7 @@ async function listProducts(req, res) {
        FROM products p
        LEFT JOIN (
          SELECT product_id, COUNT(*) cnt, ROUND(AVG(rating)::numeric, 2) avg
-         FROM shop_reviews WHERE status='published'
+         FROM shop_reviews WHERE status = 'published' AND NOT COALESCE((to_jsonb(shop_reviews)->>'test')::boolean, false)
          GROUP BY product_id
        ) rv ON rv.product_id = p.id
        WHERE p.is_active = TRUE ${filter}
@@ -63,7 +63,7 @@ async function getProduct(req, res) {
        FROM products p
        LEFT JOIN (
          SELECT product_id, COUNT(*) cnt, ROUND(AVG(rating)::numeric, 2) avg
-         FROM shop_reviews WHERE status='published'
+         FROM shop_reviews WHERE status = 'published' AND NOT COALESCE((to_jsonb(shop_reviews)->>'test')::boolean, false)
          GROUP BY product_id
        ) rv ON rv.product_id = p.id
        WHERE p.slug = $1 AND p.is_active = TRUE LIMIT 1`,
