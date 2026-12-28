@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
-const { homesBadge } = require('../data/homesBadge');
+const { homesBadge, cardProof, ratingOf } = require('../data/homesBadge');
 const { amazonReviews } = require('../data/amazonReviews');
 
 const SITE = 'https://knite.in';
@@ -36,10 +36,10 @@ async function products() {
   if (cache.rows && Date.now() - cache.at < TTL_MS) return cache.rows;
   try {
     const r = await db.query(
-      `SELECT p.*, COALESCE(rv.cnt,0)::int AS review_count, COALESCE(rv.avg,0)::float AS rating_avg
+      `SELECT p.*, COALESCE(rv.cnt,0)::int AS review_count, COALESCE(rv.total,0)::int AS rating_total
          FROM products p
-         LEFT JOIN (SELECT product_id, COUNT(*) cnt, ROUND(AVG(rating)::numeric, 1) avg
-                      FROM shop_reviews WHERE status = 'published' GROUP BY product_id) rv ON rv.product_id = p.id
+         LEFT JOIN (SELECT product_id, COUNT(*) cnt, SUM(rating) total
+                      FROM shop_reviews r WHERE status = 'published' AND NOT COALESCE((to_jsonb(r)->>'test')::boolean, false) GROUP BY product_id) rv ON rv.product_id = p.id
         WHERE p.is_active = TRUE ORDER BY p.sort_order ASC, p.id ASC`);
     if (r.rows.length) { cache = { at: Date.now(), rows: r.rows }; return r.rows; }
   } catch (e) {
@@ -148,15 +148,17 @@ module.exports = function seoPages(frontendPath) {
     const v = f.v.filter((x) => by[x[0]]);
     if (!v.length) return '';
     const p = by[v[0][0]], s = p.specs || {};
+    const proof = cardProof(f, by, { test: opt.test });
     const note = freeInstall(p) ? `${yr(p)}, free installation` : yr(p);
     const tags = [f.name, f.line, s.purification_technology, s.total_stages, s.uv_sterilisation === 'In-tank UV' ? 'in-tank uv' : '', 'ro water purifier', ...v.map((x) => x[1])].join(' ').toLowerCase();
     return `<article class="pc" data-min="${Math.min(...v.map((x) => Number(by[x[0]].selling_price)))}" data-years="${years(p)}" data-free="${freeInstall(p) ? 1 : 0}" data-copper="${/copper/i.test(s.purification_technology || '') ? 1 : 0}" data-tag="${esc(tags)}">
-      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async">${homesBadge(f, by, { test: opt.test, small: true })}</div>
+      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async">${opt.test && proof ? '' : homesBadge(f, by, { test: opt.test, small: true })}</div>
       <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(f.name)}</a></h3>${v.length > 1 ? `<div class="sw" role="group" aria-label="Colour">${v.map((x, i) => {
         const q = by[x[0]];
         return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}" data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
       }).join('')}</div>` : ''}</div>
       <p class="pc-line">${esc(f.line)}</p>
+      ${proof}
       <div class="pc-price">${price(p)}</div>
       <p class="pc-cov">${esc(note)}</p>
       ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
@@ -169,6 +171,8 @@ module.exports = function seoPages(frontendPath) {
       ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
     </article>`;
 
+  // One choice on the review page. Spare parts are hidden there unless the customer came from a spare part.
+  const reviewModel = (key, label, name, p, more = '"') => `<label class="mod${more} data-url="${productUrl(p)}" data-name="${esc(name)}"><input type="radio" name="model" value="${key}"><img src="${esc(clean(p))}" alt="" width="84" height="84"${more === '"' ? '' : ' loading="lazy"'}><span>${esc(label)}</span></label>`;
   function compareTable(by) {
     const fam = FAMILIES.map((f) => ({ f, p: by[f.v[0][0]] })).filter((x) => x.p);
     const g = (k, no = 'No') => ({ p }) => esc(p.specs?.[k] || no);
@@ -198,9 +202,9 @@ module.exports = function seoPages(frontendPath) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/store.css?v=20261228h">
+  <link rel="stylesheet" href="/store.css?v=20261228k">
   <script src="/nav.js?v=20261229" defer></script>
-  <script src="/store.js?v=20261229b" defer></script>`;
+  <script src="/store.js?v=20261229d" defer></script>`;
 
   const isTest = (req) => req.query.test === '1';          // sample badge numbers, see data/homesBadge.js
   function fill(html, list, test) {
@@ -219,6 +223,7 @@ module.exports = function seoPages(frontendPath) {
       .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true, test })).join('\n'))
       .replace('<!--SSR:spares-4-->', () => spares.slice(0, 4).map((p) => spareCard(p)).join('\n'))
       .replace('<!--SSR:spares-->', () => spares.map((p) => spareCard(p, { amazon: true })).join('\n'))
+      .replace('<!--SSR:review-models-->', () => FAMILIES.map((f) => ({ f, p: by[f.v[0][0]] })).filter((x) => x.p).map(({ f, p }) => reviewModel(f.key, f.name, `KNITE ${f.name}`, p)).join('') + spares.map((p) => reviewModel(p.slug, String(p.name).replace(/^Knite /, ''), nice(p), p, ' sp" hidden')).join(''))
       .replace('<!--SSR:compare-->', () => compareTable(by))
       .replace('<!--SSR:data-->', () => `<script>window.KNITE_RANGE=${JSON.stringify(data()).replace(/</g, '\\u003c')}</script>`);
   }
@@ -234,8 +239,8 @@ module.exports = function seoPages(frontendPath) {
     send(res, fill(read('index.html'), list, isTest(req)).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
   }
 
-  // GET /shop, /find, /about, /contact, /faq
-  const PAGES = ['shop', 'find', 'about', 'contact', 'faq'];
+  // GET /shop, /find, /about, /contact, /faq, /review
+  const PAGES = ['shop', 'find', 'about', 'contact', 'faq', 'review'];
   async function page(req, res) {
     const name = String(req.path || '').replace(/^\//, '').replace(/\.html$/, '');
     if (!PAGES.includes(name)) return notFound(res);
@@ -286,7 +291,8 @@ module.exports = function seoPages(frontendPath) {
         hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
           merchantReturnDays: REPLACE_DAYS, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/FreeReturn', refundType: 'https://schema.org/ExchangeRefund' } } };
     if (colour) schema.color = fam.v.find((x) => x[0] === slug)[1];
-    if (p.review_count > 0) schema.aggregateRating = { '@type': 'AggregateRating', ratingValue: p.rating_avg, reviewCount: p.review_count };
+    const rated = ratingOf(fam ? fam.v.map((x) => by[x[0]]).filter(Boolean) : [p]);
+    if (rated.n > 0) schema.aggregateRating = { '@type': 'AggregateRating', ratingValue: rated.avg.toFixed(1), ratingCount: rated.n };
     const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: spare ? 'Spares' : 'Purifiers', item: `${SITE}/shop` }, { '@type': 'ListItem', position: 3, name, item: url }] };
 
@@ -306,7 +312,7 @@ module.exports = function seoPages(frontendPath) {
         <div class="pd-thumbs" id="galThumbs">${gallery.map((g, i) => `<button type="button" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(g)}" alt="" width="80" height="80" loading="lazy"></button>`).join('')}</div></div>
       <div class="pd-info">
         <h1>${esc(name)}</h1>
-        ${p.review_count > 0 ? `<a class="pd-rate" href="#reviews">★ ${Number(p.rating_avg).toFixed(1)} from ${p.review_count} review${p.review_count === 1 ? '' : 's'}</a>` : ''}
+        ${rated.n > 0 ? `<a class="cp-r pd-r" href="#reviews" aria-label="Rated ${rated.avg.toFixed(1)} out of 5, ${rated.n} rating${rated.n === 1 ? '' : 's'}"><b>${rated.avg.toFixed(1)}</b><i style="--r:${(rated.avg * 20).toFixed(0)}%" aria-hidden="true"></i><span>(${rated.n.toLocaleString('en-IN')})</span></a>` : ''}
         <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
         ${fam ? homesBadge(fam, by, { test: isTest(req) }) : ''}
         <div data-section="price"><div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
@@ -347,7 +353,7 @@ module.exports = function seoPages(frontendPath) {
     html = set(html, /(<meta id="og-title"[^>]*content=")[^"]*/, title);
     html = set(html, /(<meta id="og-desc"[^>]*content=")[^"]*/, desc);
     html = set(html, /(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*/g, abs(img));
-    const js = { slug, name, price: Number(p.selling_price), stock: Number(p.stock) || 0, img, amazon: amazon(slug), asin: ASIN[slug] || '', spare };
+    const js = { slug, name, price: Number(p.selling_price), stock: Number(p.stock) || 0, img, amazon: amazon(slug), asin: ASIN[slug] || '', spare, family: fam ? fam.key : '', model: fam ? fam.name : '' };
     html = html.replace('</head>', () => `${ld(schema)}\n${ld(crumbs)}\n</head>`)
       .replace('<!--SSR:crumbs-->', () => `<a href="/">Home</a> / <a href="/shop${spare ? '#spares' : ''}">${spare ? 'Spares' : 'Purifiers'}</a> / ${esc(fam ? fam.name : String(p.name).replace(/^Knite /, ''))}`)
       .replace('<!--SSR:product-->', () => body)
@@ -384,3 +390,5 @@ module.exports = function seoPages(frontendPath) {
 
   return { home, page, PAGES, product, article, sitemap };
 };
+module.exports.FAMILIES = FAMILIES;
+module.exports.familyOf = familyOf;
