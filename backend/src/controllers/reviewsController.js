@@ -36,9 +36,16 @@ async function productIdFromSlug(slug) {
   return r.rows[0] && r.rows[0].id;
 }
 
-// GET /api/shop/products/:slug/reviews
+// GET /api/shop/products/:slug/reviews?sort=top|recent&from=0   ten at a time
+const PAGE = 10;
+const SORT = {
+  top:    'rating DESC, created_at DESC, id DESC',                   // most stars first, newest first among equals
+  recent: 'created_at DESC, id DESC',
+};
 async function listReviews(req, res) {
   try {
+    const sort = Object.hasOwn(SORT, req.query.sort) ? req.query.sort : 'top';
+    const from = /^\d{1,6}$/.test(req.query.from) ? Number(req.query.from) : 0;
     const pid = await productIdFromSlug(req.params.slug);
     if (!pid) return res.status(404).json({ error: 'Product not found' });
 
@@ -48,9 +55,9 @@ async function listReviews(req, res) {
         `SELECT id, reviewer_name, reviewer_city, rating, title, body, is_verified, created_at, reply
          FROM shop_reviews
          WHERE product_id = ANY($1::bigint[]) AND ${SHOWN} AND COALESCE(body, '') <> ''
-         ORDER BY created_at DESC
-         LIMIT 50`,
-        [ids]
+         ORDER BY ${SORT[sort]}
+         LIMIT ${PAGE} OFFSET $2`,
+        [ids, from]
       ),
       pool.query(
         `SELECT COUNT(*)::int AS count,

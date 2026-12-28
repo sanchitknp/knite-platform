@@ -204,7 +204,7 @@ module.exports = function seoPages(frontendPath) {
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/store.css?v=20261229a">
   <script src="/nav.js?v=20261229" defer></script>
-  <script src="/store.js?v=20261229n" defer></script>`;
+  <script src="/store.js?v=20261229r" defer></script>`;
 
   const isTest = (req) => req.query.test === '1';          // sample badge numbers, see data/homesBadge.js
   function fill(html, list, test) {

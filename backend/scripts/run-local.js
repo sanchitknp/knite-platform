@@ -40,6 +40,14 @@ async function copyProducts(db) {
   }
 }
 
+// Sample reviews, on this computer only, so the review list can be tried. Added once, when there are none.
+async function sampleReviews(db) {
+  if ((await db.query('SELECT 1 FROM shop_reviews LIMIT 1')).rowCount) return;
+  await db.query(`INSERT INTO shop_reviews (product_id, reviewer_name, reviewer_city, rating, body, status, created_at)
+    SELECT p.id, 'Sample ' || i, (ARRAY['Pune','Delhi','Agra','Jaipur'])[1 + i % 4], (ARRAY[5,4,5,3,5,4,2,5,4,1])[1 + i % 10], 'Sample review ' || i || '. Local test text only, not from a customer.', 'published', now() - i * interval '1 day'
+      FROM products p, generate_series(1, 33) i WHERE p.slug = 'knite-aqua-flux'`);
+}
+
 (async () => {
   if (await busy(PORT)) throw new Error(`port ${PORT} is already in use. Close the other program that uses it, then start again`);
   if (await busy(DB_PORT)) throw new Error('the local website seems to be running already in another window');
@@ -56,7 +64,7 @@ async function copyProducts(db) {
     await root.end();
     const db = new Client({ connectionString: URL }); await db.connect();
     if (!(await db.query(`SELECT to_regclass('public.shop_reviews') AS t`)).rows[0].t) for (const f of SQL) await db.query(fs.readFileSync(path.join(BACKEND, `src/db/${f}.sql`), 'utf8'));
-    await copyProducts(db); await db.end();
+    await copyProducts(db); await sampleReviews(db); await db.end();
   } catch (e) { console.error('Could not prepare the database:', e.message); return stop(1); }
 
   // The server needs a key for WhatsApp forms to start. The real one is not in the repository, so make a throwaway one for this computer.

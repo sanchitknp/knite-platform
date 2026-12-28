@@ -148,14 +148,50 @@
     var box = $('#reviewsBody'), u = '/api/shop/products/' + encodeURIComponent(P.slug);
     var write = '<div class="rv-write"><h3>Review this product</h3><p>Own one? Tell other customers how it works for you.</p><a class="btn btn-line" href="/review?p=' + encodeURIComponent(P.family || P.slug) + '">Write a review</a></div>';
     function none() { return '<p class="rv-none">No reviews yet.</p>' + write; }
-    fetch(u + '/reviews').then(function (r) { return r.json(); }).then(function (x) {
-      var list = x.reviews || [], ag = x.aggregate || {}, html = '';
-      if (ag.count) html += '<div class="rv-top"><div>' + summary(ag) + write + '</div><div class="rv-list">' + (list.length ? list.map(function (r) {
-        return '<article>' + stars(r.rating) + (r.title ? '<h3>' + esc(r.title) + '</h3>' : '') + '<p>' + esc(r.body).replace(/\n+/g, '<br>') + '</p><small><b>' + esc(r.reviewer_name) + '</b>' + (r.reviewer_city ? ', ' + esc(r.reviewer_city) : '') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.is_verified ? ' · Verified buyer' : '') + '</small>' +
-          (r.reply ? '<div class="rv-reply"><b>KNITE replied</b><p>' + esc(r.reply).replace(/\n+/g, '<br>') + '</p></div>' : '') + '</article>'; }).join('') : '<p class="rv-none">No written reviews yet, only ratings.</p>') + '</div></div>';
-      else html = none();
+    function one(r) {
+      return '<article tabindex="-1" data-id="' + esc(r.id) + '">' + stars(r.rating) + (r.title ? '<h3>' + esc(r.title) + '</h3>' : '') + '<p>' + esc(r.body).replace(/\n+/g, '<br>') + '</p><small><b>' + esc(r.reviewer_name) + '</b>' + (r.reviewer_city ? ', ' + esc(r.reviewer_city) : '') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.is_verified ? ' · Verified buyer' : '') + '</small>' +
+        (r.reply ? '<div class="rv-reply"><b>KNITE replied</b><p>' + esc(r.reply).replace(/\n+/g, '<br>') + '</p></div>' : '') + '</article>';
+    }
+    // Ten reviews at a time, top rated or most recent first
+    var sort = 'top', from = 0, turn = 0;
+    function get() { return fetch(u + '/reviews?sort=' + sort + '&from=' + from).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+    function put(x, fresh) {
+      var ls = $('.rv-items', box), more = $('.rv-more', box), btn = $('button', more), rows = x.reviews || [], total = +x.aggregate.written, first;
+      if (fresh) ls.innerHTML = '';
+      from += rows.length;
+      rows.forEach(function (r) {                            // a review added meanwhile can move one we already show
+        if ($$('article', ls).some(function (a) { return a.dataset.id === String(r.id); })) return;
+        ls.insertAdjacentHTML('beforeend', one(r)); first = first || ls.lastElementChild;
+      });
+      var left = rows.length && from < total;
+      btn.hidden = !left; btn.disabled = false; more.hidden = total <= 10;
+      $('p', more).textContent = left ? 'Showing ' + $$('article', ls).length + ' of ' + total + ' reviews' : 'Showing all ' + total + ' reviews';
+      if (!fresh && !left && first) first.focus({ preventScroll: true });
+    }
+    function load(fresh) {
+      var t = ++turn, btn = $('.rv-more button', box), ls = $('.rv-items', box);
+      if (fresh) from = 0; btn.disabled = true; ls.setAttribute('aria-busy', 'true');
+      get().then(function (x) { if (t === turn) put(x, fresh); }).catch(function () {
+        if (t !== turn) return;
+        btn.disabled = false; $('.rv-more', box).hidden = false; $('.rv-more p', box).textContent = 'Could not load the reviews. Please try again.';
+        if (fresh) { btn.hidden = true; ls.innerHTML = ''; $$('.rv-sort button', box).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); sort = ''; }
+      }).then(function () { if (t === turn) ls.removeAttribute('aria-busy'); });
+    }
+    get().then(function (x) {
+      var ag = x.aggregate || {}, n = +ag.written;
       $('#reviews').classList.toggle('full', !!+ag.count);
-      box.innerHTML = html;
+      if (!+ag.count) { box.innerHTML = none(); return; }
+      box.innerHTML = '<div class="rv-top"><div>' + summary(ag) + write + '</div><div class="rv-list">' + (n ? (n > 1 ? '<div class="rv-sort" role="group" aria-label="Sort reviews"><button type="button" data-sort="top" aria-pressed="true">Top rated</button><button type="button" data-sort="recent" aria-pressed="false">Most recent</button></div>' : '') +
+        '<div class="rv-items"></div><div class="rv-more" hidden><button type="button" class="btn btn-line">Show more reviews<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><p role="status"></p></div>' : '<p class="rv-none">No written reviews yet, only ratings.</p>') + '</div></div>';
+      if (!n) return;
+      put(x, true);
+      $('.rv-more button', box).addEventListener('click', function () { load(false); });
+      $$('.rv-sort button', box).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (b.dataset.sort === sort) return;
+          sort = b.dataset.sort; $$('.rv-sort button', box).forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); load(true);
+        });
+      });
     }).catch(function () { box.innerHTML = none(); });
   }
 })();
