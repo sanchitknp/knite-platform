@@ -84,7 +84,7 @@
     .error{padding:40px;text-align:center;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:14px}
   </style>
   <link rel="stylesheet" href="/inner.css?v=20261226">
-  <script src="/nav.js?v=20261228" defer></script>
+  <script src="/nav.js?v=20261229" defer></script>
 </head>
 <body data-p="order">
 
@@ -268,7 +268,7 @@ function render(order, isNew){
         ${E(addr.line1)}${addr.line2 ? '<br>' + E(addr.line2) : ''}<br>
         ${E(addr.city)}, ${E(addr.state)} ${E(addr.pincode)}<br>
         +91 ${E(order.customer_phone)}${order.alt_phone ? '<br>Alternate: +91 ' + E(order.alt_phone) : ''}<br>
-        ${E(order.customer_email)}
+        ${E(order.customer_email || '')}
       </div>
     </div>`}
 

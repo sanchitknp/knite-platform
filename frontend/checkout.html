@@ -13,310 +13,325 @@
   <link rel="icon" type="image/svg+xml" href="https://knite.in/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="https://knite.in/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Nothing from another website may hold this page back: fonts, Google and Cashfree all load in the background -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0a1628;line-height:1.55}
-    a{color:inherit;text-decoration:none}
+    body{font:16px/1.5 Inter,system-ui,sans-serif;color:#0a1628;background:#fff}
+    .wrap{margin:0 auto;padding:36px 24px 80px}
+    h1,h2{font-family:Poppins,system-ui,sans-serif}
+    [hidden]{display:none!important}
+    .co{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px 48px;margin-top:18px;align-items:start}
+    .sum{grid-column:2;grid-row:1;background:#f1f2f4;border-radius:16px;padding:20px;position:sticky;top:88px}
+    .form{grid-column:1;grid-row:1;min-width:0}
 
-    .nav{background:#0a1628;color:#fff;padding:14px 24px}
-    .nav-wrap{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
-    .nav-brand{display:flex;align-items:center;gap:10px;font-family:Poppins;font-weight:800;font-size:20px;letter-spacing:3px}
+    .it{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:64px}
+    .it+.it{margin-top:12px}
+    .it img{width:64px;height:64px;border-radius:10px;background:#fff;object-fit:contain;display:block}
+    .it b{display:block;font-weight:600;line-height:1.3}
+    .it span{font-size:14px;color:#55606e}.it span.no{color:#a3470b}
+    .it strong{font:600 17px Poppins,system-ui,sans-serif;white-space:nowrap}
+    .rows{border-top:1px solid #d9dde2;margin-top:14px;padding-top:12px;font-size:15px}
+    .rows div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+    .rows .tt{font-weight:600}.rows small{color:#55606e;font-size:14px;font-weight:400}
+    .perks{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:14px;font-weight:500;color:#15703c}
+    .perks li::before{content:'';display:inline-block;width:10px;height:5px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg);margin:0 7px 4px 1px}
+    .wait{height:64px;border-radius:10px;background:#e4e7eb}
 
-    .wrap{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
-    h1{font-family:Poppins;font-size:30px;font-weight:800;margin-bottom:8px}
-    .sub{color:#64748b;margin-bottom:24px;font-size:14px}
+    .card{border:1px solid #e4e7eb;border-radius:16px;padding:22px;margin-bottom:16px;background:#fff}
+    .card-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+    .card-h h2{margin:0;outline:none;scroll-margin-top:170px}.card-h span{font-size:14px;color:#55606e;white-space:nowrap}
+    .f{margin-bottom:14px}
+    .f label{display:block;font-size:15px;font-weight:500;margin-bottom:6px}
+    .f label i{font-style:normal;font-weight:400;color:#55606e}
+    .f input,.f select,.f textarea{width:100%;min-height:50px;border:1.5px solid #cdd3db;border-radius:12px;padding:0 14px;font:16px Inter,system-ui,sans-serif;color:#0a1628;background:#fff}
+    .f textarea{padding:12px 14px;display:block}
+    .f :is(input,select,textarea):focus{outline:none;border-color:#c07a4a;box-shadow:0 0 0 3px rgba(192,122,74,.18)}
+    .f [aria-invalid=true]{border-color:#b91c1c}
+    .f :disabled{background:#f1f2f4;color:#55606e}
+    .f :is(input,select,textarea){scroll-margin:110px 0}
+    .fe{font-size:14px;color:#b91c1c;margin-top:5px}
+    .tel{position:relative}.tel::before{content:'+91';position:absolute;left:14px;top:0;line-height:50px;color:#55606e}.f .tel input{padding-left:52px}
+    .hint{font-size:14px;color:#55606e;margin-top:6px}
+    .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+    .tick{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+    .tick input{width:20px;height:20px;flex:none;accent-color:#0a1628}
+    details.f summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;font-size:15px;color:#8c5a3c}
+    #gBox{border-top:1px solid #e4e7eb;margin-top:12px;padding-top:16px}
+    #gBox p{font-size:15px;color:#38434f;margin-bottom:12px}#gBtn{width:260px;min-height:40px;color-scheme:light}
+    .done{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 22px}
+    .done b{display:block;font-weight:600}.done span{font-size:15px;color:#55606e}
+    .done button{border:0;background:none;font:600 15px Inter,system-ui,sans-serif;color:#8c5a3c;min-height:44px;padding:0 12px;cursor:pointer}
 
-    .layout{display:grid;grid-template-columns:1fr 360px;gap:32px}
-    @media(max-width:880px){.layout{grid-template-columns:1fr}}
+    .go{position:sticky;bottom:0;z-index:5;background:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px}
+    .go-t{display:none;line-height:1.25;font-size:14px;color:#55606e;white-space:nowrap}.go-t b{display:block;font:600 19px Poppins,system-ui,sans-serif;color:#0a1628}
+    .place-btn{flex:1;border:0;cursor:pointer;padding:0 20px;font-family:inherit}
+    .place-btn:disabled{opacity:.6;cursor:default}
+    .safe{font-size:14px;color:#55606e}
+    .err{background:#fdeceb;color:#8f1d16;border-radius:12px;padding:12px 16px;font-size:15px;margin-bottom:14px}.err a{color:inherit;font-weight:600}
+    :focus-visible{outline:2px solid #c07a4a;outline-offset:2px}
 
-    .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;margin-bottom:20px}
-    .card h2{font-family:Poppins;font-size:14px;text-transform:uppercase;letter-spacing:2px;margin-bottom:18px}
-    .card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:#0a1628;color:#fff;border-radius:50%;font-size:12px;margin-right:8px}
-
-    .field{margin-bottom:14px}
-    .field label{display:block;font-size:12px;color:#475569;font-weight:600;margin-bottom:6px}
-    .field input,.field select,.field textarea{width:100%;padding:11px 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:#0a1628}
-    .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#c07a4a;box-shadow:0 0 0 3px rgba(192,122,74,0.15)}
-    .field-error{color:#dc2626;font-size:11px;margin-top:4px;display:none}
-
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-    @media(max-width:640px){.row{grid-template-columns:1fr}}
-
-    .payment-options{display:grid;gap:10px}
-    .pay-opt{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;transition:all .15s ease}
-    .pay-opt.selected{border-color:#c07a4a;background:#f0f9ff}
-    .pay-opt input{margin:0}
-    .pay-opt-info{flex:1}
-    .pay-opt-info strong{display:block;font-size:14px}
-    .pay-opt-info span{font-size:12px;color:#64748b}
-    .pay-opt-badge{font-size:10px;background:#dcfce7;color:#166534;padding:3px 8px;border-radius:99px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
-
-    .summary{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;align-self:start;position:sticky;top:20px}
-    .summary h2{font-family:Poppins;font-size:14px;text-transform:uppercase;letter-spacing:2px;margin-bottom:16px}
-    .summary-item{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:#475569}
-    .summary-item .name{flex:1;padding-right:12px}
-    .summary-item .qty{color:#94a3b8;font-size:11px}
-    .summary-row{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;color:#475569;border-top:1px dashed #e2e8f0;margin-top:8px;padding-top:14px}
-    .summary-row:first-of-type{margin-top:16px}
-    .total{font-family:Poppins;font-weight:800;font-size:18px;color:#0a1628}
-
-    .place-btn{width:100%;background:#0a1628;color:#fff;padding:14px;border-radius:10px;border:none;font-weight:700;font-size:15px;margin-top:18px;cursor:pointer}
-    .place-btn:hover{background:#0369a1}
-    .place-btn:disabled{opacity:0.6;cursor:not-allowed}
-    .secure{font-size:11px;color:#94a3b8;text-align:center;margin-top:10px}
-
-    #guest-banner:not([hidden]){display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap;background:#f1f2f4;border-radius:16px;padding:16px 20px;font-size:15px;color:#38434f;margin-bottom:20px}
-    #guest-banner>div:first-child{flex:1 1 320px}#g-btn{width:260px;min-height:40px;color-scheme:light}
-    .hint{font-size:13px;color:#55606e;margin-top:6px}
-    .loading{padding:60px;text-align:center;color:#94a3b8}
-
-    .err-bar{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+    @media (max-width:880px){.co{grid-template-columns:minmax(0,1fr)}.sum,.form{grid-column:1;grid-row:auto}.sum{position:static}}
+    @media (max-width:760px){
+      .co{gap:14px;margin-top:10px}body[data-p=checkout] h1{font-size:24px}body[data-p=checkout] .wrap{padding-top:14px}
+      .sum{padding:14px}.rows{margin-top:10px;padding-top:8px}.perks{margin-top:10px}.one .rows{display:none}
+      .form>.card{border:0;padding:0;margin-bottom:12px}.form>.done{border:1px solid #e4e7eb;padding:6px 4px 6px 14px}
+      .f{margin-bottom:12px}
+      .go{margin:0 -16px;padding-left:16px;padding-right:16px;border-top:1px solid #e4e7eb;box-shadow:0 -8px 24px rgba(10,22,40,.08)}
+      .go-t{display:block}.pay .go-t{display:none}
+      .safe{margin-top:12px}
+    }
   </style>
   <link rel="stylesheet" href="/inner.css?v=20261226">
-  <script src="/nav.js?v=20261228" defer></script>
-  <script src="/google-signin.js?v=20261228"></script>
-  <!-- Cashfree Checkout JS SDK -->
-  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+  <script src="/nav.js?v=20261229" defer></script>
+  <script src="/google-signin.js?v=20261228" defer></script>
 </head>
 <body data-p="checkout">
 
 <div id="knite-nav"></div>
 
-<div class="wrap">
+<main class="wrap">
   <h1>Checkout</h1>
-  <p class="sub">Enter your address, then pay securely.</p>
+  <div class="co">
+    <aside class="sum" id="sum" aria-label="Your order"><div class="wait"></div><div class="rows"><div><span>Total</span><span>…</span></div></div></aside>
 
-  <div class="err-bar" id="err-bar"></div>
+    <form class="form" id="form" novalidate data-clarity-mask="true">
+      <div class="err" id="err" role="alert" hidden></div>
 
-  <div id="guest-banner" hidden>
-    <div><strong>Have a Google account?</strong> Sign in to fill in your details and see your orders later. You can also just carry on below.</div>
-    <div id="g-btn"></div>
+      <section class="card" id="step1">
+        <div class="card-h"><h2>Your details</h2><span>Step 1 of 2</span></div>
+        <div class="f"><label for="phone">Mobile number</label><div class="tel"><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="18"></div><p class="hint">We’ll use this for your order and to help if you get stuck.</p></div>
+        <div class="f"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" maxlength="100"></div>
+        <label class="tick"><input type="checkbox" name="whatsapp_ok"> Send me updates and offers on WhatsApp</label>
+        <div id="gBox" hidden><p>Or sign in with Google to fill in your details and see your orders later.</p><div id="gBtn"></div></div>
+      </section>
+
+      <section class="card done" id="step1done" hidden><div><b id="whoName"></b><span id="whoPhone"></span></div><button type="button" id="change">Change</button></section>
+
+      <section class="card" id="step2" hidden>
+        <div class="card-h"><h2 tabindex="-1">Delivery address</h2><span>Step 2 of 2</span></div>
+        <div class="f"><label for="line1">House or flat, building</label><input id="line1" name="line1" autocomplete="address-line1" maxlength="200"></div>
+        <div class="f"><label for="line2">Street, area, landmark <i>(optional)</i></label><input id="line2" name="line2" autocomplete="address-line2" maxlength="200"></div>
+        <div class="two">
+          <div class="f"><label for="pincode">Pincode</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6"></div>
+          <div class="f"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
+        </div>
+        <div class="f"><label for="state">State</label><select id="state" name="state" autocomplete="address-level1"><option value="">Select your state</option></select></div>
+        <div class="f"><label for="email">Email <i>(optional)</i></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200"></div>
+        <div class="f"><label for="alt_phone">Another mobile number <i>(optional)</i></label><div class="tel"><input id="alt_phone" name="alt_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18"></div><p class="hint">We call this one if we can’t reach you on the first.</p></div>
+        <details class="f"><summary>Add a delivery note</summary><textarea id="notes" name="notes" rows="2" maxlength="500" aria-label="Delivery note"></textarea></details>
+      </section>
+
+      <div class="go" id="go"><div class="go-t"><b id="goTotal"></b><span id="goShip"></span></div><button class="place-btn" id="btn">Continue</button></div>
+      <p class="safe" id="safe">Pay by UPI, card, net banking or wallet on the next step. No login needed.</p>
+    </form>
   </div>
-
-  <div id="root"><div class="loading">Loading…</div></div>
-</div>
+</main>
 
 <script>
-const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
-const CART_KEY = 'knite_cart_v1';
-function getCart(){try{return JSON.parse(localStorage.getItem(CART_KEY))||[]}catch{return[]}}
-let cartData = null;
+(function () {
+  'use strict';
+  var CART_KEY = 'knite_cart_v1', PLACED_KEY = 'kn_placed';
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form'), btn = $('btn'), E = form.elements;
+  var cart = null, customer = null, placed = null, step = 1, busy = false;
+  var FMT = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function getCart() { try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch (e) { return []; } }
+  function post(url, body, more) { return fetch(url, Object.assign({ method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, more)); }
 
-let LOGGED_IN_CUSTOMER = null;
-let SAVED_ADDRESSES = [];
-let PLACED = null;
+  // Steps for Admin > Website Clicks. Only the step or the name of the box is sent, never what was typed.
+  function track(type, data) { if (window.knTrack) window.knTrack(type, data); else (window.knQueue = window.knQueue || []).push([type, data]); }
+  function visitId() { try { return JSON.parse(localStorage.getItem('kn_visit')).id; } catch (e) { return null; } }
+  function testMode() { try { return localStorage.getItem('kn_test') === '1'; } catch (e) { return false; } }
 
-async function init(){
-  const cart = getCart();
-  if(!cart.length){ window.location.href = '/cart.html'; return; }
-
-  // Signing in is optional
-  let me = {};
-  try { me = await (await fetch('/api/shop/me', { credentials:'include' })).json(); } catch (e) {}
-  LOGGED_IN_CUSTOMER = me.logged_in ? me.customer : null;
-  // The Google button can't work inside the Instagram and Facebook apps, so it isn't shown there
-  if (!LOGGED_IN_CUSTOMER && !kniteGoogle.inApp && me.google_client_id) {
-    document.getElementById('guest-banner').hidden = false;
-    kniteGoogle.button(document.getElementById('g-btn'), { clientId: me.google_client_id, onDone: signedIn, onError: () => { document.getElementById('guest-banner').hidden = true; } });
+  // Back from the payment page after the cart was emptied: open the saved order, where it can still be paid
+  if (!getCart().length) {
+    var last = null; try { last = JSON.parse(sessionStorage.getItem(PLACED_KEY)); } catch (e) {}
+    location.replace(last && Date.now() - last.at < 3600000 ? last.url : '/cart.html');
+    return;
   }
 
-  // Cart validation + saved addresses
-  try {
-    const [vR, aR] = await Promise.all([
-      fetch('/api/shop/cart/validate', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ items: cart })
-      }),
-      LOGGED_IN_CUSTOMER ? fetch('/api/shop/my-addresses', { credentials:'include' }) : { ok:false },
-    ]);
-    if(!vR.ok) throw new Error('HTTP '+vR.status);
-    cartData = await vR.json();
-    if (aR.ok) SAVED_ADDRESSES = await aR.json();
-    if(!cartData.items.length){ window.location.href = '/cart.html'; return; }
-    render();
-    autoFill();
-  } catch (err) {
-    document.getElementById('root').innerHTML = '<div class="loading">We couldn’t load the checkout just now. Please refresh the page.</div>';
-  }
-}
+  'Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Delhi|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Andaman and Nicobar Islands|Chandigarh|Dadra and Nagar Haveli|Daman and Diu|Jammu and Kashmir|Ladakh|Lakshadweep|Puducherry'
+    .split('|').forEach(function (s) { E.state.add(new Option(s, s)); });
 
-// Signed in while on this page: fill the empty boxes and keep what was already typed
-async function signedIn(d) {
-  LOGGED_IN_CUSTOMER = d.customer;
-  document.getElementById('guest-banner').hidden = true;
-  try { const r = await fetch('/api/shop/my-addresses', { credentials:'include' }); if (r.ok) SAVED_ADDRESSES = await r.json(); } catch (e) {}
-  autoFill();
-}
-
-function autoFill() {
-  const form = document.getElementById('checkout-form');
-  if (!form) return;
-  const c = LOGGED_IN_CUSTOMER || {};
-  const fill = (name, v) => { if (v && !form.elements[name].value) form.elements[name].value = v; };
-  fill('name', c.name); fill('email', c.email); fill('phone', c.phone);
-  const def = SAVED_ADDRESSES.find(a => a.is_default) || SAVED_ADDRESSES[0];
-  if (def && !form.elements.line1.value) ['line1','line2','city','state','pincode'].forEach(k => fill(k, def[k]));
-  else fill('pincode', c.pincode);
-}
-
-function render(){
-  document.getElementById('root').innerHTML = `
-    <div class="layout">
-      <form id="checkout-form" onsubmit="placeOrder(event)">
-        <div class="card">
-          <h2><span class="num">1</span>Contact</h2>
-          <div class="row">
-            <div class="field"><label for="c-name">Full name *</label><input id="c-name" name="name" required maxlength="120" autocomplete="name" placeholder="As on your address"></div>
-            <div class="field"><label for="c-email">Email *</label><input id="c-email" name="email" type="email" autocomplete="email" required placeholder="For your invoice"></div>
-          </div>
-          <div class="row">
-            <div class="field"><label for="c-phone">Mobile number *</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="18" placeholder="10-digit number"><p class="hint">For delivery, installation and tracking your order.</p></div>
-            <div class="field"><label for="c-alt">Alternate mobile number (optional)</label><input id="c-alt" name="alt_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="10-digit number"><p class="hint">We call this one if we can’t reach you on the first.</p></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="num">2</span>Shipping Address</h2>
-          <div class="field"><label>Address Line 1 *</label><input name="line1" required placeholder="House / flat / building name"></div>
-          <div class="field"><label>Address Line 2</label><input name="line2" placeholder="Street, area, landmark"></div>
-          <div class="row">
-            <div class="field"><label>City *</label><input name="city" required></div>
-            <div class="field"><label>State *</label>
-              <select name="state" required>
-                <option value="">Select state…</option>
-                ${['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli','Daman and Diu','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry']
-                  .map(s => `<option>${s}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          <div class="row">
-            <div class="field"><label>Pincode *</label><input name="pincode" required pattern="[0-9]{6}" maxlength="6" placeholder="6 digits"></div>
-            <div class="field"><label>Country</label><input value="India" disabled></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="num">3</span>Payment Method</h2>
-          <div class="payment-options">
-            <label class="pay-opt selected">
-              <input type="radio" name="payment_method" value="online" checked>
-              <div class="pay-opt-info"><strong>Pay Online (UPI / Card / Netbanking / Wallet)</strong><span>Secure payment via Cashfree — encrypted &amp; instant</span></div>
-              <span class="pay-opt-badge">Secure</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="num">4</span>Notes (Optional)</h2>
-          <div class="field">
-            <textarea name="notes" rows="2" placeholder="Anything we should know about delivery or installation?"></textarea>
-          </div>
-        </div>
-      </form>
-
-      <div class="summary">
-        <h2>Order Summary</h2>
-        ${cartData.items.map(i => `
-          <div class="summary-item">
-            <div class="name">${escHtml(i.name)} <span class="qty">× ${i.quantity}</span></div>
-            <div>${FMT(i.line_total)}</div>
-          </div>`).join('')}
-        <div class="summary-row"><span>Subtotal</span><span>${FMT(cartData.subtotal)}</span></div>
-        <div class="summary-row"><span>GST</span><span>${FMT(cartData.tax)}</span></div>
-        <div class="summary-row"><span>Shipping</span><span>${cartData.shipping > 0 ? FMT(cartData.shipping) : 'FREE'}</span></div>
-        <div class="summary-row total"><span>Total</span><span>${FMT(cartData.total)}</span></div>
-        <button class="place-btn" id="placeBtn" onclick="placeClick()">Place order</button>
-        <div class="secure">🔒 Your details are encrypted · No card data stored</div>
-      </div>
-    </div>
-  `;
-}
-
-function placeClick(){ if (PLACED) placeOrder(); else document.getElementById('checkout-form').requestSubmit(); }
-
-function selectPay(input){
-  document.querySelectorAll('.pay-opt').forEach(el => el.classList.remove('selected'));
-  input.closest('.pay-opt').classList.add('selected');
-}
-
-// ── helpers + edit toggle ──
-function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function placeOrder(e){
-  if (e) e.preventDefault();
-  const form = document.getElementById('checkout-form');
-  const data = new FormData(form);
-  const btn = document.getElementById('placeBtn');
-  const err = document.getElementById('err-bar');
-  err.style.display = 'none';
-
-  const ten = v => { const d = String(v || '').replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,''); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
-  let phone = '', alt = '';
-  if (!PLACED) {
-    phone = ten(data.get('phone')); alt = ten(data.get('alt_phone'));
-    const bad = !phone ? ['phone', 'Please enter a valid 10-digit mobile number.']
-      : String(data.get('alt_phone')).trim() && !alt ? ['alt_phone', 'Please check the alternate number: it needs 10 digits. You can also leave it empty.']
-      : alt === phone ? ['alt_phone', 'The alternate number is the same as your mobile number. Enter a different one or leave it empty.'] : null;
-    if (bad) {
-      err.textContent = bad[1]; err.style.display = 'block';
-      form.elements[bad[0]].focus(); return;
-    }
+  // ── Your order ──
+  function loadCart() {
+    return post('/api/shop/cart/validate', { items: getCart() }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+      if (!d.items.length) { location.replace('/cart.html'); return; }
+      var first = !cart; cart = d;
+      var free = !(d.shipping > 0);
+      $('sum').classList.toggle('one', free && d.items.length === 1);
+      $('sum').innerHTML = d.items.map(function (i) {
+        return '<div class="it"><img src="/products/clean/' + encodeURIComponent(i.slug) + '.webp" alt="" width="64" height="64" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(String(i.name).replace(/^Knite /, 'KNITE ')) + '</b>' +
+          (i.in_stock ? '<span>Quantity ' + Number(i.quantity) + '</span>' : '<span class="no">Out of stock</span>') + '</div><strong>' + FMT(i.line_total) + '</strong></div>';
+      }).join('') + '<div class="rows"><div><span>Delivery</span><span>' + (free ? 'Free' : FMT(d.shipping)) + '</span></div><div class="tt"><span>Total <small>includes ' + FMT(d.tax) + ' GST</small></span><span>' + FMT(d.total) + '</span></div></div>' +
+        '<ul class="perks">' + (free ? '<li>Free delivery</li>' : '') + '<li>No login needed</li></ul>';
+      $('goTotal').textContent = FMT(d.total); $('goShip').textContent = free ? 'Free delivery' : 'With delivery';
+      label();
+      if (first) {
+        var n = d.items.reduce(function (s, i) { return s + i.quantity; }, 0);
+        track('checkout_start', { total: d.total, items: n });
+        window.KNITE_CHECKOUT = { value: d.total, ids: d.items.map(function (i) { return i.slug; }), items: n };
+        document.dispatchEvent(new Event('kn:checkout'));
+      }
+    }).catch(function () {
+      if (!cart) $('sum').innerHTML = '<p>We couldn’t load your cart just now. Check your connection and <a href="/checkout.html" style="font-weight:600;text-decoration:underline">try again</a>.</p>';
+    });
   }
 
-  const payload = PLACED ? null : {
-    items: getCart(),
-    customer: {
-      name: data.get('name').trim(),
-      email: data.get('email').trim(),
-      phone,
-      alt_phone: alt,
-    },
-    shipping_address: {
-      line1: data.get('line1'),
-      line2: data.get('line2') || '',
-      city: data.get('city'),
-      state: data.get('state'),
-      pincode: data.get('pincode'),
-      country: 'IN',
-    },
-    payment_method: 'online',
-    notes: data.get('notes') || '',
+  // ── Checking what was typed ──
+  function ten(v) { var d = String(v || '').replace(/\D/g, '').replace(/^(?:0|91)(?=\d{10}$)/, ''); return /^[6-9]\d{9}$/.test(d) ? d : ''; }
+  var val = function (k) { return E[k].value.trim(); };
+  var CHECK = {
+    phone: function () { return ten(val('phone')) ? '' : 'Enter your 10-digit mobile number.'; },
+    name: function () { return val('name') ? '' : 'Enter your name.'; },
+    line1: function () { return val('line1') ? '' : 'Enter your house or flat number and building.'; },
+    pincode: function () { return /^[1-9]\d{5}$/.test(val('pincode')) ? '' : 'Enter a 6-digit pincode.'; },
+    city: function () { return val('city') ? '' : 'Enter your city.'; },
+    state: function () { return val('state') ? '' : 'Select your state.'; },
+    email: function () { return !val('email') || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(val('email')) ? '' : 'Check the email address, or leave it empty.'; },
+    alt_phone: function () { return !val('alt_phone') ? '' : !ten(val('alt_phone')) ? 'This needs 10 digits. You can also leave it empty.' : ten(val('alt_phone')) === ten(val('phone')) ? 'This is the same as your first number. Enter a different one or leave it empty.' : ''; }
   };
-
-  btn.disabled = true;
-  try {
-    // One order per checkout: pressing the button again after a payment problem pays for the same order
-    if (!PLACED) {
-      btn.textContent = 'Placing order…';
-      const r = await fetch('/api/shop/orders', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
-      const body = await r.json();
-      if(!r.ok || !body.ok) throw new Error(body.error || 'The order didn’t go through. Please try again.');
-      PLACED = body;
-      form.querySelectorAll('input,select,textarea').forEach(x => { x.disabled = true; });
-      localStorage.removeItem(CART_KEY);
-      if (window.kniteUpdateCart) window.kniteUpdateCart();
-    }
-    btn.textContent = 'Opening payment…';
-    const cR = await fetch('/api/shop/payment/create-order', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ order_id: PLACED.order_id, order_key: PLACED.order_key }) });
-    const cBody = await cR.json();
-    if (!cR.ok || !cBody.payment_session_id) throw new Error(cBody.error || 'Could not start the payment');
-    if (typeof Cashfree !== 'function') throw new Error('The payment page didn’t load');
-    const cashfree = await Cashfree({ mode: cBody.mode === 'production' ? 'production' : 'sandbox' });
-    await cashfree.checkout({ paymentSessionId: cBody.payment_session_id, redirectTarget: '_self' });   // full page, works on phones
-  } catch (e) {
-    err.textContent = e.message;
-    if (PLACED) {
-      err.textContent = e.message + '. Your order ' + PLACED.order_number + ' is saved, press “Pay now” to try again, or ';
-      const a = document.createElement('a'); a.href = PLACED.tracking_url; a.textContent = 'open your order'; a.style.textDecoration = 'underline'; err.append(a, '.');
-    }
-    err.style.display = 'block';
-    btn.disabled = false;
-    btn.textContent = PLACED ? 'Pay now' : 'Place order';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  var STEP = { 1: ['phone', 'name'], 2: ['line1', 'pincode', 'city', 'state', 'email', 'alt_phone'] };
+  function show(k, msg) {
+    var el = E[k], box = el.closest('.f'), p = box.querySelector('.fe');
+    if (!msg) { if (p) p.remove(); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); return; }
+    if (!p) { p = document.createElement('p'); p.className = 'fe'; p.id = 'e-' + k; box.append(p); }
+    p.textContent = msg; el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', p.id);
   }
-}
+  function check(n) {
+    var bad = STEP[n].filter(function (k) { var m = CHECK[k](); show(k, m); if (m) track('field_error', { field: k }); return m; });
+    if (bad.length) E[bad[0]].focus();
+    return !bad.length;
+  }
+  var told = {};
+  form.addEventListener('focusout', function (e) {
+    var k = e.target.name; if (!k || e.target.type === 'checkbox' || !e.target.value.trim()) return;
+    var msg = CHECK[k] ? CHECK[k]() : '';
+    if (told[k] !== !msg) { told[k] = !msg; track('field_done', { field: k, valid: !msg }); }
+    if (CHECK[k] && E[k].getAttribute('aria-invalid')) show(k, msg);
+  });
+  form.addEventListener('input', function (e) {
+    var k = e.target.name;
+    if (k === 'pincode') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    if (CHECK[k] && e.target.getAttribute('aria-invalid') && !CHECK[k]()) show(k, '');
+  });
 
-init();
+  // ── The two steps ──
+  function label() {
+    btn.textContent = placed ? 'Pay now' : step === 1 ? 'Continue' : cart ? 'Pay ' + FMT(cart.total) : 'Pay';
+    $('go').classList.toggle('pay', step === 2);
+    $('safe').textContent = step === 1 ? 'Pay by UPI, card, net banking or wallet on the next step. No login needed.' : 'Opens Cashfree’s secure payment page: UPI, card, net banking or wallet. We never see your card details.';
+  }
+  function go(n, quiet) {
+    step = n;
+    $('step1').hidden = n !== 1; $('step1done').hidden = $('step2').hidden = n !== 2;
+    $('whoName').textContent = val('name'); $('whoPhone').textContent = '+91 ' + ten(val('phone')).replace(/(\d{5})(\d{5})/, '$1 $2');
+    label();
+    if (quiet) return;
+    var h = $(n === 1 ? 'step1' : 'step2').querySelector('h2');
+    if (n === 2) { h.focus({ preventScroll: true }); $('step1done').scrollIntoView({ block: 'start' }); scrollBy(0, -80); } else E.phone.focus();
+  }
+  function openStep2(quiet) { go(2, quiet); if (!history.state || history.state.step !== 2) history.pushState({ step: 2 }, ''); }
+  addEventListener('popstate', function () { if (!placed) go(1); });
+  $('change').addEventListener('click', function () { if (history.state && history.state.step === 2) history.back(); else go(1); });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    if (step === 1) {
+      if (!check(1)) return;
+      track('phone_given');
+      // Saved so we can help with an unfinished order. The customer never waits for this.
+      post('/api/shop/checkout/start', { phone: ten(val('phone')), name: val('name'), whatsapp_ok: E.whatsapp_ok.checked, items: getCart(), visit: visitId(), test: testMode() }, { keepalive: true }).catch(function () {});
+      openStep2();
+    } else pay();
+  });
+
+  // ── Payment ──
+  var sdk;
+  function cashfree() {
+    if (typeof window.Cashfree === 'function') return Promise.resolve();
+    return sdk || (sdk = new Promise(function (ok, fail) {
+      var s = document.createElement('script');
+      s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.async = true; s.onload = ok;
+      s.onerror = function () { sdk = null; s.remove(); fail(new Error('The payment page didn’t load')); };
+      document.head.append(s);
+    }));
+  }
+  function problem(text) {
+    var box = $('err'); box.textContent = text;
+    if (placed) {
+      box.textContent = text.replace(/[.\s]+$/, '') + '. Your order ' + placed.order_number + ' is saved. Tap “Pay now” to try again, or ';
+      var a = document.createElement('a'); a.href = placed.tracking_url; a.textContent = 'open your order'; box.append(a, '.');
+    }
+    box.hidden = false; busy = btn.disabled = false; label();
+    box.scrollIntoView({ block: 'center' });
+  }
+  async function pay() {
+    $('err').hidden = true;
+    if (!placed) { track('place_order'); if (CHECK.phone() || CHECK.name()) { go(1); check(1); return; } if (!check(2)) return; }
+    busy = btn.disabled = true;
+    try {
+      // One order per checkout: tapping again after a payment problem pays for the same order
+      if (!placed) {
+        btn.textContent = 'Saving your order…';
+        var r = await post('/api/shop/orders', {
+          items: getCart(),
+          customer: { name: val('name'), email: val('email'), phone: ten(val('phone')), alt_phone: ten(val('alt_phone')) },
+          shipping_address: { line1: val('line1'), line2: val('line2'), city: val('city'), state: val('state'), pincode: val('pincode'), country: 'IN' },
+          payment_method: 'online', notes: val('notes'), visit: visitId(), test: testMode()
+        });
+        var body = await r.json().catch(function () { return {}; });
+        if (!r.ok || !body.ok) throw new Error(body.error || 'The order didn’t go through. Please try again.');
+        placed = body;
+        Array.prototype.forEach.call(E, function (x) { if (x !== btn) x.disabled = true; });
+        $('change').hidden = true;
+        try { sessionStorage.setItem(PLACED_KEY, JSON.stringify({ url: placed.tracking_url, at: Date.now() })); localStorage.removeItem(CART_KEY); } catch (e) {}
+        if (window.kniteUpdateCart) window.kniteUpdateCart();
+      }
+      btn.textContent = 'Opening payment…';
+      var got = await Promise.all([post('/api/shop/payment/create-order', { order_id: placed.order_id, order_key: placed.order_key }), cashfree()]);
+      var c = await got[0].json().catch(function () { return {}; });
+      if (!got[0].ok || !c.payment_session_id) throw new Error('We couldn’t open the payment page');
+      track('payment_opened');
+      var cf = await window.Cashfree({ mode: c.mode === 'production' ? 'production' : 'sandbox' });
+      await cf.checkout({ paymentSessionId: c.payment_session_id, redirectTarget: '_self' });   // full page, works on phones
+    } catch (e) { problem(e instanceof TypeError ? 'We couldn’t reach the server. Check your connection and try again' : e.message); }
+  }
+  // Came back with the phone's back button and the browser kept this page as it was
+  addEventListener('pageshow', function (e) { if (e.persisted && placed) problem('The payment isn’t finished yet'); });
+
+  // ── Signed-in customers ──
+  function fill(list) { Object.keys(list).forEach(function (k) { if (list[k] && !val(k)) E[k].value = list[k]; }); }
+  async function known(c) {
+    customer = c; $('gBox').hidden = true;
+    fill({ phone: c.phone, name: c.name, email: c.email });
+    try {
+      var r = await fetch('/api/shop/my-addresses', { credentials: 'include' }), list = r.ok ? await r.json() : [];
+      var a = list.find(function (x) { return x.is_default; }) || list[0];
+      if (a && !val('line1')) fill({ line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode }); else fill({ pincode: c.pincode });
+    } catch (e) {}
+    if (step === 1 && c.phone && c.name && ten(val('phone')) === ten(c.phone) && !CHECK.name()) openStep2(true);   // nothing left to ask in step 1
+  }
+  async function account() {
+    var me = {};
+    try { me = await (await fetch('/api/shop/me', { credentials: 'include' })).json(); } catch (e) {}
+    if (me.logged_in) return known(me.customer);
+    if (!me.google_client_id) return;
+    if (document.readyState === 'loading') await new Promise(function (ok) { document.addEventListener('DOMContentLoaded', ok, { once: true }); });
+    // Google doesn't allow signing in inside the Instagram and Facebook apps, so it isn't offered there
+    if (!window.kniteGoogle || kniteGoogle.inApp) return;
+    $('gBox').hidden = false;
+    kniteGoogle.button($('gBtn'), { clientId: me.google_client_id, onDone: function (d) { known(d.customer); }, onError: function () { $('gBox').hidden = true; } });
+  }
+
+  if (history.state && history.state.step) history.replaceState(null, '');   // page was refreshed: start at step 1
+  loadCart().then(cashfree).catch(function () {});   // the payment script comes last, ready by the time it is needed
+  account();
+})();
 </script>
 </body>
 </html>

@@ -45,6 +45,7 @@
     if (pin.length !== 6) return say('Enter a 6-digit pincode.', false);
     say('Checking…');
     fetch('/api/support/check-pincode?pincode=' + pin).then(function (r) { return r.json(); }).then(function (d) {
+      if (window.knTrack) window.knTrack('pincode_check', { result: !d.valid ? 'invalid' : d.serviceable ? 'available' : 'arranged' });
       if (!d.valid) return say('That pincode doesn’t look right. Please check it.', false);
       var place = esc([d.city, d.state].filter(Boolean).join(', ')) || pin;
       say((d.serviceable ? 'We install in ' + place + ' within 24 hours.' : 'We arrange installation in ' + place + ' through a local technician and confirm your slot when you book.') +
