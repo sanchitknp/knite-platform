@@ -1,6 +1,6 @@
 # Knite project context
 
-Last updated: 25 October 2026 (India time).
+Last updated: 28 December 2026 (India time).
 
 This is the shared handoff document for contributors. Read it before planning or changing the platform. Keep current facts here and append completed work to the activity log below. The older README describes the initial MVP and is not a complete description of production.
 
@@ -76,6 +76,13 @@ The project includes a GCP Compose overlay and an older AWS deployment path. Con
 
 An authorized deployment inspection was completed on 25 October 2026. This public document records its scope without publishing infrastructure details. Deployment verification does not establish parity for files that were not compared.
 
+### Direct shop checkout
+
+- Checkout is guest checkout: name, phone, email and address are collected on `/checkout.html`; no OTP or login. Payment is online only (Cashfree).
+- Do not turn a typed phone number into a signed-in session. Order history, saved addresses and profile still require the OTP login, because they expose personal data.
+- Guests prove access to an order by order id + matching phone (tracking, payment, payment verification, invoice). Unpaid guest orders are capped at 5 per phone per hour because placing an order reserves stock.
+- The account sign-in page (`/login.html`) still depends on OTP delivery.
+
 ## Open items before deployment changes
 
 - Confirm recovery procedures for both database records and filesystem evidence before deployment changes.
@@ -99,3 +106,15 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Added this document as the canonical team handoff and linked it from the README.
 - Defined the ongoing update convention above so investigations and changes travel with the repository.
 - Validation: documentation diff and whitespace checks; no runtime changes or deployment required.
+
+### 28 December 2026 — Guest checkout (OTP removed from checkout)
+
+- Why: WhatsApp OTP was reported as not arriving, and checkout required an OTP login, so customers could not buy.
+- Cart and checkout no longer redirect to login. Order, payment-create and payment-verify endpoints accept guests (order id + matching phone).
+- Payment verification now looks orders up in Cashfree by our order number, not Cashfree's internal id. A failed payment start can be retried without creating a second order.
+- Guest name/email are validated; customer text is escaped in the order page and admin orders table.
+- Validation: end-to-end browser run on a local PostgreSQL database with a simulated Cashfree API (guest, signed-in, retry, wrong phone, order cap, invoice).
+- Finding: Meta accepts the `knite_login_otp` template but codes were not being used by customers, and SMS OTP is not configured. Order confirmations use the `service` WhatsApp line, which is a Meta test number and rejects customer numbers.
+- Finding: the deployed site is newer than both `master` and `feat/seller-service-portal`. Never deploy a branch over it; apply changes to the deployed files, and bring the deployed code back into the repository.
+- Deployment: applied to the deployed site on 28 December 2026 by patching the deployed files (previous versions backed up on the server). Verified cart to checkout form without login, and that order history and addresses still return 401. A live payment by a guest has not been tested yet.
+- Remaining: restore OTP delivery for account sign-in; move order confirmations to a real WhatsApp number.
