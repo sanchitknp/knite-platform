@@ -172,15 +172,8 @@ function updateQty(slug, delta){
 function removeItem(slug){
   setCart(getCart().filter(i => i.slug !== slug));
 }
-async function goCheckout(){
-  try {
-    const r = await fetch('/api/shop/me', { credentials:'include' });
-    const d = await r.json();
-    if (!d.logged_in) {
-      window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
-      return;
-    }
-  } catch {}
+function goCheckout(){
+  // Guest checkout: phone number is collected on the checkout form, no OTP/login needed
   window.location.href = '/checkout.html';
 }
 

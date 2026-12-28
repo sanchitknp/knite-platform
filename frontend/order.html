@@ -87,6 +87,7 @@
 
 <script>
 const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const STATUS_FLOW = [
   { key: 'pending',    label: 'Order Placed' },
@@ -116,7 +117,7 @@ async function init(){
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_id: parseInt(id, 10) }),
+        body: JSON.stringify({ order_id: parseInt(id, 10), phone }),
       });
     } catch {}
   }
@@ -176,12 +177,14 @@ function render(order, isNew){
   }).join('');
 
   document.getElementById('root').innerHTML = `
-    ${isNew ? `<div class="new-banner">🎉 <strong>Thank you for your order!</strong> A confirmation has been sent to your WhatsApp.</div>` : ''}
+    ${!isNew ? '' : (order.payment_status === 'paid' || order.payment_method === 'cod')
+      ? `<div class="new-banner">🎉 <strong>Thank you for your order!</strong> Save this page's link to track it any time.</div>`
+      : `<div class="new-banner" style="background:#fef3c7;border-color:#fcd34d;color:#92400e">⚠️ <strong>Payment not completed yet.</strong> If money was deducted it will show here shortly, otherwise WhatsApp us on +91 91960 68335 to complete your order.</div>`}
 
     <div class="hero">
       <div class="num">ORDER ${order.order_number}</div>
       <h1>${cancelled ? 'Order Cancelled' : (status === 'delivered' ? 'Delivered ✓' : 'Order in Progress')}</h1>
-      <div class="badge">${order.payment_method === 'cod' ? 'Cash on Delivery' : order.payment_method.toUpperCase()} · ${order.payment_status}</div>
+      <div class="badge">${order.payment_method === 'cod' ? 'Cash on Delivery' : esc(order.payment_method).toUpperCase()} · ${order.payment_status}</div>
     </div>
 
     ${cancelled ? '' : `
@@ -230,11 +233,11 @@ function render(order, isNew){
     <div class="card">
       <h2>Shipping Address</h2>
       <div class="addr">
-        <strong>${addr.full_name || order.customer_name}</strong>
-        ${addr.line1 || ''}${addr.line2 ? '<br>'+addr.line2 : ''}<br>
-        ${addr.city || ''}, ${addr.state || ''} ${addr.pincode || ''}<br>
+        <strong>${esc(addr.full_name || order.customer_name)}</strong>
+        ${esc(addr.line1)}${addr.line2 ? '<br>'+esc(addr.line2) : ''}<br>
+        ${esc(addr.city)}, ${esc(addr.state)} ${esc(addr.pincode)}<br>
         +91 ${order.customer_phone}<br>
-        ${order.customer_email}
+        ${esc(order.customer_email)}
       </div>
     </div>
 
@@ -249,10 +252,11 @@ init();
 
 async function downloadInvoice(orderId) {
   try {
-    const r = await fetch(`/api/shop/my-orders/${orderId}/invoice`, { credentials: 'include' });
+    const phone = new URLSearchParams(window.location.search).get('phone') || '';
+    const r = await fetch(`/api/shop/orders/${orderId}/invoice?phone=${encodeURIComponent(phone)}`, { credentials: 'include' });
     const data = await r.json();
     if (!r.ok || !data.invoice_url) {
-      alert(data.error || 'Could not generate invoice. Please log in and try again.');
+      alert(data.error || 'Could not generate invoice. Please try again.');
       return;
     }
     window.open(data.invoice_url, '_blank', 'noopener');

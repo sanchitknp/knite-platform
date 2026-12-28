@@ -2858,12 +2858,12 @@ async function loadShopOrders() {
             <tr style="border-top:1px solid #1a3a5c">
               <td style="padding:12px 8px;font-family:monospace;font-size:11px;color:#00d4aa">${o.order_number}</td>
               <td style="padding:12px 8px">
-                <div>${o.customer_name}</div>
-                <div style="color:#6a8aa8;font-size:11px">+91 ${o.customer_phone} · ${o.customer_email}</div>
+                <div>${_esc(o.customer_name)}</div>
+                <div style="color:#6a8aa8;font-size:11px">+91 ${_esc(o.customer_phone)} · ${_esc(o.customer_email)}</div>
               </td>
               <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
               <td style="padding:12px 8px;color:#9ec1d8">
-                ${o.payment_method.toUpperCase()}
+                ${_esc(o.payment_method).toUpperCase()}
                 <div style="font-size:10px;color:#6a8aa8">${o.payment_status}</div>
               </td>
               <td style="padding:12px 8px">
