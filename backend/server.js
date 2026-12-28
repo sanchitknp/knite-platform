@@ -23,6 +23,7 @@ const partner = require('./src/controllers/partnerController');
 const insights = require('./src/controllers/insightsController');
 const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
+const callback      = require('./src/controllers/callbackController');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
@@ -317,6 +318,9 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
 
   res.json({ ok: true, id: lead.id });
 });
+
+// "Call me back" on product pages (see ask() in frontend/insights.js)
+app.post('/api/website/callback', rateLimit({ max: 40, minutes: 10 }), callback.request);
 
 // ─────────────────────────────────────────────
 // SUPPORT — public endpoints for /support page (no auth)
@@ -1031,6 +1035,7 @@ async function start() {
         created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
     await db.query(`CREATE INDEX IF NOT EXISTS website_leads_created_idx ON website_leads (created_at DESC)`);
+    await callback.ensureSchema();
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] website_leads:', err.message);
   }
