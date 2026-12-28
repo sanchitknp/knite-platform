@@ -1,5 +1,5 @@
 /* KNITE visits, clicks, reading time and checkout steps, shown in Admin > Website Clicks.
-   First party only. Never sends names, phone numbers, addresses or anything typed into a form.
+   First party only. Visit records never hold names, phone numbers, addresses or anything typed into a form.
    A visit id is random and is replaced after 30 minutes without activity. The visitor id is random too and tells a returning visitor from a new one.
    Other pages report a step with  knTrack('checkout_start', { total: 4399 })  and what may be sent is listed in insightsController.js. */
 (function () {
@@ -198,7 +198,7 @@
     push({ type: 'rage_tap', area: areaOf(e.target), label: personal ? (el && el.id === 'btn' ? 'Pay or continue button' : '') : el ? textOf(el) : 'Not a button' + (e.target.closest('[data-section]') ? ', in ' + e.target.closest('[data-section]').dataset.section.replace(/_/g, ' ') : ''), product: here });
   }, true);
 
-  // ── "What's stopping you from buying today?" Once per visitor, after 40 seconds of reading a product without tapping Buy or Add ──
+  // ── "What's stopping you from buying today?" Once per visitor, after 40 seconds of reading a product without tapping Buy or Add. Then "Want a call back?" ──
   var bought = false;
   function ask() {
     try { if (page !== '/product' || !here || bought || localStorage.getItem('kn_poll') || JSON.parse(localStorage.getItem('knite_cart_v1') || '[]').length) return; localStorage.setItem('kn_poll', '1'); } catch (e) { return; }
@@ -207,17 +207,52 @@
     css.textContent = '#knAsk{position:fixed;z-index:890;right:20px;bottom:20px;width:360px;max-width:calc(100vw - 24px);background:#fff;color:#0a1628;border:1px solid #e4e7eb;border-radius:16px;box-shadow:0 16px 40px rgba(10,22,40,.18);padding:14px 16px 16px;font:15px/1.4 Inter,system-ui,sans-serif;transition:bottom .2s}' +
       '#knAsk>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#knAsk b{font-weight:600}#knAsk .x{border:0;background:none;width:44px;height:44px;margin:-6px -10px -6px 0;font-size:22px;color:#55606e;cursor:pointer}' +
       '#knAsk .a{display:grid;grid-template-columns:1fr 1fr;gap:8px}#knAsk .a button{min-height:44px;border:1.5px solid #c8ced6;border-radius:12px;background:#fff;color:inherit;font:500 14px/1.25 Inter,system-ui,sans-serif;padding:6px 10px;cursor:pointer}#knAsk .a button:hover{border-color:#0a1628}' +
+      '#knAsk b:focus{outline:0}#knAsk p{margin:0 0 12px;color:#3d4856}#knAsk label{display:block;font-weight:500;font-size:14px;margin-bottom:6px}#knAsk .n{display:flex;align-items:center;border:1.5px solid #8b95a1;border-radius:12px;overflow:hidden}#knAsk .n:focus-within{border-color:#0a1628;box-shadow:0 0 0 3px rgba(10,22,40,.12)}#knAsk .n span{padding-left:14px;color:#55606e}' +
+      '#knAsk input{flex:1;min-width:0;height:48px;border:0;outline:0;background:none;color:inherit;font:500 17px Inter,system-ui,sans-serif;padding:0 12px 0 8px}#knErr{color:#b42318;font-size:14px}#knErr:not(:empty){margin-top:6px}' +
+      '#knAsk.typing p,#knAsk.typing small{display:none}#knAsk form>button{width:100%;height:48px;margin-top:10px;border:0;border-radius:12px;background:#0a1628;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}#knAsk form>button:disabled{opacity:.6}#knAsk small{display:block;margin-top:8px;color:#55606e;font-size:13px}' +
       '@media (max-width:760px){#knAsk{left:12px;right:12px;bottom:12px;width:auto}}';
-    box.id = 'knAsk'; box.setAttribute('aria-label', 'One question');
+    box.id = 'knAsk'; box.setAttribute('aria-label', 'One question'); box.setAttribute('data-clarity-mask', 'true');
     box.innerHTML = '<div><b>What’s stopping you from buying today?</b><button type="button" class="x" aria-label="Close">×</button></div><div class="a">' + A.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    // Always above the Buy now bar
-    function place() { var on = bar && bar.classList.contains('on'); box.style.bottom = on ? bar.offsetHeight + 10 + 'px' : ''; }
-    function close() { box.remove(); if (watch) watch.disconnect(); }
+    // Always above the Buy now bar, and above the keyboard while they type
+    var view = window.visualViewport;
+    function place() {
+      var on = bar && bar.classList.contains('on'), keys = view && view.scale < 1.05 ? innerHeight - view.height - view.offsetTop : 0;
+      box.classList.toggle('typing', keys > 120);       // less text, so the box and its button fit above the keyboard
+      box.style.bottom = keys > 120 ? Math.round(keys) + 10 + 'px' : on ? bar.offsetHeight + 10 + 'px' : '';
+    }
+    if (view) { view.addEventListener('resize', place); view.addEventListener('scroll', place); }
+    function close() { box.remove(); if (watch) watch.disconnect(); if (view) { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); } }
     var watch = bar && new MutationObserver(place); if (watch) watch.observe(bar, { attributes: true, attributeFilter: ['class'] });
     box.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.a) { push({ type: 'poll_answer', product: here, data: { answer: b.dataset.a } }); flush(); box.innerHTML = '<div style="margin:0"><b>Thank you, that helps us.</b></div>'; setTimeout(close, 2500); } else close();
+      var b = e.target.closest('button'); if (!b || b.type === 'submit') return;
+      if (b.dataset.a) { push({ type: 'poll_answer', product: here, data: { answer: b.dataset.a } }); flush(); offer(b.dataset.a); } else close();
     });
+    // After the answer: leave a number and we call back. The number goes to Admin > Website Leads, never into the visit records.
+    function offer(answer) {
+      var about = { price: 'the price', installation: 'installation and its cost', warranty: 'coverage and service', trust: 'any question about KNITE', comparing: 'comparing your options', looking: 'any question you have' }[answer];
+      box.setAttribute('aria-label', 'Call back');
+      box.innerHTML = '<div><b tabindex="-1">Want a call back?</b><button type="button" class="x" aria-label="Close">×</button></div><p>Leave your number and our team will help you with ' + about + '.</p>' +
+        '<form novalidate><label for="knTel">Mobile number</label><div class="n"><span>+91</span><input id="knTel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" aria-describedby="knErr"></div><div id="knErr" role="alert"></div><button type="submit">Call me back</button></form><small>We call every day, 9 am to 7 pm.</small>';
+      var form = box.querySelector('form'), tel = box.querySelector('input'), err = box.querySelector('#knErr'), go = form.querySelector('button');
+      if (device === 'computer') tel.focus(); else box.querySelector('b').focus({ preventScroll: true });      // on a phone, no keyboard until they tap the box
+      function fail(m) { err.textContent = m; tel.setAttribute('aria-invalid', 'true'); go.disabled = false; go.textContent = 'Call me back'; }
+      tel.addEventListener('input', function () { err.textContent = ''; tel.removeAttribute('aria-invalid'); });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault(); if (go.disabled) return;
+        var n = tel.value.replace(/\D/g, '').replace(/^(?:0|91)(?=\d{10}$)/, '');
+        if (!/^[6-9]\d{9}$/.test(n)) { fail('Enter a valid 10-digit mobile number.'); tel.focus(); return; }
+        go.disabled = true; go.textContent = 'Sending…';
+        fetch('/api/website/callback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: n, answer: answer, product: here, visit: visit.id, test: TEST }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return r.ok ? null : d.error || 'Could not send. Please try again.'; }); }, function () { return 'No connection. Please try again.'; })
+          .then(function (m) {
+            if (m) return fail(m);
+            push({ type: 'callback_request', product: here }); flush();
+            box.innerHTML = '<div role="status"><b>Thank you. We’ll call you on ' + n.slice(0, 5) + '&nbsp;' + n.slice(5) + '.</b><button type="button" class="x" aria-label="Close">×</button></div><p style="margin:0">Our team calls every day, 9 am to 7 pm.</p>';
+            setTimeout(close, 8000);
+          });
+      });
+      place();
+    }
     function put() {
       if (bought) return;
       if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { setTimeout(put, 3000); return; }   // not while they are typing
