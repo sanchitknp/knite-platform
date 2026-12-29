@@ -461,6 +461,17 @@
     .nr-t .nr-g + tr { border-top: 0; padding-top: 4px; }
     .nr-t .nr-e td { padding: 0; }
   }
+  .cp-g { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; padding: 20px; }
+  .cp-g .form-group { min-width: 150px; } .cp-g .form-group label { text-transform: none; font-size: 13px; }
+  .cp-g .form-group input:disabled, .cp-g .form-group select:disabled { opacity: .55; }
+  .cp-h { font-size: 12px; color: #90a4ae; } .cp-n { margin-bottom: 14px; color: #ffcc80; font-size: 13px; line-height: 1.5; }
+  .cp-t { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; } .cp-t input, .cp-pick input { width: 18px; height: 18px; accent-color: #00d4aa; flex: none; }
+  .cp-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; margin: -4px 0 16px; } .cp-pick[hidden] { display: none; } .cp-pick label { display: flex; align-items: center; gap: 9px; min-height: 36px; font-size: 13px; cursor: pointer; }
+  .cp-p { background: #0d1f2d; border: 1px solid #1a3a5c; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; } .cp-p h4 { font-size: 14px; margin-bottom: 8px; }
+  .cp-p table { width: 100%; border-collapse: collapse; font-size: 13px; } .cp-p th { text-align: left; font-size: 12px; color: #90a4ae; font-weight: 500; padding: 4px 0; text-transform: none; letter-spacing: 0; background: none; } .cp-p td { padding: 5px 0; border: 0; border-top: 1px solid #16324c; }
+  .cp-p :is(th, td):not(:first-child) { text-align: right; padding-left: 10px; white-space: nowrap; } .cp-w, .cp-bad { color: #ffcc80; } .cp-w { font-size: 13px; margin-bottom: 8px; } .cp-e { color: #ef9a9a; font-size: 14px; } .cp-e:not(:empty) { margin-bottom: 12px; }
+  @media (max-width: 480px) { .cp-g .form-group:has([type=datetime-local]) { min-width: 100%; } }
+  @media (max-width: 1000px) { .cp-g { grid-template-columns: minmax(0, 1fr); padding: 16px; } .cp-g input:not([type=checkbox]), .cp-g select { font-size: 16px !important; } }
 </style>
 </head>
 <body>
@@ -487,6 +498,7 @@
     <div class="nav-h">Website</div>
     <button class="nav-item" data-s="shop-orders"><svg><use href="#i-cart"/></svg>Shop Orders</button>
     <button class="nav-item" data-s="shop-products"><svg><use href="#i-box"/></svg>Shop Products</button>
+    <button class="nav-item" data-s="coupons"><svg><use href="#i-ticket"/></svg>Coupons</button>
     <button class="nav-item" data-s="checkout-leads"><svg><use href="#i-cart"/></svg>Unfinished Checkouts</button>
     <button class="nav-item" data-s="website-leads"><svg><use href="#i-mail"/></svg>Website Leads</button>
     <button class="nav-item" data-s="reviews"><svg><use href="#i-mail"/></svg>Reviews</button>
@@ -911,6 +923,18 @@
     </div>
   </div>
 
+  <!-- COUPONS -->
+  <div class="section" id="section-coupons">
+    <div class="page-title">Coupons</div>
+    <div class="page-subtitle">Discount codes for knite.in. A coupon counts as used by a paid online order or a cash on delivery order that isn’t cancelled. TEST orders don’t count.</div>
+    <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn btn-primary" id="cp-new" onclick="editCoupon()">New coupon</button>
+      <button class="btn btn-secondary" onclick="loadCoupons()">Refresh</button>
+    </div>
+    <div id="couponForm"></div>
+    <div class="card"><div class="card-header"><span class="title" id="cp-count">Coupons</span></div><div class="card-body" id="couponsTable"><div class="loading">Loading...</div></div></div>
+  </div>
+
   <!-- SHOP ORDERS -->
   <div class="section" id="section-shop-orders">
     <div class="page-title">Shop Orders</div>
@@ -1117,6 +1141,7 @@ function renderSection(name) {
     coverage: loadCoverage,
     nearest: () => { if (!window._assignTarget && innerWidth > 820) document.getElementById('nearUrl').focus(); },
     'shop-products': loadShopProducts,
+    coupons: loadCoupons,
     'shop-orders': loadShopOrders,
   };
   if (loaders[name]) loaders[name]();
@@ -4163,6 +4188,104 @@ async function updateProductField(id, field, value) {
   }
 }
 
+// ── Coupons ──
+let _coupons = [], _cpProducts = null, _cpEdit = null;
+const CP_ON = { all: 'All products', purifiers: 'All purifiers', spares: 'All spares', picked: 'Products I pick' };
+const _inr = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+// Dates are typed and shown in Indian time, wherever the computer is
+const _istBox = d => new Date(new Date(d).getTime() + 19800000).toISOString().slice(0, 16);
+const _istDay = d => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+async function loadCoupons() {
+  const box = document.getElementById('couponsTable');
+  try {
+    const [r, p] = await Promise.all([fetch(`${API}/api/admin/shop/coupons`), fetch(`${API}/api/admin/shop/products`)]);
+    if (!r.ok || !p.ok) throw new Error('error ' + (r.ok ? p : r).status);
+    _coupons = await r.json(); _cpProducts = (await p.json()).filter(x => x.is_active);
+    document.getElementById('cp-count').textContent = `Coupons (${_coupons.length})`;
+    if (!_coupons.length) { box.innerHTML = '<div class="loading">No coupons yet. Press New coupon to make the first one.</div>'; return; }
+    const badge = { on: ['green', 'On'], scheduled: ['orange', 'Scheduled'], off: ['red', 'Off'], ended: ['red', 'Ended'], 'used up': ['red', 'Used up'] };
+    const name = id => (_cpProducts.find(x => x.id === id) || {}).name || 'Product ' + id;
+    box.innerHTML = `<table class="t2"><thead><tr><th>Coupon</th><th>Works on</th><th>Dates</th><th>Limits</th><th>Used</th><th>Status</th></tr></thead><tbody>${_coupons.map(c => `<tr>
+      <td><span class="nm">${_esc(c.code)}</span><div>${c.kind === 'percent' ? Number(c.value) + '% off' : _inr(c.value) + ' off'}${c.max_off ? `, up to ${_inr(c.max_off)}` : ''}</div><div class="mut">${c.is_public ? 'Shown on the site' : 'Private code'}</div></td>
+      <td style="max-width:260px">${c.scope === 'picked' ? c.product_ids.map(i => _esc(name(i))).join('<br>') : CP_ON[c.scope]}</td>
+      <td style="white-space:nowrap">${_istDay(c.starts_at)}<div class="mut">to ${_istDay(c.ends_at)}</div></td>
+      <td>${c.per_phone ? `${c.per_phone} per mobile number` : 'Any number per customer'}<div class="mut">${[c.total_uses && `${c.total_uses} in total`, c.min_spend && `${_inr(c.min_spend)} or more`, c.online_only && 'Online payment only'].filter(Boolean).join('<br>')}</div></td>
+      <td>${c.uses} order${c.uses === 1 ? '' : 's'}${c.uses ? `<div class="mut">${_inr(c.sales)} sales, ${_inr(c.given)} discount</div>` : ''}${c.waiting ? `<div class="mut">${c.waiting} not paid yet</div>` : ''}</td>
+      <td><span class="badge badge-${badge[c.state][0]}">${badge[c.state][1]}</span><div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="rb" onclick="editCoupon(${c.id})">Edit</button>${c.state === 'ended' ? '' : `<button class="rb" onclick="switchCoupon(${c.id},${!c.is_active})">${c.is_active ? 'Switch off' : 'Switch on'}</button>`}${c.orders ? '' : `<button class="rb" onclick="dropCoupon(${c.id},this)">Delete</button>`}</div></td>
+    </tr>`).join('')}</tbody></table>`;
+  } catch (e) { box.innerHTML = `<div class="loading">Could not load the coupons (${_esc(e.message)}). Press Refresh to try again.</div>`; }
+}
+async function _couponSave(path, method, body) {
+  const r = await fetch(`${API}/api/admin/shop/coupons${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Could not save the coupon');
+}
+async function switchCoupon(id, on) {
+  try { await _couponSave('/' + id, 'PATCH', { is_active: on }); showToast(on ? 'Coupon switched on' : 'Coupon switched off'); } catch (e) { showToast(e.message); }
+  loadCoupons();
+}
+async function dropCoupon(id, b) {
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; }
+  try { await _couponSave('/' + id, 'DELETE'); showToast('Coupon deleted'); } catch (e) { showToast(e.message); }
+  loadCoupons();
+}
+async function editCoupon(id) {
+  if (!_cpProducts) { await loadCoupons(); if (!_cpProducts) return; }
+  const c = _coupons.find(x => x.id === id) || { code: '', kind: 'percent', value: '', scope: 'all', product_ids: [], starts_at: null, per_phone: 1, is_public: true };
+  _cpEdit = id || null;
+  const today = _istBox(Date.now()).slice(0, 10), locked = c.orders > 0, off = locked ? ' disabled' : '';
+  const f = (label, html, hint) => `<div class="form-group"><label>${label}</label>${html}${hint ? `<span class="cp-h">${hint}</span>` : ''}</div>`;
+  const num = (k, label, hint, dis) => f(label, `<input id="cp-${k}" type="number" min="1" step="1" inputmode="numeric" aria-label="${label}" value="${c[k] == null ? '' : Number(c[k])}"${dis ? off : ''}>`, hint);
+  document.getElementById('couponForm').innerHTML = `<div class="card"><div class="card-header"><span class="title">${id ? 'Edit ' + _esc(c.code) : 'New coupon'}</span><button class="rb" onclick="closeCoupon()">Close</button></div><div class="card-body cp-g" oninput="couponPreview()" onchange="couponPreview()">
+    <div>
+      ${locked ? '<p class="cp-n">Orders already use this coupon. You can change its end date, limits and whether it shows on the site. For anything else, switch it off and make a new one.</p>' : ''}
+      <div class="form-row">${f('Code', `<input id="cp-code" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase" aria-label="Code" placeholder="NEWYEAR5" value="${_esc(c.code)}"${off}>`, 'Letters and numbers. A code that starts with TEST works only in test mode.')}</div>
+      <div class="form-row">
+        ${f('Discount', `<select id="cp-kind" aria-label="Kind of discount"${off}><option value="percent">Percent off</option><option value="flat"${c.kind === 'flat' ? ' selected' : ''}>Rupees off the order</option></select>`)}
+        ${num('value', 'How much', '', true)}
+        <div id="cp-maxbox" style="display:contents">${num('max_off', 'At most ₹ (optional)', '', true)}</div></div>
+      <div class="form-row">${f('Works on', `<select id="cp-scope" aria-label="Works on"${off}>${Object.entries(CP_ON).map(([k, v]) => `<option value="${k}"${c.scope === k ? ' selected' : ''}>${v}</option>`).join('')}</select>`)}</div>
+      <div id="cp-pick" class="cp-pick" hidden>${_cpProducts.map(p => `<label><input type="checkbox" value="${p.id}"${c.product_ids.includes(p.id) ? ' checked' : ''}${off}> ${_esc(p.name)}</label>`).join('')}</div>
+      <div class="form-row">
+        ${f('Starts (Indian time)', `<input id="cp-starts_at" type="datetime-local" aria-label="Starts" value="${c.starts_at ? _istBox(c.starts_at) : today + 'T00:00'}"${off}>`)}
+        ${f('Ends (Indian time)', `<input id="cp-ends_at" type="datetime-local" aria-label="Ends" value="${c.ends_at ? _istBox(c.ends_at) : today + 'T23:59'}">`, 'It works through this minute.')}</div>
+      <div class="form-row">${num('per_phone', 'Uses per mobile number', 'Empty means no limit.')}${num('total_uses', 'Total uses (optional)')}${num('min_spend', 'Minimum order ₹ (optional)', '', true)}</div>
+      <label class="cp-t"><input type="checkbox" id="cp-online_only"${c.online_only ? ' checked' : ''}${off}> Online payment only, not cash on delivery</label>
+      <label class="cp-t"><input type="checkbox" id="cp-is_public"${c.is_public ? ' checked' : ''}> Show it on the home page, product pages and cart</label>
+    </div>
+    <div><div class="cp-p" id="cp-preview"></div>
+      <div id="cp-err" role="alert" class="cp-e"></div>
+      <button class="btn btn-primary" id="cp-save" onclick="saveCoupon()">${id ? 'Save changes' : 'Create coupon'}</button></div>
+  </div></div>`;
+  couponPreview(); document.getElementById('couponForm').scrollIntoView({ block: 'start' }); if (!id) document.getElementById('cp-code').focus({ preventScroll: true });
+}
+function closeCoupon() { document.getElementById('couponForm').innerHTML = ''; _cpEdit = null; }
+function couponValues() {
+  const v = k => document.getElementById('cp-' + k), o = {};
+  for (const k of ['code', 'kind', 'value', 'max_off', 'scope', 'starts_at', 'ends_at', 'per_phone', 'total_uses', 'min_spend']) o[k] = v(k).value.trim();
+  o.online_only = v('online_only').checked; o.is_public = v('is_public').checked;
+  o.product_ids = [...document.querySelectorAll('#cp-pick input:checked')].map(x => Number(x.value));
+  return o;
+}
+// The price of each product with this coupon, so a wrong number stands out before it is saved
+function couponPreview() {
+  const o = couponValues(), n = Number(o.value), pct = o.kind === 'percent';
+  document.getElementById('cp-pick').hidden = o.scope !== 'picked';
+  document.getElementById('cp-maxbox').style.display = pct ? 'contents' : 'none';
+  const list = _cpProducts.filter(p => o.scope === 'all' || (o.scope === 'picked' ? o.product_ids.includes(p.id) : (p.category === 'Spares') === (o.scope === 'spares')));
+  let big = 0;
+  const rows = list.map(p => {
+    const was = Number(p.selling_price); let off = pct ? Math.round(was * n / 100) : n; if (pct && o.max_off) off = Math.min(off, Number(o.max_off));
+    const small = o.min_spend && was < Number(o.min_spend), now = was - off; if (n > 0 && !small && off > was * 0.2) big++;
+    return `<tr><td>${_esc(String(p.name).replace(/^Knite /, ''))}</td><td>${_inr(was)}</td><td>${!(n > 0) ? '–' : small ? 'Below minimum' : now < 1 ? '<b class="cp-bad">Below ₹1</b>' : `<b>${_inr(now)}</b>`}</td></tr>`;
+  }).join('');
+  document.getElementById('cp-preview').innerHTML = `<h4>Price for one, with this coupon</h4>${big ? `<p class="cp-w">More than 20% off on ${big} product${big === 1 ? '' : 's'}. Check the discount.</p>` : ''}${list.length ? `<table><thead><tr><th>Product</th><th>Now</th><th>With coupon</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="mut">Pick at least one product.</p>'}`;
+}
+async function saveCoupon() {
+  const b = document.getElementById('cp-save'), err = document.getElementById('cp-err'); err.textContent = ''; b.disabled = true;
+  try { await _couponSave(_cpEdit ? '/' + _cpEdit : '', _cpEdit ? 'PATCH' : 'POST', couponValues()); showToast(_cpEdit ? 'Coupon saved' : 'Coupon created'); closeCoupon(); loadCoupons(); }
+  catch (e) { err.textContent = e.message + '.'; b.disabled = false; }
+}
+
 // ── Shop Orders ──
 const soPay = o => o.payment_method === 'cod'
   ? ['Cash on delivery', o.payment_status === 'paid' ? 'Cash received' : o.status === 'cancelled' ? 'Cancelled' : 'Collect ₹' + Number(o.total_amount).toLocaleString('en-IN')]
@@ -4208,7 +4331,7 @@ async function loadShopOrders() {
                 <div>${_esc(o.customer_name)}</div>
                 <div style="color:#90a4ae;font-size:11px">+91 ${_esc(o.customer_phone)}${o.alt_phone ? ' · alternate +91 ' + _esc(o.alt_phone) : ''}${o.customer_email ? ' · ' + _esc(o.customer_email) : ''}</div>
               </td>
-              <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}</td>
+              <td style="padding:12px 8px;font-weight:600">${FMT(o.total_amount)}${o.coupon_code ? `<div style="font-weight:400;font-size:12px;color:#90a4ae">${_esc(o.coupon_code)} −${FMT(o.discount_amount)}</div>` : ''}</td>
               <td style="padding:12px 8px;color:#9ec1d8">
                 ${soPay(o)[0]}
                 <div style="font-size:12px;color:${o.payment_status === 'paid' ? '#10b981' : o.status !== 'cancelled' && o.payment_method === 'cod' ? '#fbbf24' : '#90a4ae'}">${soPay(o)[1]}</div>
@@ -4303,6 +4426,7 @@ async function viewShopOrder(id) {
       <div id="soCourier"><h4 class="so-h">Courier</h4><div class="so-note">Loading…</div></div>
       <h4 class="so-h">Order</h4>
       ${line('Items', (o.items || []).map(i => `${_esc(i.product_name)} × ${Number(i.quantity)} <i>${FMT(i.line_total)}</i>`).join('<br>'))}
+      ${line('Coupon', o.coupon_code && `${_esc(o.coupon_code)} <i>−${FMT(o.discount_amount)}, already taken off</i>`)}
       ${line('Total', FMT(o.total_amount) + ` <i>includes ${FMT(o.tax_amount)} GST</i>`)}
       ${line('Payment', `<span id="soPayTxt">${_esc(soPay(o).join(', '))}</span>`)}
       ${line('Status', `<span id="soStatusTxt">${_esc(_cap(o.status))}</span>`)}

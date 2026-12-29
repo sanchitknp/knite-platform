@@ -249,3 +249,9 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - The order details open in a window with Copy buttons instead of a browser alert. Shadowfax can be booked from the same window. Checked with the real API: token, tracking, linking and label. Price and booking are only tested against a stand-in so far.
 - (`infra/shadowfax-token.sh`) The production token is entered on the server with `sudo bash /home/sanchit.agrawal/knite-tools/shadowfax-token.sh`. It asks for the token (hidden), checks it without booking anything, saves it in `.env` and restarts the site.
 - Deployment: live on knite.in since 28 December 2026, night (4 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/shadowfax-20261228/rollback.sh`. A fix the same night (2 files, linking and cancelled parcels) has its own undo in `shadowfax2-20261228`; run that one first.
+
+## Coupons (Admin > Coupons)
+- `shop_coupons` holds the codes; `backend/src/controllers/couponController.js` has every rule. The discount is taken off each order line before GST, so `total_amount`, the invoice and the cash amount already include it. Never subtract `discount_amount` again.
+- The server works the coupon out again when the order is placed, and checks it before an unpaid order is paid or changed to cash.
+- Codes that start with TEST work only in test mode. TEST orders don't count towards limits.
+- `frontend/coupon.js` is the one coupon box used by both the cart and the checkout.

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../db');
 const { homesBadge, cardProof, ratingOf } = require('../data/homesBadge');
+const coupons = require('./couponController');
 
 const SITE = 'https://knite.in';
 const TTL_MS = 60 * 1000;
@@ -235,7 +236,9 @@ module.exports = function seoPages(frontendPath) {
       itemListElement: purifiers.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: nice(p), url: SITE + productUrl(p) })) };
     const org = { '@context': 'https://schema.org', '@type': 'Organization', name: 'KNITE', legalName: 'Axios Enterprise LLP', url: `${SITE}/`, logo: `${SITE}/icon-512.png`,
       sameAs: ['https://www.instagram.com/knite.india/', STORE], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+91-91960-68335', email: 'support@knite.in', areaServed: 'IN' } };
-    send(res, fill(read('index.html'), list, isTest(req)).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
+    const offer = await coupons.siteOffer();
+    const bar = offer ? `<a class="offer" href="#products" data-track="Offer bar"><b>${esc(offer.title)}</b> <span>Use code <b>${esc(offer.code)}</b>${offer.terms ? ` ${esc(offer.terms)}` : ''}, until ${esc(offer.until)}</span></a>` : '';
+    send(res, fill(read('index.html'), list, isTest(req)).replace('<!--SSR:offer-->', () => bar).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
   }
 
   // GET /shop, /find, /about, /contact, /faq, /review
@@ -295,7 +298,7 @@ module.exports = function seoPages(frontendPath) {
     const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: spare ? 'Spares' : 'Purifiers', item: `${SITE}/shop` }, { '@type': 'ListItem', position: 3, name, item: url }] };
 
-    const out = !(p.stock > 0);
+    const out = !(p.stock > 0), offer = out ? null : await coupons.productOffer(p);
     const off = Number(p.mrp) > Number(p.selling_price) ? Math.round((1 - p.selling_price / p.mrp) * 100) : 0;
     const ask = `href="/contact.html" data-callback data-wa-text="${esc(`Hi KNITE, I have a question about ${name}.`)}"`;
     const key = spare ? [] : [
@@ -315,7 +318,7 @@ module.exports = function seoPages(frontendPath) {
         <p class="pd-line">${esc(spare ? cov(p.short_desc) : `${fam ? fam.line : cov(p.short_desc)}.${colour ? ` ${colour[1]}` : ''}`)}</p>
         ${fam ? homesBadge(fam, by, { test: isTest(req) }) : ''}
         <div data-section="price"><div class="pd-price">${price(p)}${off ? `<em>${off}% off</em>` : ''}</div>
-        <p class="pd-tax">Includes all taxes. Free delivery across India.${Number(p.selling_price) <= COD_MAX ? ' Pay online or cash on delivery.' : ''}</p></div>
+        <p class="pd-tax">Includes all taxes. Free delivery across India.${Number(p.selling_price) <= COD_MAX ? ' Pay online or cash on delivery.' : ''}</p>${offer ? `<p class="pd-offer"><b>₹${inr(offer.price)}</b> with code <b>${esc(offer.code)}</b>${offer.online ? ' when you pay online' : ''}, until ${esc(offer.until)}</p>` : ''}</div>
         ${key.length ? `<ul class="pd-key" data-section="key_specs">${key.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}
         ${fam && fam.v.length > 1 ? `<div class="pd-col"><span>Colour: <b>${esc(fam.v.find((x) => x[0] === slug)[1])}</b></span><div class="sw">${fam.v.filter((x) => by[x[0]]).map((x) => `<a href="${productUrl(by[x[0]])}" aria-label="${esc(x[1])}" title="${esc(x[1])}"${x[0] === slug ? ' aria-current="true"' : ''}><i style="--c:${x[2]}"></i></a>`).join('')}</div></div>` : ''}
         <div class="pd-buy" id="buyBox" data-section="buy_box">
