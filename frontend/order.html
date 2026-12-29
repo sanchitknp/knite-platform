@@ -251,9 +251,10 @@ function render(order, isNew){
       ${(order.items||[]).map(i => `
         <div class="item-row">
           <div class="name">${E(i.product_name)}<span class="qty">× ${i.quantity}</span></div>
-          ${order.full ? `<div>${FMT(i.line_total)}</div>` : ''}
+          ${order.full ? `<div>${FMT(Number(i.line_total) + Number(i.line_discount || 0))}</div>` : ''}
         </div>`).join('')}
       ${order.full ? `<div class="totals">
+        ${order.discount_amount > 0 ? `<div class="row" style="color:#15703c"><span>Discount${order.coupon_code ? ` (${E(order.coupon_code)})` : ''}</span><span>−${FMT(order.discount_amount)}</span></div>` : ''}
         <div class="row"><span>Subtotal</span><span>${FMT(order.subtotal)}</span></div>
         <div class="row"><span>GST</span><span>${FMT(order.tax_amount)}</span></div>
         <div class="row"><span>Shipping</span><span>${order.shipping_amount > 0 ? FMT(order.shipping_amount) : 'FREE'}</span></div>

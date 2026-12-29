@@ -141,6 +141,7 @@
   </div>
 </main>
 
+<script src="/coupon.js?v=20261229a"></script>
 <script>
 (function () {
   'use strict';
@@ -171,19 +172,19 @@
 
   // ── Your order ──
   function loadCart() {
-    return post('/api/shop/cart/validate', { items: getCart() }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+    return post('/api/shop/cart/validate', { items: getCart(), coupon: KNCoupon.code() || undefined, payment_method: cod() ? 'cod' : 'online', test: testMode() }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
       if (!d.items.length) { location.replace('/cart.html'); return; }
       var first = !cart; cart = d;
       var free = !(d.shipping > 0);
-      $('sum').classList.toggle('one', free && d.items.length === 1);
+      $('sum').classList.toggle('one', free && d.items.length === 1 && !(d.discount > 0));
       $('sum').innerHTML = d.items.map(function (i) {
         return '<div class="it"><img src="/products/clean/' + encodeURIComponent(i.slug) + '.webp" alt="" width="64" height="64" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(String(i.name).replace(/^Knite /, 'KNITE ')) + '</b>' +
           (i.in_stock ? '<span>Quantity ' + Number(i.quantity) + '</span>' : '<span class="no">Out of stock</span>') + '</div><strong>' + FMT(i.line_total) + '</strong></div>';
-      }).join('') + '<div class="rows"><div><span>Delivery</span><span>' + (free ? 'Free' : FMT(d.shipping)) + '</span></div><div class="tt"><span>Total <small>includes ' + FMT(d.tax) + ' GST</small></span><span>' + FMT(d.total) + '</span></div></div>' +
+      }).join('') + '<div class="rows">' + KNCoupon.row(d) + '<div><span>Delivery</span><span>' + (free ? 'Free' : FMT(d.shipping)) + '</span></div><div class="tt"><span>Total <small>includes ' + FMT(d.tax) + ' GST</small></span><span>' + FMT(d.total) + '</span></div></div>' + KNCoupon.box(d) +
         '<ul class="perks">' + (free ? '<li>Free delivery</li>' : '') + (d.cod ? '<li>Cash on delivery available</li>' : '') + '<li>No login needed</li></ul>';
       $('codText').textContent = 'Pay ' + FMT(d.total) + ' when it arrives';
       $('step2pay').hidden = step !== 2 || !d.cod;
-      $('goTotal').textContent = FMT(d.total); $('goShip').textContent = free ? 'Free delivery' : 'With delivery';
+      $('goTotal').textContent = FMT(d.total); $('goShip').textContent = d.discount > 0 ? FMT(d.discount) + ' off' : free ? 'Free delivery' : 'With delivery';
       label();
       if (first) {
         var n = d.items.reduce(function (s, i) { return s + i.quantity; }, 0);
@@ -234,7 +235,8 @@
     if (CHECK[k] && e.target.getAttribute('aria-invalid') && !CHECK[k]()) show(k, '');
   });
 
-  Array.prototype.forEach.call(E.pay, function (x) { x.addEventListener('change', label); });
+  Array.prototype.forEach.call(E.pay, function (x) { x.addEventListener('change', function () { label(); if (KNCoupon.code() && !placed) loadCart(); }); });
+  KNCoupon.listen($('sum'), loadCart);
 
   // ── The two steps ──
   function label() {
@@ -310,24 +312,29 @@
       if (!placed) {
         btn.textContent = 'Saving your order…';
         var r = await post('/api/shop/orders', {
-          items: getCart(),
+          items: getCart(), coupon: cart && cart.coupon && cart.coupon.ok ? cart.coupon.code : undefined,
           customer: { name: val('name'), email: val('email'), phone: ten(val('phone')), alt_phone: ten(val('alt_phone')) },
           shipping_address: { line1: val('line1'), line2: val('line2'), city: val('city'), state: val('state'), pincode: val('pincode'), country: 'IN' },
           payment_method: cash ? 'cod' : 'online', notes: val('notes'), visit: visitId(), test: testMode()
         });
         var body = await r.json().catch(function () { return {}; });
+        if (body.coupon) {                                  // it stopped working since they saw the total: show the new total before they order
+          KNCoupon.clear(); await loadCart();
+          throw new Error(body.error + '. The total is now ' + FMT(cart.total) + ' without it. Tap the button again to order');
+        }
         if (!r.ok || !body.ok) throw new Error(body.error || 'The order didn’t go through. Please try again.');
         placed = body;
         Array.prototype.forEach.call(E, function (x) { if (x !== btn) x.disabled = true; });
         $('change').hidden = $('step2pay').hidden = true;
         try { sessionStorage.setItem(PLACED_KEY, JSON.stringify({ url: placed.tracking_url + (cash ? '&new=1' : ''), at: Date.now() })); localStorage.removeItem(CART_KEY); } catch (e) {}
+        KNCoupon.clear(); document.querySelectorAll('.cpn,[data-cpn-x]').forEach(function (x) { x.remove(); });
         if (window.kniteUpdateCart) window.kniteUpdateCart();
       }
       if (cash) { location.replace(placed.tracking_url + '&new=1'); return; }
       btn.textContent = 'Opening payment…';
       var got = await Promise.all([post('/api/shop/payment/create-order', { order_id: placed.order_id, order_key: placed.order_key }), cashfree()]);
       var c = await got[0].json().catch(function () { return {}; });
-      if (!got[0].ok || !c.payment_session_id) throw new Error('We couldn’t open the payment page');
+      if (!got[0].ok || !c.payment_session_id) throw new Error(c.coupon ? c.error : 'We couldn’t open the payment page');
       track('payment_opened');
       var cf = await window.Cashfree({ mode: c.mode === 'production' ? 'production' : 'sandbox' });
       await cf.checkout({ paymentSessionId: c.payment_session_id, redirectTarget: '_self' });   // full page, works on phones
