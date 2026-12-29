@@ -21,7 +21,11 @@ async function ensureSchema() {
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_courier_open ON courier_bookings (order_id) WHERE state IN ${OPEN}`);
   await db.query(`CREATE TABLE IF NOT EXISTS courier_pickup (id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1), name TEXT NOT NULL, phone TEXT NOT NULL,
     address TEXT NOT NULL, city TEXT NOT NULL, pincode TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  await db.query('INSERT INTO courier_pickup (id, name, phone, address, city, pincode) VALUES (1, $1, $2, $3, $4, $5) ON CONFLICT DO NOTHING', Object.values(HOME));
 }
+
+// Our own address, as saved in the Shadowfax account under "Axios Enterprise LLP". Used until someone changes it in the panel.
+const HOME = { name: 'Axios Enterprise LLP', phone: '9196068335', address: 'J R ROYAL Public School, 34/3 Police Station Road, Jaunapur', city: 'New Delhi', pincode: '110047' };
 
 const fail = (code, error) => Object.assign(new Error(error), { code });
 // Every handler answers errors as { error }, in words the admin panel can show

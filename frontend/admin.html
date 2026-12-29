@@ -4515,38 +4515,35 @@ function courierDraw() {
   if (s.blocked) return _sfxBox(last + (manual || `<div class="so-note">${_esc(s.blocked)}.</div>`)
     + (s.connected && /^SF/i.test(o.tracking_number || '') && o.status !== 'cancelled' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierDo(this, 'link', { awb: _sfx.o.tracking_number }, 'Checking…', s => s.booking.state === 'booked' ? 'Parcel details added' : 'That parcel is cancelled')">Get parcel details from Shadowfax</button></div>${msg}` : ''));
   if (!s.connected) return _sfxBox('<div class="so-note">Shadowfax is not connected yet.</div>');
-  _sfxBox(`${test}${last}<div class="so-act"><button class="btn btn-primary" onclick="courierReview()">Book Shadowfax</button>
-    <button class="btn btn-secondary" onclick="courierHand()">Already booked</button></div>`);
+  // One click books it: the customer's details come from the order, and the pickup address is always ours
+  const p = s.pickup;
+  if (!p) return courierPickup();
+  _sfxBox(`${test}${last}<div class="so-act"><button class="btn btn-primary" id="sfxGo" onclick="courierDo(this, 'book', {}, 'Booking…', s => s.booking.state === 'booked' ? 'Booked: ' + s.booking.awb : s.booking.state === 'failed' ? 'Not booked' : 'No clear answer from Shadowfax')">Book Shadowfax</button>
+    <button class="btn btn-secondary" onclick="courierHand()">Already booked</button></div>${msg}
+    ${line('Cash to collect', s.collect ? _rs(s.collect) + ' <i>Call the customer to confirm first</i>' : 'None, paid online')}
+    ${line('Courier charge', '<span id="sfxRate">Checking…</span>')}
+    <div class="so-r"><span>Pick up from</span><b>${_esc(p.name)}, ${_esc(p.phone)}<br>${_esc(p.address)}, ${_esc(p.city)} - ${_esc(p.pincode)}</b><button class="rb" onclick="courierPickup()">Change</button></div>`);
+  courierPrice();
 }
 function courierPickup() {
   const p = _sfx.s.pickup || {}, f = (k, l, extra = '') => `<label>${l}<input id="pk-${k}" value="${_esc(p[k] || '')}" ${extra}></label>`;
   _sfxBox(`<div class="so-note">Where Shadowfax picks up your parcels. Returned parcels come back here too.</div>
     <div class="so-f">${f('name', 'Contact name')}${f('phone', 'Mobile number', 'inputmode="tel"')}
       <label class="w">Address<textarea id="pk-address" rows="2">${_esc(p.address || '')}</textarea></label>${f('city', 'City')}${f('pincode', 'Pincode', 'inputmode="numeric" maxlength="6"')}</div>
-    <div class="so-act"><button class="btn btn-primary" onclick="courierSavePickup(this)">Save pickup address</button><button class="btn btn-secondary" onclick="${_sfx.s.pickup ? 'courierReview' : 'courierDraw'}()">Back</button></div><div id="sfxMsg" role="status"></div>`);
+    <div class="so-act"><button class="btn btn-primary" onclick="courierSavePickup(this)">Save pickup address</button><button class="btn btn-secondary" onclick="courierDraw()">Back</button></div><div id="sfxMsg" role="status"></div>`);
 }
 async function courierSavePickup(btn) {
   btn.disabled = true;
   try {
     const v = Object.fromEntries(['name', 'phone', 'address', 'city', 'pincode'].map(k => [k, document.getElementById('pk-' + k).value]));
-    _sfx.s.pickup = (await courierCall('courier-pickup', 'PUT', v)).pickup; showToast('Pickup address saved'); courierReview();
+    _sfx.s.pickup = (await courierCall('courier-pickup', 'PUT', v)).pickup; _sfx.q = null; showToast('Pickup address saved'); courierDraw();
   } catch (e) { btn.disabled = false; const n = document.getElementById('sfxMsg'); n.className = 'so-note bad'; n.textContent = e.message; }
 }
-// What will be booked, before anything is booked
-async function courierReview() {
-  if (!_sfx.s.pickup) return courierPickup();
-  const me = _sfx, { s, o, full } = me, p = s.pickup, line = (l, v, id) => `<div class="so-r"><span>${l}</span><b${id ? ` id="${id}"` : ''}>${v}</b></div>`;
-  _sfxBox(`${s.testing ? '<div class="so-note warn">Shadowfax testing system: no real pickup and no charge.</div>' : ''}
-    ${line('Deliver to', `${_esc(o.customer_name)}, ${_esc(o.customer_phone)}<br>${_esc(full)}`)}
-    <div class="so-r"><span>Pick up from</span><b>${_esc(p.name)}, ${_esc(p.phone)}<br>${_esc(p.address)}, ${_esc(p.city)} - ${_esc(p.pincode)}</b><button class="rb" onclick="courierPickup()">Change</button></div>
-    ${line('Cash to collect', s.collect ? _rs(s.collect) : 'None, paid online')}
-    ${line('Courier charge', 'Checking…', 'sfxRate')}
-    ${s.collect ? '<div class="so-note">Call the customer to confirm the order first.</div>' : ''}
-    <div class="so-act"><button class="btn btn-primary" id="sfxGo" disabled onclick="courierDo(this, 'book', {}, 'Booking…', s => s.booking.state === 'booked' ? 'Booked: ' + s.booking.awb : s.booking.state === 'failed' ? 'Not booked' : 'No clear answer from Shadowfax')">Confirm booking</button>
-      <button class="btn btn-secondary" onclick="courierDraw()">Back</button></div><div id="sfxMsg" role="status"></div>`);
-  const put = (rate, bad) => { const r = document.getElementById('sfxRate'), g = document.getElementById('sfxGo'); if (_sfx !== me || !r || !g) return; r.innerHTML = rate; g.disabled = !!bad; };
+// The charge, shown under the button. Booking doesn't wait for it.
+async function courierPrice() {
+  const me = _sfx, put = (html, stop) => { const r = document.getElementById('sfxRate'), g = document.getElementById('sfxGo'); if (_sfx !== me || !r || !g) return; r.innerHTML = html; if (stop) g.disabled = true; };
   try {
-    const q = await courierCall(`orders/${me.id}/courier/quote`);
+    const q = me.q || (me.q = await courierCall(`orders/${me.id}/courier/quote`));
     if (!q.delivers) return put('<span class="so-bad">Shadowfax does not deliver to this pincode</span>', true);
     put(q.price == null ? 'Shadowfax gave no price' : `About ${_rs(q.price)} <i>for up to 1 kg. It can be more after they weigh the parcel.</i>`);
   } catch (e) { put('Could not check: ' + _esc(e.message)); }
