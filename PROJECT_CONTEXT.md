@@ -278,4 +278,5 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - The list refreshes by itself every minute while it is on screen, except while an order window or a status menu is in use.
 - `item_manifested` (in transit between hubs) now also counts as on the way, so it makes an order Shipped.
 - Tracking numbers of other couriers show "No live status".
+- Validation: browser test on a temporary database with nine kinds of orders. Deployment: live on knite.in since 30 December 2026 (3 files), read correctly with the real orders.
 - Undo on the server, before the undo of the Shadowfax webhook: `sudo bash /home/sanchit.agrawal/knite-backups/couriercol-20261230/rollback.sh`.
