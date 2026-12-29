@@ -11,6 +11,7 @@ const wa       = require('../services/whatsappService');
 const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
 const meta = require('../services/metaConversions');
+const coupons = require('./couponController');
 
 // Generate the customer-facing return URL after they finish payment on Cashfree's page
 function returnUrlFor(order) {
@@ -51,6 +52,8 @@ async function createOrder(req, res) {
     // Paying again for the same order: Cashfree refuses a second order with the same number, so continue the open one
     const open = order.cashfree_order_id ? await cf.getOrder(cfOrderId).catch(() => null) : null;
     if (open?.order_status === 'PAID') { await markPaid(order.id, open, 'verify'); return res.status(409).json({ error: 'This order is already paid. Refresh the page' }); }
+    const spent = await coupons.stillGood(pool, order.id);
+    if (spent) return res.status(409).json({ error: spent, coupon: true });
     if (open?.order_status === 'ACTIVE' && open.payment_session_id) {
       return res.json({ ok: true, order_id: order.id, cf_order_id: cfOrderId, payment_session_id: open.payment_session_id, mode: cf.MODE, amount: Number(order.total_amount) });
     }

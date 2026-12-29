@@ -11,6 +11,7 @@ const invoiceGen = require('../services/invoiceGenerator');
 const insights = require('./insightsController');
 const leads = require('./checkoutLeadsController');
 const meta = require('../services/metaConversions');
+const coupons = require('./couponController');
 
 const GST_RATE = 18;          // % default
 const FREE_SHIPPING_OVER = 0;  // ₹0 = free shipping for everyone (no surprises at checkout)
@@ -83,7 +84,7 @@ async function getProduct(req, res) {
 
 /**
  * POST /api/shop/cart/validate
- * Body: { items: [{ slug, quantity }] }
+ * Body: { items: [{ slug, quantity }], coupon, payment_method, test }
  * Returns server-verified prices + totals (clients can't be trusted with prices).
  */
 async function validateCart(req, res) {
@@ -95,7 +96,7 @@ async function validateCart(req, res) {
 
     const slugs = items.map(i => i.slug);
     const r = await db.query(
-      `SELECT id, slug, sku, name, selling_price, gst_rate, stock, images
+      `SELECT id, slug, sku, name, category, selling_price, gst_rate, stock, images
        FROM products
        WHERE slug = ANY($1::text[]) AND is_active = TRUE`,
       [slugs]
@@ -106,11 +107,14 @@ async function validateCart(req, res) {
     let subtotal = 0;
     let tax = 0;
 
-    for (const item of items) {
-      const p = bySlug[item.slug];
-      if (!p) continue;
-      const qty = Math.max(1, Math.min(parseInt(item.quantity) || 1, 5));
-      const lineNet  = +(p.selling_price * qty).toFixed(2);
+    // The coupon, and the ones we can suggest. Prices in `items` stay before the discount; the totals are after it.
+    const rows = items.filter((i) => bySlug[i.slug]).map((i) => ({ item: i, p: bySlug[i.slug], qty: Math.max(1, Math.min(parseInt(i.quantity) || 1, 5)) }));
+    const lines = rows.map(({ p, qty }) => ({ id: p.id, category: p.category, gross: +(p.selling_price * qty).toFixed(2) }));
+    const method = req.body.payment_method === 'cod' ? 'cod' : 'online';
+    const coupon = req.body.coupon && lines.length ? await coupons.apply(db, req.body.coupon, lines, { method, test: req.body.test === true }) : null;
+
+    for (const [n, { p, qty }] of rows.entries()) {
+      const lineNet  = +(lines[n].gross - (coupon?.ok ? coupon.each[n] : 0)).toFixed(2);
       // GST in India for water purifiers is 18% — price is treated as inclusive.
       // Compute the tax portion for invoicing transparency.
       const lineTax  = +((lineNet * p.gst_rate) / (100 + Number(p.gst_rate))).toFixed(2);
@@ -125,7 +129,7 @@ async function validateCart(req, res) {
         unit_price:    +p.selling_price,
         line_base:     lineBase,
         line_tax:      lineTax,
-        line_total:    lineNet,
+        line_total:    lines[n].gross,
         in_stock:      p.stock > 0,
         gst_rate:      +p.gst_rate,
       });
@@ -141,6 +145,10 @@ async function validateCart(req, res) {
       shipping: FLAT_SHIPPING,
       total,
       currency: 'INR',
+      items_total: +lines.reduce((t, l) => t + l.gross, 0).toFixed(2),
+      discount: coupon?.ok ? coupon.off : 0,
+      coupon: coupon && (coupon.ok ? { ok: true, code: coupon.code, text: coupon.text } : { ok: false, code: coupon.code, error: coupon.error }),
+      offers: coupon?.ok ? [] : await coupons.cartOffers(lines, method),
       cod: codOk(total), cod_max: COD_MAX,
     });
   } catch (err) {
@@ -191,14 +199,14 @@ async function placeOrder(req, res) {
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
     const recent = await client.query(
       `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_status <> 'paid' AND created_at > NOW() - INTERVAL '1 hour'`, [phone10]);
-    if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or WhatsApp us on +91 91960 68335.' });
+    if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or call us on +91 91960 68335.' });
 
     if (payment_method === 'cod' && await openCod(client, phone10) >= COD_OPEN) return res.status(429).json({ error: COD_BUSY });
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);
     const pr = await client.query(
-      `SELECT id, slug, sku, name, selling_price, gst_rate, hsn_code, stock
+      `SELECT id, slug, sku, name, category, selling_price, gst_rate, hsn_code, stock
        FROM products
        WHERE slug = ANY($1::text[]) AND is_active = TRUE`,
       [slugs]
@@ -210,7 +218,18 @@ async function placeOrder(req, res) {
     let subtotal = 0, tax = 0, total = 0;
     const orderItems = [];
 
-    for (const item of items) {
+    // The coupon is worked out again here, with its row locked so a limit can't be passed by two orders at once
+    let coupon = null;
+    if (req.body.coupon) {
+      const lines = items.map((i) => ({ p: bySlug[i.slug], qty: Math.max(1, Math.min(parseInt(i.quantity) || 1, 5)) })).map(({ p, qty }) => ({ id: p?.id, category: p?.category, gross: p ? +(p.selling_price * qty).toFixed(2) : 0 }));
+      coupon = await coupons.apply(client, req.body.coupon, lines, { phone: phone10, method: payment_method, test, lock: true });
+      if (!coupon.ok) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: coupon.error, coupon: true });
+      }
+    }
+
+    for (const [n, item] of items.entries()) {
       const p = bySlug[item.slug];
       if (!p) {
         await client.query('ROLLBACK');
@@ -221,7 +240,8 @@ async function placeOrder(req, res) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Only ${p.stock} units in stock for ${p.name}` });
       }
-      const lineNet  = +(p.selling_price * qty).toFixed(2);
+      const lineOff  = coupon ? coupon.each[n] : 0;
+      const lineNet  = +(p.selling_price * qty - lineOff).toFixed(2);
       const lineTax  = +((lineNet * p.gst_rate) / (100 + Number(p.gst_rate))).toFixed(2);
       const lineBase = +(lineNet - lineTax).toFixed(2);
       subtotal += lineBase;
@@ -236,6 +256,7 @@ async function placeOrder(req, res) {
         line_subtotal: lineBase,
         line_tax:      lineTax,
         line_total:    lineNet,
+        line_discount: lineOff,
         hsn_code:      p.hsn_code,
         gst_rate:      p.gst_rate,
       });
@@ -261,8 +282,9 @@ async function placeOrder(req, res) {
       `INSERT INTO shop_orders
          (order_number, customer_id, customer_name, customer_email, customer_phone,
           subtotal, tax_amount, shipping_amount, total_amount,
-          shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone, visit, test, ad_info)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14,$15,$16,$17)
+          shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone, visit, test, ad_info,
+          discount_amount, coupon_id, coupon_code, coupon_online)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
        RETURNING id, order_number, total_amount, created_at`,
       [
         order_number,
@@ -282,6 +304,10 @@ async function placeOrder(req, res) {
         visit,
         test,
         meta.adInfo(req),
+        coupon ? coupon.off : 0,
+        coupon ? coupon.id : null,
+        coupon ? coupon.code : null,
+        !!coupon?.online_only,
       ]
     );
     const order = oR.rows[0];
@@ -305,10 +331,10 @@ async function placeOrder(req, res) {
       await client.query(
         `INSERT INTO shop_order_items
           (order_id, product_id, product_name, product_sku, unit_price,
-           quantity, line_subtotal, line_tax, line_total, hsn_code, gst_rate)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+           quantity, line_subtotal, line_tax, line_total, hsn_code, gst_rate, line_discount)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
         [order.id, it.product_id, it.product_name, it.product_sku, it.unit_price,
-         it.quantity, it.line_subtotal, it.line_tax, it.line_total, it.hsn_code, it.gst_rate]
+         it.quantity, it.line_subtotal, it.line_tax, it.line_total, it.hsn_code, it.gst_rate, it.line_discount]
       );
     }
 
@@ -333,7 +359,7 @@ async function placeOrder(req, res) {
       adminPhone,
       `🛒 *${test ? 'TEST: ' : ''}${payment_method === 'cod' ? 'New cash on delivery order' : 'New order started, payment pending'} — ${order.order_number}*\n` +
       `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
-      `Total: ₹${total.toLocaleString('en-IN')} · ${payment_method.toUpperCase()}\n` +
+      `Total: ₹${total.toLocaleString('en-IN')}${coupon ? ` after ₹${coupon.off} off with ${coupon.code}` : ''} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
       `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
       `Admin: https://knite.in/admin.html#orders`,
@@ -358,7 +384,7 @@ async function placeOrder(req, res) {
 }
 
 // ── Cash on delivery and stock ──
-const COD_BUSY = 'You already have cash on delivery orders on the way. Please pay online, or WhatsApp us on +91 91960 68335';
+const COD_BUSY = 'You already have cash on delivery orders on the way. Please pay online, or call us on +91 91960 68335';
 const openCod = async (q, phone) => (await q.query(
   `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_method = 'cod' AND payment_status <> 'paid' AND status NOT IN ('delivered','cancelled')`, [phone])).rows[0].c;
 
@@ -382,7 +408,7 @@ async function returnStock(client, orderId) {
 }
 
 // An unpaid online order can become cash on delivery, for example after the payment didn't go through
-const canSwitch = (o) => o.payment_method === 'online' && ['pending', 'failed'].includes(o.payment_status) && o.status === 'pending' && codOk(o.total_amount) && Date.now() - new Date(o.created_at) < 24 * 3600 * 1000;
+const canSwitch = (o) => o.payment_method === 'online' && !o.coupon_online && ['pending', 'failed'].includes(o.payment_status) && o.status === 'pending' && codOk(o.total_amount) && Date.now() - new Date(o.created_at) < 24 * 3600 * 1000;
 
 /** POST /api/shop/orders/:id/cod { order_key } → pay in cash instead */
 async function switchToCod(req, res) {
@@ -396,6 +422,8 @@ async function switchToCod(req, res) {
     if (o.payment_method === 'cod') { await client.query('ROLLBACK'); return res.json({ ok: true }); }
     if (!canSwitch(o)) return await stop(409, 'This order can’t be changed to cash on delivery. Refresh the page to see its status');
     if (await openCod(client, o.customer_phone) >= COD_OPEN) return await stop(429, COD_BUSY);
+    const spent = await coupons.stillGood(client, id);
+    if (spent) return await stop(409, spent);
     await client.query(`UPDATE shop_orders SET payment_method = 'cod', payment_status = 'pending', updated_at = NOW() WHERE id = $1`, [id]);
     if (!await takeStock(client, id)) return await stop(400, 'Sorry, this just went out of stock');
     await client.query('COMMIT');
@@ -431,8 +459,8 @@ async function getOrderForCustomer(req, res) {
     const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
     const r = await db.query(
       `SELECT ${STATUS_COLS}, customer_id, access_key, customer_name, customer_email, customer_phone, alt_phone, shipping_address,
-              subtotal, tax_amount, shipping_amount, total_amount, invoice_number, invoice_url,
-              ${ITEMS(`'product_name', product_name, 'quantity', quantity, 'line_total', line_total`)}
+              subtotal, tax_amount, shipping_amount, total_amount, discount_amount, coupon_code, coupon_online, invoice_number, invoice_url,
+              ${ITEMS(`'product_name', product_name, 'quantity', quantity, 'line_total', line_total, 'line_discount', line_discount`)}
          FROM shop_orders o WHERE id = $1`, [id]);
     const o = r.rows[0];
     if (o && ownsOrder(o, req, req.query.key)) {
@@ -527,7 +555,7 @@ async function adminListOrders(req, res) {
   if (status) { params.push(status); where = `WHERE status = $${params.length}`; }
   const r = await db.query(
     `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone, test,
-            subtotal, tax_amount, shipping_amount, total_amount,
+            subtotal, tax_amount, shipping_amount, total_amount, discount_amount, coupon_code,
             status, payment_status, payment_method,
             tracking_number, shipping_carrier, created_at
      FROM shop_orders ${where}
