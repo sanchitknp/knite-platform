@@ -255,3 +255,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - The server works the coupon out again when the order is placed, and checks it before an unpaid order is paid or changed to cash.
 - Codes that start with TEST work only in test mode. TEST orders don't count towards limits.
 - `frontend/coupon.js` is the one coupon box used by both the cart and the checkout.
+
+### 30 December 2026 — The live site runs in normal mode, not developer mode
+
+- The container's `npm run dev` started nodemon, so every file copied to the server restarted the site for a few seconds, and a crash left it down until someone changed a file. `npm run dev` and `npm start` now both run `node server.js`. For local work with automatic restarts use `npm run dev:watch`.
+- **After changing backend files on the server, run `sudo docker restart knite-backend`.** They no longer load by themselves. Front-end files need no restart.
+- If the site crashes, Docker starts it again (`restart: unless-stopped`).
+- WhatsApp links are back on across the site: `WHATSAPP` in `frontend/nav.js`. Automatic WhatsApp messages are still not possible.

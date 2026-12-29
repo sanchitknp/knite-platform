@@ -63,7 +63,7 @@ psql knite < backend/src/db/seed.sql
 ```bash
 cd backend
 npm install
-DATABASE_URL=postgresql://localhost/knite WHATSAPP_MODE=simulator npm run dev
+DATABASE_URL=postgresql://localhost/knite WHATSAPP_MODE=simulator npm run dev:watch
 ```
 
 ### 3. Open Simulator
