@@ -250,6 +250,30 @@ async function followAll() {
     for (const d of got) { const b = part.find((x) => x.awb === d.awb_number); if (b) await follow(b, d).catch((e) => console.error('[COURIER] follow', b.awb, e.message)); }
   }
 }
+// Shadowfax tells us that something happened to a parcel (Shadowfax 360 > Integrations > Webhooks). Anyone can send a message to this
+// address, so only the tracking number is used from it: what really happened is asked from Shadowfax. A missed message is caught by followAll.
+const asking = new Map();   // tracking number -> did more news come in the meantime
+const GAP = Number(process.env.NODE_ENV === 'development' && process.env.COURIER_NEWS_GAP_MS) || 10000;
+async function news(awb) {
+  if (asking.has(awb)) return asking.set(awb, true);
+  asking.set(awb, true);
+  try {
+    while (asking.get(awb)) {
+      asking.set(awb, false);
+      const b = (await db.query(`SELECT * FROM courier_bookings WHERE awb = $1 AND state = 'booked' AND mode = $2 AND NOT (COALESCE(status, 'new') = ANY($3)) ORDER BY id DESC LIMIT 1`, [awb, sfx.MODE, ENDED])).rows[0];
+      if (!b) return;
+      const d = await sfx.track(awb);
+      if (d) { await follow(b, d); console.log(`[COURIER] news ${awb}: ${b.status} -> ${d.status}`); }
+      await new Promise((r) => setTimeout(r, GAP));   // one question per parcel at a time, and not more often than this
+    }
+  } finally { asking.delete(awb); }
+}
+function webhook(req, res) {
+  res.json({ received: true });   // they wait 10 seconds at most
+  const awb = String(req.body?.awb_number || '').trim().toUpperCase();
+  if (sfx.connected() && /^[A-Z0-9]{6,25}$/.test(awb)) news(awb).catch((e) => console.error('[COURIER] news', awb, e.message));
+}
+
 const start = () => setInterval(() => followAll().catch((e) => console.error('[COURIER] tracking:', e.message)), 20 * 60 * 1000);
 
-module.exports = { ensureSchema, get, savePickup, quote, book, refresh, cancel, resolve, link, label, followAll, start };
+module.exports = { ensureSchema, get, savePickup, quote, book, refresh, cancel, resolve, link, label, webhook, followAll, start };

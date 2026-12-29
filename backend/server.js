@@ -382,6 +382,9 @@ app.post('/api/shop/payment/create-order', orderLimit, payment.createOrder);
 app.post('/api/shop/payment/verify',       lookupLimit, payment.verifyPayment);
 app.post('/api/webhooks/cashfree',         payment.cashfreeWebhook);
 
+// Shadowfax: a parcel has news
+app.post('/api/webhooks/shadowfax', rateLimit({ max: 600, minutes: 10 }), courier.webhook);
+
 // Voice-agent (Servum AI) webhook — single endpoint; body { type, ... }. Public, auth via ?key=
 app.post('/api/webhooks/voice', support.voiceWebhook);
 

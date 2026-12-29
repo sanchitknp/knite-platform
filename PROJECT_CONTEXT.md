@@ -109,7 +109,8 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - A parcel booked by hand on the Shadowfax website is linked with its tracking number ("Already booked" or "Get parcel details from Shadowfax"). If its order ID there doesn't start with our order number, the admin has to confirm it; another order's number is refused.
 - Shadowfax also sends statuses that its documentation leaves out, such as `cancelled_by_seller`. Any status starting with `cancel` ends the booking and frees the order.
 - The pincode warning compares what the API returns. For Agra 283102 the API said 283102 while the Shadowfax 360 website showed 282009, so the warning does not catch that case.
-- Every 20 minutes the parcels are checked: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
+- Webhook: Shadowfax 360 > Integrations > Webhooks sends parcel news to `POST /api/webhooks/shadowfax`. Only the tracking number is used from the message; the status is then asked from Shadowfax with our token, so a forged message can't change an order and no password is needed on the webhook. One question per parcel every 10 seconds at most.
+- Every 20 minutes the parcels are checked as well, in case a message was missed: picked up makes the order Shipped, delivered makes it Delivered (which marks cash on delivery as received). Returned parcels only show in the window; the order status is left alone.
 - Not bookable: unpaid online orders, orders with a tracking number, and orders of ₹50,000 or more (e-way bill).
 
 ### Reviews and ratings
@@ -262,3 +263,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - **After changing backend files on the server, run `sudo docker restart knite-backend`.** They no longer load by themselves. Front-end files need no restart.
 - If the site crashes, Docker starts it again (`restart: unless-stopped`).
 - WhatsApp links are back on across the site: `WHATSAPP` in `frontend/nav.js`. Automatic WhatsApp messages are still not possible.
+
+### 30 December 2026 — Shadowfax webhook, and the brand name KNITE in Shadowfax 360
+
+- Parcel news now reaches the site when it happens (`webhook` and `news` in `courierController.js`). The check every 20 minutes stays as a safety net.
+- The brand name in Shadowfax 360 is KNITE instead of Axios Enterprise LLP. Shadowfax uses it in messages to customers. It can be changed only one more time.
+- Validation: real server, temporary PostgreSQL database, stand-in for Shadowfax: forged, repeated, unknown and broken messages.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/sfxhook-20261230/rollback.sh`.
