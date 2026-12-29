@@ -105,7 +105,7 @@ const terms = (c) => [c.min_spend && `on ${inr(c.min_spend)} or more`, c.online_
 // The bar on the home page
 async function siteOffer() {
   const c = (await offers())[0];
-  return c ? { code: c.code, title: `${offText(c)} ${ON[c.scope]}${capText(c)}`, terms: terms(c), until: endText(c) } : null;
+  return c ? { code: c.code, title: `${offText(c)} ${ON[c.scope]}${capText(c)}`, terms: terms(c), until: endText(c), off: offText(c), on: ON[c.scope], ends: c.ends_at } : null;
 }
 // The best offer for one product
 async function productOffer(p) {

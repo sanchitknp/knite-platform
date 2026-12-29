@@ -149,17 +149,19 @@ module.exports = function seoPages(frontendPath) {
     if (!v.length) return '';
     const p = by[v[0][0]], s = p.specs || {};
     const proof = cardProof(f, by, { test: opt.test });
+    const deal = opt.deals && opt.deals[p.slug];
     const note = freeInstall(p) ? `${yr(p)}, free installation` : yr(p);
     const tags = [f.name, f.line, s.purification_technology, s.total_stages, s.uv_sterilisation === 'In-tank UV' ? 'in-tank uv' : '', 'ro water purifier', ...v.map((x) => x[1])].join(' ').toLowerCase();
     return `<article class="pc" data-min="${Math.min(...v.map((x) => Number(by[x[0]].selling_price)))}" data-years="${years(p)}" data-free="${freeInstall(p) ? 1 : 0}" data-copper="${/copper/i.test(s.purification_technology || '') ? 1 : 0}" data-tag="${esc(tags)}">
       <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async"></div>
       <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(f.name)}</a></h3>${v.length > 1 ? `<div class="sw" role="group" aria-label="Colour">${v.map((x, i) => {
         const q = by[x[0]];
-        return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}" data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
+        return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}"${opt.deals && opt.deals[q.slug] ? ` data-deal="${inr(opt.deals[q.slug].price)}"` : ''} data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
       }).join('')}</div>` : ''}</div>
       <p class="pc-line">${esc(f.line)}</p>
       ${proof}
       <div class="pc-price">${price(p)}</div>
+      ${deal ? `<p class="pc-deal"><b>₹${inr(deal.price)}</b> with ${esc(deal.code)}</p>` : ''}
       <p class="pc-cov">${esc(note)}</p>
       ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
     </article>`;
@@ -202,12 +204,18 @@ module.exports = function seoPages(frontendPath) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/store.css?v=20261229a">
+  <link rel="stylesheet" href="/store.css?v=20261230a">
   <script src="/nav.js?v=20261229" defer></script>
-  <script src="/store.js?v=20261229s" defer></script>`;
+  <script src="/store.js?v=20261230a" defer></script>`;
 
   const isTest = (req) => req.query.test === '1';          // sample badge numbers, see data/homesBadge.js
-  function fill(html, list, test) {
+  // { slug: { code, price } } for every product a coupon shown on the site covers
+  async function dealsFor(list) {
+    const out = {};
+    for (const p of list) if (p.stock > 0) { const d = await coupons.productOffer(p); if (d) out[p.slug] = d; }
+    return out;
+  }
+  function fill(html, list, test, deals) {
     const by = Object.fromEntries(list.map((p) => [p.slug, p]));
     const spares = list.filter(isSpare);
     const data = () => FAMILIES.map((f) => {
@@ -219,14 +227,45 @@ module.exports = function seoPages(frontendPath) {
     }).filter(Boolean);
     return applyTokens(html, list)
       .replace('<!--SSR:head-->', () => HEAD)
-      .replace('<!--SSR:families-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, test })).join('\n'))
-      .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true, test })).join('\n'))
+      .replace('<!--SSR:families-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, test, deals })).join('\n'))
+      .replace('<!--SSR:families-shop-->', () => FAMILIES.map((f, i) => familyCard(f, by, { eager: i < 3, amazon: true, test, deals })).join('\n'))
       .replace('<!--SSR:spares-4-->', () => spares.slice(0, 4).map((p) => spareCard(p)).join('\n'))
       .replace('<!--SSR:spares-->', () => spares.map((p) => spareCard(p, { amazon: true })).join('\n'))
       .replace('<!--SSR:review-models-->', () => FAMILIES.map((f) => ({ f, p: by[f.v[0][0]] })).filter((x) => x.p).map(({ f, p }) => reviewModel(f.key, f.name, `KNITE ${f.name}`, p)).join('') + spares.map((p) => reviewModel(p.slug, String(p.name).replace(/^Knite /, ''), nice(p), p, ' sp" hidden')).join(''))
       .replace('<!--SSR:compare-->', () => compareTable(by))
       .replace('<!--SSR:data-->', () => `<script>window.KNITE_RANGE=${JSON.stringify(data()).replace(/</g, '\\u003c')}</script>`);
   }
+
+  const saleBanner = (o, best) => `<section class="sale" id="home" data-section="new_year_sale">
+  <div class="w">
+    <div class="sale-t">
+      <h1>New Year sale</h1>
+      <p class="sale-l">Extra ${esc(o.off)} ${esc(o.on)}. Save up to ₹${inr(best)}.</p>
+      <div class="sale-c"><span><small>Use code</small><b>${esc(o.code)}</b></span><button type="button" id="saleUse" data-code="${esc(o.code)}" data-track="Sale: use code">Apply</button></div>
+      <p class="sale-n" id="saleNote" role="status">${o.terms ? `Works ${esc(o.terms)}.` : 'Works on online payment and cash on delivery.'}</p>
+      <div class="hero-b"><a class="btn btn-cu" href="#products" id="saleShop" data-track="Sale: shop">Shop the sale</a><a class="btn btn-ghost" href="/find" data-track="Sale: help me choose">Help me choose</a></div>
+      <p class="sale-e">Ends ${esc(o.until)}<span id="saleLeft" data-ends="${new Date(o.ends).toISOString()}"></span></p>
+    </div>
+    <div class="sale-i" aria-hidden="true">
+      <svg viewBox="0 0 640 520" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3c4"/><stop offset=".45" stop-color="#f0ab78"/><stop offset="1" stop-color="#b9683a"/></linearGradient><clipPath id="hz"><path d="M0 0h640v462H0z"/></clipPath></defs>
+        <circle cx="326" cy="306" r="262" fill="url(#sun)" clip-path="url(#hz)"/>${burst(62, 112, 62, 14)}${burst(562, 92, 66, 16)}${burst(478, 18, 28, 10)}</svg>
+      <img src="/products/sale-range.webp" alt="" width="1200" height="861" fetchpriority="high">
+    </div>
+  </div>
+</section>
+<script>(function(){var d=document,b=d.getElementById('saleUse'),n=d.getElementById('saleNote'),l=d.getElementById('saleLeft'),end=new Date(l.dataset.ends).getTime()+60000,c=b.dataset.code;
+function has(){try{return localStorage.getItem('kn_coupon')===c}catch(e){return false}}
+function on(){b.textContent='Applied';b.classList.add('on');n.textContent='Done. The discount shows in your cart and at checkout.'}
+function use(){try{localStorage.setItem('kn_coupon',c)}catch(e){return false}on();return true}
+if(has())on();b.addEventListener('click',use);d.getElementById('saleShop').addEventListener('click',use);
+function w(x,s){return x+' '+s+(x===1?'':'s')}
+function t(){var m=Math.floor((end-Date.now())/60000);if(m<=0){location.reload();return}var D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;l.textContent=', '+(D?w(D,'day')+(H?' '+w(H,'hour'):''):H?w(H,'hour')+' '+w(M,'minute'):w(M,'minute'))+' left'}
+t();setInterval(t,30000)})()</script>`;
+  // A firework: lines out from a point, with a spark at the end of every other one
+  const burst = (x, y, r, n) => `<g class="fw" transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2, far = i % 2 ? r * 0.72 : r, at = (k) => `${(Math.cos(a) * k).toFixed(1)} ${(Math.sin(a) * k).toFixed(1)}`;
+    return `<path d="M${at(r * 0.26)}L${at(far)}"/>${i % 2 ? '' : `<circle cx="${at(far + 7).split(' ')[0]}" cy="${at(far + 7).split(' ')[1]}" r="2.4"/>`}`;
+  }).join('')}</g>`;
 
   // GET /
   async function home(req, res) {
@@ -236,9 +275,19 @@ module.exports = function seoPages(frontendPath) {
       itemListElement: purifiers.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: nice(p), url: SITE + productUrl(p) })) };
     const org = { '@context': 'https://schema.org', '@type': 'Organization', name: 'KNITE', legalName: 'Axios Enterprise LLP', url: `${SITE}/`, logo: `${SITE}/icon-512.png`,
       sameAs: ['https://www.instagram.com/knite.india/', STORE], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+91-91960-68335', email: 'support@knite.in', areaServed: 'IN' } };
-    const offer = await coupons.siteOffer();
-    const bar = offer ? `<a class="offer" href="#products" data-track="Offer bar"><b>${esc(offer.title)}</b> <span>Use code <b>${esc(offer.code)}</b>${offer.terms ? ` ${esc(offer.terms)}` : ''}, until ${esc(offer.until)}</span></a>` : '';
-    send(res, fill(read('index.html'), list, isTest(req)).replace('<!--SSR:offer-->', () => bar).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
+    const offer = await coupons.siteOffer(), deals = offer ? await dealsFor(list) : {};
+    let html = read('index.html'), sale = '';
+    // New Year sale: the banner takes the top of the page while a coupon that starts with NEWYEAR is shown on the site.
+    // The usual banner moves under the purifiers, and comes back up by itself when the coupon ends or is switched off.
+    const hero = /<!--HERO-->([\s\S]*?)<!--\/HERO-->/, best = Math.max(0, ...purifiers.map((p) => (deals[p.slug] ? deals[p.slug].off : 0)));
+    if (offer && /^NEWYEAR/.test(offer.code) && best) {
+      const usual = html.match(hero)[1].replace(/<(\/?)h1>/g, '<$1h2>').replace(' fetchpriority="high"', ' loading="lazy"');
+      html = html.replace(hero, '').replace('<!--SSR:hero-below-->', () => usual);
+      sale = saleBanner(offer, best);
+    }
+    html = html.replace(/<!--\/?HERO-->/g, '');
+    const bar = sale ? sale : offer ? `<a class="offer" href="#products" data-track="Offer bar"><b>${esc(offer.title)}</b> <span>Use code <b>${esc(offer.code)}</b>${offer.terms ? ` ${esc(offer.terms)}` : ''}, until ${esc(offer.until)}</span></a>` : '';
+    send(res, fill(html, list, isTest(req), deals).replace('<!--SSR:hero-below-->', '').replace('<!--SSR:offer-->', () => bar).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
   }
 
   // GET /shop, /find, /about, /contact, /faq, /review
@@ -246,7 +295,8 @@ module.exports = function seoPages(frontendPath) {
   async function page(req, res) {
     const name = String(req.path || '').replace(/^\//, '').replace(/\.html$/, '');
     if (!PAGES.includes(name)) return notFound(res);
-    const html = fill(read(`${name}.html`), await products(), isTest(req));
+    const list = await products();
+    const html = fill(read(`${name}.html`), list, isTest(req), name === 'shop' ? await dealsFor(list) : {});
     send(res, html.replace('</head>', () => `${faqSchema(html)}\n</head>`));
   }
 

@@ -32,6 +32,7 @@
     $('.tile img', c).src = d.img;
     $('h3 a', c).href = d.href;
     $('.pc-price', c).innerHTML = '<b>₹' + esc(d.price) + '</b>' + (d.mrp ? '<s>₹' + esc(d.mrp) + '</s>' : '');
+    var deal = $('.pc-deal b', c); if (deal) { deal.parentNode.hidden = !d.deal; if (d.deal) deal.textContent = '₹' + d.deal; }
     var a = $('.pc-amz', c); if (a) a.href = d.amz;
   });
 
