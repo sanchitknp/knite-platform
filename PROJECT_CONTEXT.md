@@ -134,7 +134,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Testing: open any page once with `?test=1` (a red TEST MODE label shows) and `?test=0` to stop, or start the customer name with TEST. Tests stay out of every report and list. Never ship a TEST order; cancel and refund it the same day.
 - `frontend/tags.js` loads Meta Pixel and Microsoft Clarity, only once their ids are set, and never on login, account, order or admin pages. Purchases are sent to Meta by the server (`metaConversions.js`) with the phone and email hashed. Keep "automatic advanced matching" off in Meta Events Manager, or the Pixel may read form boxes. Keep "automatic events" and "automatically include more detailed page and product info" off too: the site already sends the right events, and `/privacy` lists only those.
 - Meta's terms ask for a visible notice with a link on every page that has the Pixel. `tags.js` adds it to the footer by itself while the Pixel or Clarity is on.
-- Settings in the server's `.env` (never in this repository): `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_TEST_EVENT_CODE` (optional), `CLARITY_ID`, `GEOIP_DB` (path to a GeoLite2-City file; also needs `npm install maxmind`). Without them that part stays off and nothing else changes.
+- Settings in the server's `.env` (never in this repository): `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_TEST_EVENT_CODE` (optional), `CLARITY_ID`, `GEOIP_DB` (optional: another location file; the default is `backend/data/geo/dbip-city-ipv4.mmdb`, see `geoip.js`). Without them that part stays off and nothing else changes.
 - IP addresses are cleared after 30 days and events deleted after 400. `/privacy` must always match what the site does.
 
 ## Open items before deployment changes
