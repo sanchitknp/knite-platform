@@ -254,13 +254,16 @@ async function generateInvoiceForOrder(orderId) {
     const totW = 220, totX = X + W - totW;
     const cgst = totalTax / 2;
     const sgst = totalTax / 2;
+    const off = +(order.discount_amount || 0);        // already taken off each line above, before GST
     const totalsRows = [
+      off ? ['Price before discount', fmtINR(totalGross + off)] : null,
+      off ? [`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}`, '- ' + fmtINR(off)] : null,
       ['Subtotal (Taxable Value)',  fmtINR(subtotalBase)],
       isInterstate ? ['IGST @ 18%', fmtINR(totalTax)] : null,
       !isInterstate ? ['CGST @ 9%', fmtINR(cgst)] : null,
       !isInterstate ? ['SGST @ 9%', fmtINR(sgst)] : null,
       ['Shipping',                  fmtINR(+(order.shipping_amount || 0))],
-      ['Discount',                  '- ' + fmtINR(+(order.discount_amount || 0))],
+      off ? null : ['Discount',    '- ' + fmtINR(0)],
       ['Round Off',                 '0.00'],
     ].filter(Boolean);
 
