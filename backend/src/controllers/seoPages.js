@@ -246,7 +246,7 @@ module.exports = function seoPages(frontendPath) {
   <canvas id="saleSky" aria-hidden="true"></canvas>
   <div class="w">
     <div class="sale-t">
-      <h1>New Year <span>sale</span></h1>
+      <h1>New Year <span>sale</span> is live</h1>
       <p class="sale-l"><span>An extra ${esc(o.off)} ${esc(o.on)}.</span> <span>Save up to ₹${inr(best)}.</span></p>
       <div class="sale-c">
         <div><small>Your New Year code</small><b>${esc(o.code)}</b></div>

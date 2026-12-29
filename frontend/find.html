@@ -28,6 +28,7 @@
     .est-pin span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
     .est-pin input{width:150px;height:46px;border:1.5px solid #cdd3db;border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
     .est-pin em{font-style:normal;font-size:14px;color:var(--muted)}
+    .est-pin input[aria-invalid=true]{border-color:#b3261e}.est-pin input[aria-invalid=true]+em{color:#b3261e}
     .est-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #dcdfe4;font-size:15px}
     .est-label{display:block;font-weight:500;font-size:15px;margin:18px 0 8px}
     .est-yn{display:flex;gap:6px;flex:none}
@@ -78,13 +79,13 @@
     <fieldset><legend>What is its TDS?</legend><div class="chips" data-g="tds">
       <button type="button" class="chip" data-v="unsure">I don’t know</button><button type="button" class="chip" data-v="low">Under 500</button><button type="button" class="chip" data-v="mid">500–2000</button><button type="button" class="chip" data-v="high">2000–3000</button><button type="button" class="chip" data-v="over">Over 3000</button></div>
       <div class="est" id="tdsEst">
-        <label class="est-pin">Your pincode (optional)<span><input id="estPin" inputmode="numeric" maxlength="6" placeholder="e.g. 122001" autocomplete="postal-code"><em id="estPlace" aria-live="polite"></em></span></label>
+        <label class="est-pin">Your pincode<span><input id="estPin" inputmode="numeric" maxlength="6" placeholder="e.g. 122001" autocomplete="postal-code" required aria-required="true" aria-describedby="estPlace"><em id="estPlace" aria-live="polite"></em></span></label>
         <span class="est-label">What do you notice at home?</span>
         <div class="est-row"><span>White crust on taps, kettle or buckets</span><span class="est-yn" data-k="scale"></span></div>
         <div class="est-row"><span>Soap or shampoo doesn’t lather well</span><span class="est-yn" data-k="soap"></span></div>
         <div class="est-row"><span>White spots on dried glasses and utensils</span><span class="est-yn" data-k="spots"></span></div>
         <div class="est-row"><span>Water tastes salty</span><span class="est-yn" data-k="salty"></span></div>
-        <div class="est-out" aria-live="polite"><div>Likely TDS <b id="estRange"></b><span id="estHard"></span></div><div class="est-meter" aria-hidden="true"><i id="estBar"></i></div><div class="est-scale" aria-hidden="true"><span>0</span><span>3,500 or more</span></div><p id="estNote"></p><p class="est-src">Water tests by the Central Ground Water Board, Central Water Commission and CPCB, from the <a href="https://nwdp.nwic.gov.in/dataset/ground-water-quality-manual-chemical-parameters-cgwb-f-gfg" target="_blank" rel="noopener">National Water Data Portal</a>.</p></div>
+        <div class="est-out" id="estOut" aria-live="polite" hidden><div>Likely TDS <b id="estRange"></b><span id="estHard"></span></div><div class="est-meter" aria-hidden="true"><i id="estBar"></i></div><div class="est-scale" aria-hidden="true"><span>0</span><span>3,500 or more</span></div><p id="estNote"></p><p class="est-src">Water tests by the Central Ground Water Board, Central Water Commission and CPCB, from the <a href="https://nwdp.nwic.gov.in/dataset/ground-water-quality-manual-chemical-parameters-cgwb-f-gfg" target="_blank" rel="noopener">National Water Data Portal</a>.</p></div>
       </div></fieldset>
     <fieldset><legend>How many people drink from it?</legend><div class="chips" data-g="ppl">
       <button type="button" class="chip" data-v="s">1 to 4</button><button type="button" class="chip" data-v="m">5 to 7</button><button type="button" class="chip" data-v="l">8 or more</button></div></fieldset>
@@ -124,13 +125,14 @@
     if (est.readings) note = 'Based on ' + est.readings + ' readings our technicians took near you' + (est.wells ? ', ' + est.wells + ' government-tested wells' : '') + yours + '.';
     else if (est.place && city) note = 'Based on government tests of rivers and wells around you' + yours + '. City water varies with the source your water board uses.';
     else if (est.place && est.wells) note = 'Based on ' + est.wells + ' government-tested wells within ' + est.wells_km + '\u00a0km of you' + yours + '.';
-    else note = 'Based on government water tests across India' + yours + '. ' + (lastPin ? 'We have no tests near this pincode.' : 'Add your pincode for a closer estimate.');
+    else note = 'Based on government water tests across India' + yours + '. ' + 'We have no tests near this pincode.';
     if (est.place && n < 2) note += ' Answer the questions above to narrow it down.';
     return { lo: est.low, hi: est.high, n: n, note: note, over2000: est.over2000, over3000: est.over3000, hard: est.place || n > 1 ? est.hardness : '' };
   }
   var est = null, seen = {}, asked = '', wait;
   function load() {   // asks the server again when the pincode, the water source or an answer changes
-    var q = 'source=' + pick.src + (lastPin ? '&pincode=' + lastPin : '');
+    if (!lastPin) { asked = ''; clearTimeout(wait); est = null; ready = false; draw(); return; }
+    var q = 'source=' + pick.src + '&pincode=' + lastPin;
     for (var k in ans) if (ans[k] !== null) q += '&' + k + '=' + ans[k];
     asked = q; clearTimeout(wait);
     if (seen[q]) { show(seen[q]); return; }
@@ -141,7 +143,7 @@
   }
   function show(d) {
     est = d && d.est || null; ready = true;
-    if (lastPin) $('#estPlace').textContent = !d ? 'Couldn’t look that up right now.' : est && est.place ? [d.city, d.state].filter(Boolean).join(', ') : 'We don’t know this pincode.';
+    $('#estPlace').textContent = !d ? 'Couldn’t look that up right now.' : est && est.place ? [d.city, d.state].filter(Boolean).join(', ') : 'We don’t know this pincode. Please check it.';
     draw();
   }
 
@@ -168,7 +170,13 @@
   function draw() {
     $$('.chips[data-g]').forEach(function (g) { $$('.chip', g).forEach(function (c) { c.setAttribute('aria-pressed', pick[g.dataset.g] === c.dataset.v ? 'true' : 'false'); }); });
     var e = estimate(), un = pick.tds === 'unsure';
-    $('#tdsEst').classList.toggle('on', un);
+    $('#tdsEst').classList.toggle('on', un); $('#estOut').hidden = !lastPin;
+    if (un && !lastPin) {   // someone who doesn't know their TDS has to give a pincode before we suggest a purifier
+      $('#result').innerHTML = '<small>One more step</small><h2>Enter your pincode to see your match</h2><p style="margin:10px 0 18px">We use it to check water tests near your home. If you know your TDS, choose it instead.</p><button type="button" class="btn btn-ink" id="rsPin">Enter pincode</button>';
+      $('#rsPin').onclick = toPin;
+      $('#peek').innerHTML = '<div><b>Enter your pincode</b><span>to see your match</span></div><i>Enter</i>';
+      return;
+    }
     $('#estRange').textContent = ready ? inr(e.lo) + ' to ' + inr(e.hi) : '…';
     $('#estHard').textContent = ready && e.hard ? e.hard.replace(/^./, function (c) { return c.toUpperCase(); }) + ' water' : '';
     var l = Math.min(96, e.lo / 35); $('#estBar').style.left = l + '%'; $('#estBar').style.width = Math.max(4, Math.min(100, e.hi / 35) - l) + '%';
@@ -198,11 +206,17 @@
     });
   });
   var pin = $('#estPin'), t;
+  function toPin() { pin.focus({ preventScroll: true }); pin.closest('.est').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function bad(msg) { pin.setAttribute('aria-invalid', msg ? 'true' : 'false'); if (msg) $('#estPlace').textContent = msg; }
+  pin.addEventListener('blur', function () { if (!lastPin && pin.value) bad(pin.value[0] === '0' ? 'Pincodes don’t start with 0.' : 'Enter all 6 digits.'); });
+  $('#peek').addEventListener('click', function (e) { if (pick.tds === 'unsure' && !lastPin) { e.preventDefault(); toPin(); } });
   pin.addEventListener('input', function () {
     pin.value = pin.value.replace(/\D/g, '').slice(0, 6); clearTimeout(t);
-    var v = pin.value.length === 6 ? pin.value : '';
+    var v = /^[1-9]\d{5}$/.test(pin.value) ? pin.value : '';
+    bad(''); if (!v) $('#estPlace').textContent = '';
+    if (pin.value.length === 6 && !v) bad('Pincodes don’t start with 0.');
     if (v === lastPin) return;
-    lastPin = v; $('#estPlace').textContent = v ? 'Looking up…' : '';
+    lastPin = v; if (v) $('#estPlace').textContent = 'Looking up…';
     t = setTimeout(load, v ? 200 : 0);
   });
   draw(); load();
