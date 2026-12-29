@@ -60,7 +60,7 @@ h1,h2,h3{font-family:'Poppins',sans-serif;font-weight:600;line-height:1.15;lette
 .pc-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pc-price b{font:600 20px 'Poppins',sans-serif}
 .pc-price s{color:#7a8492;font-size:14px}
-.pc-deal{margin-top:6px;align-self:flex-start;padding:4px 10px;border-radius:8px;background:#fbeee4;font-size:14px;line-height:1.4}.pc-deal b{font-weight:600}@media (max-width:760px){.pc-deal{padding:4px 7px;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap}}@media (max-width:359px){.pc-deal{white-space:normal}}
+.pc-deal{align-self:flex-start;margin-top:8px;font-size:14px;line-height:1.4;padding:5px 12px;border:1px solid #dcb79d;border-radius:99px;color:var(--muted);white-space:nowrap}.pc-deal b{font-weight:600;color:var(--ink)}.pc-deal i{font-style:normal;font-weight:600;font-size:12px;letter-spacing:.07em;color:var(--copper-d)}@media (max-width:760px){.pc-deal{padding:4px 8px;font-size:12.5px;letter-spacing:-.02em}.pc-deal i{font-size:11px;letter-spacing:.02em}}@media (max-width:359px){.pc-deal{white-space:normal;border-radius:12px}}
 .pc-cov{font-size:14px;margin-top:3px;color:var(--copper-d);font-weight:500}
 .pc-amz{position:relative;z-index:2;align-self:flex-start;margin-top:8px;font-size:14px;color:var(--muted);text-underline-offset:3px;padding:4px 0}
 .pc-amz:hover{color:var(--ink)}

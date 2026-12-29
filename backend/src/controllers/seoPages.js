@@ -161,7 +161,7 @@ module.exports = function seoPages(frontendPath) {
       <p class="pc-line">${esc(f.line)}</p>
       ${proof}
       <div class="pc-price">${price(p)}</div>
-      ${deal ? `<p class="pc-deal"><b>₹${inr(deal.price)}</b> with ${esc(deal.code)}</p>` : ''}
+      ${deal ? `<p class="pc-deal"><b>₹${inr(deal.price)}</b> with <i>${esc(deal.code)}</i></p>` : ''}
       <p class="pc-cov">${esc(note)}</p>
       ${opt.amazon ? `<a class="pc-amz" href="${amazon(p.slug)}" target="_blank" rel="noopener">Buy on Amazon</a>` : ''}
     </article>`;
@@ -241,23 +241,23 @@ module.exports = function seoPages(frontendPath) {
     const s = Math.max(0, Math.floor((new Date(ends).getTime() + 60000 - Date.now()) / 1000)), two = (n) => String(Math.floor(n)).padStart(2, '0');
     return [[two(s / 86400), 'days'], [two((s % 86400) / 3600), 'hours'], [two((s % 3600) / 60), 'mins'], [two(s % 60), 'secs']];
   };
-  const saleBanner = (o, best) => `<section class="sale" id="home" data-section="new_year_sale">
+  const saleBanner = (o, best) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400&display=swap">
+<section class="sale" id="home" data-section="new_year_sale">
+  <canvas id="saleSky" aria-hidden="true"></canvas>
   <div class="w">
     <div class="sale-t">
-      <h1>New Year sale</h1>
-      <p class="sale-l">Extra ${esc(o.off)} ${esc(o.on)}. Save up to ₹${inr(best)}.</p>
-      <div class="sale-c"><span><small>Use code</small><b>${esc(o.code)}</b></span><button type="button" id="saleUse" data-code="${esc(o.code)}" data-track="Sale: use code">Apply</button></div>
-      <p class="sale-n" id="saleNote" role="status">${o.terms ? `Works ${esc(o.terms)}.` : 'Works on online payment and cash on delivery.'}</p>
-      <div class="hero-b"><a class="btn btn-cu" href="#products" id="saleShop" data-track="Sale: shop">Shop the sale</a><a class="btn btn-ghost" href="/find" data-track="Sale: help me choose">Help me choose</a></div>
-      <div class="sale-e"><p>Sale ends ${esc(o.until)}</p>
+      <h1>New Year <span>sale</span></h1>
+      <p class="sale-l"><span>An extra ${esc(o.off)} ${esc(o.on)}.</span> <span>Save up to ₹${inr(best)}.</span></p>
+      <div class="sale-c">
+        <div><small>Your New Year code</small><b>${esc(o.code)}</b></div>
+        <button type="button" id="saleUse" data-code="${esc(o.code)}" data-track="Sale: use code">Apply</button>
+      </div>
+      <p class="sale-n" id="saleNote" role="status">${o.terms ? `Works ${esc(o.terms)}.` : 'For online payment and cash on delivery.'}</p>
+      <div class="hero-b"><a class="btn sale-b" href="#products" id="saleShop" data-track="Sale: shop">Shop the sale</a><a class="btn sale-g" href="/find" data-track="Sale: help me choose">Help me choose</a></div>
+      <div class="sale-e"><p>Ends ${esc(o.until)}</p>
         <div class="sale-k" id="saleLeft" role="timer" aria-live="off" aria-label="Time left in the sale" data-ends="${new Date(o.ends).toISOString()}">${timeLeft(o.ends).map(([n, w]) => `<span><b>${n}</b><small>${w}</small></span>`).join('')}</div></div>
     </div>
-    <div class="sale-i" aria-hidden="true">
-      <svg viewBox="0 0 640 520" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3c4"/><stop offset=".45" stop-color="#f0ab78"/><stop offset="1" stop-color="#b9683a"/></linearGradient><clipPath id="hz"><path d="M0 0h640v462H0z"/></clipPath></defs>
-        <circle cx="326" cy="306" r="262" fill="url(#sun)" clip-path="url(#hz)"/>${burst(62, 112, 62, 14)}${burst(562, 92, 66, 16)}${burst(478, 18, 28, 10)}</svg>
-      <canvas id="saleSky"></canvas>
-      <img src="/products/sale-range.webp" alt="" width="1200" height="861" fetchpriority="high">
-    </div>
+    <div class="sale-i" aria-hidden="true"><i class="glow"></i><i class="halo"></i><i class="floor"></i><img src="/products/sale-range.webp" alt="" width="1208" height="1060" fetchpriority="high"></div>
   </div>
 </section>
 <script>(function(){var d=document,b=d.getElementById('saleUse'),n=d.getElementById('saleNote'),l=d.getElementById('saleLeft'),end=new Date(l.dataset.ends).getTime()+60000,c=b.dataset.code;
@@ -270,64 +270,65 @@ function t(){var S=Math.floor((end-Date.now())/1000);if(S<0){clearInterval(k);se
 [Math.floor(S/86400),Math.floor(S%86400/3600),Math.floor(S%3600/60),S%60].forEach(function(v,i){v=(v<10?'0':'')+v;if(was[i]!==v){u[i].textContent=v;if(was[i]!==undefined){u[i].classList.remove('tk');void u[i].offsetWidth;u[i].classList.add('tk')}was[i]=v}})}
 var k=setInterval(t,1000);t();d.addEventListener('visibilitychange',function(){if(!d.hidden)t()})})()</script>
 <script>
-// Fireworks behind the purifiers: a rocket goes up, bursts, and the sparks slow down, fall and fade.
-// Runs only while the banner is on screen. People who ask their device for less motion see the drawn ones, standing still.
+// Golden fireworks above and behind the purifiers: a rocket climbs, opens, and its glowing threads bend down and fade.
+// Runs only while the banner is on screen. People who ask their device for less motion see one drawn frame, standing still.
 (function () {
-  var c = document.getElementById('saleSky'), x = c && c.getContext && c.getContext('2d');
-  if (!x || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var W, H, U, rockets = [], sparks = [], next = 0, last = 0, on = false, raf = 0, turn = 0, R = Math.random;
-  var INK = ['#ffe6cb', '#f0b487', '#e9925c', '#ffd27a', '#ffffff'];
-  // where they burst: share of the width and height, left and right of the sun and above it
-  var SPOT = [[.12, .3], [.87, .24], [.3, .13], [.72, .12], [.06, .5], [.94, .46], [.5, .07]];
+  var c = document.getElementById('saleSky'), x = c && c.getContext && c.getContext('2d'), stage = document.querySelector('.sale-i');
+  if (!x) return;
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, W, H, B, U, rockets = [], sparks = [], next = 0, last = 0, on = false, raf = 0, turn = 0, R = Math.random;
+  var INK = ['255,214,160', '240,170,120', '255,236,214', '226,140,92'];
+  // where they open: share of the picture's width and height, around and above the purifiers
+  var SPOT = [[.06, .2], [.93, .13], [.3, .02], [.74, .0], [-.03, .42], [1.0, .36], [.52, -.04]];
   function size() {
-    var r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; U = W / 640;
+    var s = c.parentNode.getBoundingClientRect(), r = stage.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); W = s.width; H = s.height;
+    B = { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; U = Math.max(.62, B.w / 640);
     c.width = Math.round(W * k); c.height = Math.round(H * k); x.setTransform(k, 0, 0, k, 0, 0); x.lineCap = 'round';
   }
-  function launch() {
-    var s = SPOT[turn++ % SPOT.length], tx = (s[0] + (R() - .5) * .06) * W, ty = (s[1] + (R() - .5) * .06) * H;
-    rockets.push({ x0: tx + (.5 * W - tx) * .22, y0: H * .8, tx: tx, ty: ty, t: 0, d: .62 + R() * .16, ink: INK[turn % 4] });
-  }
-  function burst(r) {
-    var n = 20 + Math.floor(R() * 8), v = (255 + R() * 110) * U, a0 = R() * 6.28;
-    for (var i = 0; i < n * 1.6; i++) {
-      var out = i < n, a = a0 + (out ? i / n : (i - n) / (n * .6)) * 6.283 + (R() - .5) * .1, q = v * (out ? .92 + R() * .16 : .5 + R() * .12);
-      sparks.push({ x: r.tx, y: r.ty, bx: r.tx, by: r.ty, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, d: (out ? 1.4 : 1.15) + R() * .4, w: (out ? 2.7 : 2) * Math.max(.8, U), ink: out ? r.ink : INK[4], tw: R() * 6 });
+  function open(X, Y, ink) {
+    var n = 34 + Math.floor(R() * 10), v = (215 + R() * 90) * U;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * 6.283 + (R() - .5) * .14, q = v * (i % 3 ? .9 + R() * .18 : .5 + R() * .2);
+      sparks.push({ x: X, y: Y, bx: X, by: Y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, d: 1.7 + R() * .8, w: (i % 3 ? 1.6 : 1.15) * Math.max(.9, U), ink: i % 3 ? ink : INK[2], tw: R() * 6 });
     }
-    sparks.push({ flash: 1, x: r.tx, y: r.ty, t: 0, d: .28 });
+    sparks.push({ flash: 1, x: X, y: Y, t: 0, d: .45 });
+  }
+  function launch() {
+    var s = SPOT[turn % SPOT.length], tx = Math.min(W - 20, Math.max(14, B.x + (s[0] + (R() - .5) * .06) * B.w)), ty = Math.max(26, B.y + (s[1] + .06 + (R() - .5) * .05) * B.h);
+    rockets.push({ x0: tx + (B.x + B.w * .5 - tx) * .2, y0: B.y + B.h * .62, tx: tx, ty: ty, t: 0, d: .85 + R() * .2, ink: INK[turn++ % 4] });
+  }
+  function draw(dt) {
+    x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+    rockets = rockets.filter(function (r) {
+      r.t += dt; var p = Math.min(1, r.t / r.d), at = function (p) { p = Math.max(0, p); var e = 1 - Math.pow(1 - p, 2.2); return [r.x0 + (r.tx - r.x0) * p, r.y0 + (r.ty - r.y0) * e]; }, a = at(p), b = at(p - .2);
+      var g = x.createLinearGradient(b[0], b[1], a[0], a[1]); g.addColorStop(0, 'rgba(255,190,130,0)'); g.addColorStop(1, 'rgba(255,226,190,' + (.9 - .5 * p) + ')');
+      x.strokeStyle = g; x.lineWidth = 1.3 * Math.max(.85, U); x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(a[0], a[1]); x.stroke();
+      if (p < 1) return true; open(r.tx, r.ty, r.ink); return false;
+    });
+    sparks = sparks.filter(function (s) {
+      s.t += dt; var p = s.t / s.d; if (p >= 1) return false;
+      if (s.flash) { var q = 120 * U * (.4 + p * .8), f = x.createRadialGradient(s.x, s.y, 0, s.x, s.y, q); f.addColorStop(0, 'rgba(255,205,150,' + (.34 * (1 - p)) + ')'); f.addColorStop(1, 'rgba(255,170,110,0)'); x.fillStyle = f; x.fillRect(s.x - q, s.y - q, q * 2, q * 2); return true; }
+      var k = Math.exp(-2.3 * dt); s.vx *= k; s.vy = s.vy * k + 46 * U * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      var j = 1 - Math.exp(-(1.1 + 2.6 * p) * dt); s.bx += (s.x - s.bx) * j; s.by += (s.y - s.by) * j;   // the tail follows the spark
+      var o = Math.min(1, 1.25 * Math.pow(1 - p, 1.15)); if (p > .5) o *= .6 + .4 * Math.sin(s.t * 30 + s.tw);
+      var g = x.createLinearGradient(s.bx, s.by, s.x, s.y); g.addColorStop(0, 'rgba(' + s.ink + ',0)'); g.addColorStop(1, 'rgba(' + s.ink + ',' + Math.max(0, o).toFixed(3) + ')');
+      x.strokeStyle = g; x.lineWidth = s.w; x.beginPath(); x.moveTo(s.bx, s.by); x.lineTo(s.x + .01, s.y); x.stroke();
+      x.fillStyle = 'rgba(255,240,220,' + Math.max(0, o * .9).toFixed(3) + ')'; x.beginPath(); x.arc(s.x, s.y, s.w * .8, 0, 6.3); x.fill(); return true;
+    });
   }
   function frame(now) {
     if (!on) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     var dt = Math.min(.04, (now - last) / 1000 || .016); last = now;
-    if (now > next && sparks.length < 170) { launch(); next = now + 480 + R() * 520; }
-    x.clearRect(0, 0, W, H);
-    rockets = rockets.filter(function (r) {
-      r.t += dt; var p = Math.min(1, r.t / r.d), at = function (p) { p = Math.max(0, p); var e = 1 - (1 - p) * (1 - p); return [r.x0 + (r.tx - r.x0) * p, r.y0 + (r.ty - r.y0) * e]; }, a = at(p), b = at(p - .13);
-      var g = x.createLinearGradient(b[0], b[1], a[0], a[1]); g.addColorStop(0, 'rgba(255,214,170,0)'); g.addColorStop(1, '#ffe6cb');
-      x.globalAlpha = 1; x.strokeStyle = g; x.lineWidth = 2.4 * Math.max(.8, U); x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(a[0], a[1]); x.stroke();
-      if (p < 1) return true; burst(r); return false;
-    });
-    sparks = sparks.filter(function (s) {
-      s.t += dt; var p = s.t / s.d; if (p >= 1) return false;
-      if (s.flash) { var q = 46 * U * (.5 + p), g = x.createRadialGradient(s.x, s.y, 0, s.x, s.y, q); g.addColorStop(0, 'rgba(255,236,210,' + (.75 * (1 - p)) + ')'); g.addColorStop(1, 'rgba(255,200,150,0)'); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(s.x - q, s.y - q, q * 2, q * 2); return true; }
-      var k = Math.exp(-2.7 * dt); s.vx *= k; s.vy = s.vy * k + 62 * U * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      var fade = p < .55 ? 1 : 1 - (p - .55) / .45; if (p > .6) fade *= .65 + .35 * Math.sin(s.t * 34 + s.tw);
-      var j = 1 - Math.exp(-(1.5 + 4.5 * p) * dt); s.bx += (s.x - s.bx) * j; s.by += (s.y - s.by) * j;   // the tail follows the spark
-      x.globalAlpha = Math.max(0, fade); x.strokeStyle = s.ink; x.lineWidth = s.w * (1 - p * .45);
-      x.beginPath(); x.moveTo(s.bx, s.by); x.lineTo(s.x + .01, s.y); x.stroke(); return true;
-    });
-    x.globalAlpha = 1;
+    if (now > next && sparks.length < 150) { launch(); next = now + 700 + R() * 700; }
+    draw(dt);
   }
   function go(v) { on = v; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-  size(); addEventListener('resize', size); c.parentNode.classList.add('live');
+  size();
+  if (still) { open(B.x + B.w * .04, B.y + B.h * .2, INK[0]); open(B.x + B.w * .95, B.y + B.h * .14, INK[1]); for (var i = 0; i < 34; i++) draw(.016); return; }
+  addEventListener('resize', size);
   if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { go(e[e.length - 1].isIntersecting); }).observe(c); else go(true);
 })();
 </script>`;
-  // A firework: lines out from a point, with a spark at the end of every other one
-  const burst = (x, y, r, n) => `<g class="fw" transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2, far = i % 2 ? r * 0.72 : r, at = (k) => `${(Math.cos(a) * k).toFixed(1)} ${(Math.sin(a) * k).toFixed(1)}`;
-    return `<path d="M${at(r * 0.26)}L${at(far)}"/>${i % 2 ? '' : `<circle cx="${at(far + 7).split(' ')[0]}" cy="${at(far + 7).split(' ')[1]}" r="2.4"/>`}`;
-  }).join('')}</g>`;
 
   // GET /
   async function home(req, res) {
