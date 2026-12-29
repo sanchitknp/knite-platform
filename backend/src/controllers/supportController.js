@@ -695,7 +695,8 @@ async function adminListTickets(req, res) {
   const { status, owner, limit = 200 } = req.query;
   const conds = [];
   const params = [];
-  if (status) { params.push(status); conds.push(`status = $${params.length}`); }
+  if (status === 'active') conds.push(`status IN ('open','in_progress','waiting')`);
+  else if (status) { params.push(status); conds.push(`status = $${params.length}`); }
   const ownerF = normOwner(owner);
   if (ownerF) { params.push(ownerF); conds.push(`owner = $${params.length}`); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';

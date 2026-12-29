@@ -401,11 +401,12 @@ app.delete('/api/shop/my-addresses/:id', shopAuth.requireShopCustomer, shopAuth.
  * GET /api/admin/website-leads — View all website enquiries (admin only)
  */
 app.get('/api/admin/website-leads', requireAdmin, async (req, res) => {
-  const { status, limit = 100 } = req.query;
-  const where = status ? `WHERE status = $1` : '';
-  const params = status ? [status] : [];
+  const { status, tests, limit = 100 } = req.query;
+  const params = status && status !== 'active' ? [status] : [];
+  const conds = [status === 'active' ? `status IN ('new','contacted')` : status && 'status = $1', tests === '0' && 'NOT COALESCE(test, false)'].filter(Boolean);
+  const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
-    `SELECT * FROM website_leads ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit)}`,
+    `SELECT * FROM website_leads ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit) || 100}`,
     params
   );
   res.json(r.rows);
