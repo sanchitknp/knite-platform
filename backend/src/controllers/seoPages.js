@@ -236,6 +236,11 @@ module.exports = function seoPages(frontendPath) {
       .replace('<!--SSR:data-->', () => `<script>window.KNITE_RANGE=${JSON.stringify(data()).replace(/</g, '\\u003c')}</script>`);
   }
 
+  // Filled in on the server too, so the clock is there from the first moment; the script below then runs it every second
+  const timeLeft = (ends) => {
+    const s = Math.max(0, Math.floor((new Date(ends).getTime() + 60000 - Date.now()) / 1000)), two = (n) => String(Math.floor(n)).padStart(2, '0');
+    return [[two(s / 86400), 'days'], [two((s % 86400) / 3600), 'hours'], [two((s % 3600) / 60), 'mins'], [two(s % 60), 'secs']];
+  };
   const saleBanner = (o, best) => `<section class="sale" id="home" data-section="new_year_sale">
   <div class="w">
     <div class="sale-t">
@@ -244,7 +249,8 @@ module.exports = function seoPages(frontendPath) {
       <div class="sale-c"><span><small>Use code</small><b>${esc(o.code)}</b></span><button type="button" id="saleUse" data-code="${esc(o.code)}" data-track="Sale: use code">Apply</button></div>
       <p class="sale-n" id="saleNote" role="status">${o.terms ? `Works ${esc(o.terms)}.` : 'Works on online payment and cash on delivery.'}</p>
       <div class="hero-b"><a class="btn btn-cu" href="#products" id="saleShop" data-track="Sale: shop">Shop the sale</a><a class="btn btn-ghost" href="/find" data-track="Sale: help me choose">Help me choose</a></div>
-      <p class="sale-e">Ends ${esc(o.until)}<span id="saleLeft" data-ends="${new Date(o.ends).toISOString()}"></span></p>
+      <div class="sale-e"><p>Sale ends ${esc(o.until)}</p>
+        <div class="sale-k" id="saleLeft" role="timer" aria-live="off" aria-label="Time left in the sale" data-ends="${new Date(o.ends).toISOString()}">${timeLeft(o.ends).map(([n, w]) => `<span><b>${n}</b><small>${w}</small></span>`).join('')}</div></div>
     </div>
     <div class="sale-i" aria-hidden="true">
       <svg viewBox="0 0 640 520" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3c4"/><stop offset=".45" stop-color="#f0ab78"/><stop offset="1" stop-color="#b9683a"/></linearGradient><clipPath id="hz"><path d="M0 0h640v462H0z"/></clipPath></defs>
@@ -258,9 +264,10 @@ function has(){try{return localStorage.getItem('kn_coupon')===c}catch(e){return 
 function on(){b.textContent='Applied';b.classList.add('on');n.textContent='Done. The discount shows in your cart and at checkout.'}
 function use(){try{localStorage.setItem('kn_coupon',c)}catch(e){return false}on();return true}
 if(has())on();b.addEventListener('click',use);d.getElementById('saleShop').addEventListener('click',use);
-function w(x,s){return x+' '+s+(x===1?'':'s')}
-function t(){var m=Math.floor((end-Date.now())/60000);if(m<=0){location.reload();return}var D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;l.textContent=', '+(D?w(D,'day')+(H?' '+w(H,'hour'):''):H?w(H,'hour')+' '+w(M,'minute'):w(M,'minute'))+' left'}
-t();setInterval(t,30000)})()</script>`;
+var u=[].slice.call(l.querySelectorAll('b')),was=[];
+function t(){var S=Math.floor((end-Date.now())/1000);if(S<0){clearInterval(k);setTimeout(function(){location.reload()},25000);return}
+[Math.floor(S/86400),Math.floor(S%86400/3600),Math.floor(S%3600/60),S%60].forEach(function(v,i){v=(v<10?'0':'')+v;if(was[i]!==v){u[i].textContent=v;if(was[i]!==undefined){u[i].classList.remove('tk');void u[i].offsetWidth;u[i].classList.add('tk')}was[i]=v}})}
+var k=setInterval(t,1000);t();d.addEventListener('visibilitychange',function(){if(!d.hidden)t()})})()</script>`;
   // A firework: lines out from a point, with a spark at the end of every other one
   const burst = (x, y, r, n) => `<g class="fw" transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2, far = i % 2 ? r * 0.72 : r, at = (k) => `${(Math.cos(a) * k).toFixed(1)} ${(Math.sin(a) * k).toFixed(1)}`;
