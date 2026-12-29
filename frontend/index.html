@@ -65,7 +65,7 @@
     .sale-i svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
     .sale-i img{position:absolute;left:50%;bottom:4.5%;width:84%;height:auto;transform:translateX(-50%);filter:drop-shadow(0 18px 18px rgba(4,9,18,.45))}
     .fw path{stroke:#f0c39e;stroke-width:2.4;stroke-linecap:round}.fw circle{fill:#ffe6cb}
-    @media (prefers-reduced-motion:no-preference){.fw path{stroke-dasharray:80;animation:fw 1.1s cubic-bezier(.15,.7,.3,1) both}.fw circle{animation:sp .5s .55s both}.fw:nth-of-type(2) *{animation-delay:.35s}.fw:nth-of-type(3) *{animation-delay:.7s}@keyframes fw{from{stroke-dashoffset:80}to{stroke-dashoffset:0}}@keyframes sp{from{opacity:0}to{opacity:1}}}
+    .sale-i canvas{position:absolute;left:-6%;top:-12%;width:112%;height:112%;pointer-events:none}.sale-i.live .fw{display:none}
     .facts{border-bottom:1px solid var(--line)}
     .facts ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;padding-top:18px;padding-bottom:18px}
     .facts li{display:flex;gap:12px;align-items:center;font-size:15px;font-weight:500;line-height:1.35}
@@ -101,7 +101,7 @@
     .help a::after{content:'›';color:var(--copper-d);font-size:20px}
     .help a:hover{color:var(--copper-d)}
     @media (max-width:760px){
-      .sale .w{grid-template-columns:minmax(0,1fr);gap:0}.sale-t{padding:30px 0 0}.sale-l{margin:12px 0 18px}.sale-c{width:100%}.sale-c span{flex:1}.sale-c button{min-width:96px;padding:0 16px}.sale-n{margin:8px 0 18px}.sale-e{margin-top:20px}.sale-k{grid-template-columns:repeat(4,minmax(0,1fr))}.sale-k b{font-size:28px}.sale-i{width:100%;max-width:440px;margin:18px auto 0}.sale-i img{width:88%}
+      .sale .w{grid-template-columns:minmax(0,1fr);gap:0}.sale-t{padding:30px 0 0}.sale-l{margin:12px 0 18px}.sale-c{width:100%}.sale-c span{flex:1}.sale-c button{min-width:96px;padding:0 16px}.sale-n{margin:8px 0 18px}.sale-e{margin-top:20px}.sale-k{grid-template-columns:repeat(4,minmax(0,1fr))}.sale-k b{font-size:28px}.sale-i{width:100%;max-width:440px;margin:18px auto 0}.sale-i img{width:88%}.sale-i canvas{top:-3%;height:103%}
       .hero .w{grid-template-columns:1fr;gap:0}
       .hero-t{padding:32px 0 0}.hero-t>p{font-size:16px;margin:12px 0 20px}.hero-t .hero-k{font-size:15px;margin-bottom:14px}.hero-k b{font-size:16px}.hero-t .hero-p{margin-top:16px}.hero-o{display:none}
       .hero-b .btn{flex:1;padding:0 14px}
