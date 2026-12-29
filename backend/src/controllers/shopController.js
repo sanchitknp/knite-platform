@@ -558,8 +558,10 @@ async function adminListOrders(req, res) {
     `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone, test,
             subtotal, tax_amount, shipping_amount, total_amount, discount_amount, coupon_code,
             status, payment_status, payment_method,
-            tracking_number, shipping_carrier, created_at
-     FROM shop_orders ${where}
+            tracking_number, shipping_carrier, created_at, courier
+     FROM shop_orders
+     LEFT JOIN LATERAL (SELECT json_build_object('state', b.state, 'awb', b.awb, 'status', b.status, 'text', b.status_text, 'expected_at', b.expected_at, 'checked_at', b.updated_at) AS courier
+       FROM courier_bookings b WHERE b.order_id = shop_orders.id ORDER BY b.id DESC LIMIT 1) latest ON true ${where}
      ORDER BY created_at DESC LIMIT ${parseInt(limit) || 100}`,
     params
   );

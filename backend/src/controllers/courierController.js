@@ -7,7 +7,7 @@ const CARRIER = 'Shadowfax';
 const EWAY_FROM = 50000;                       // from this value on, a parcel needs an e-way bill
 const OPEN = `('booking','booked','unsure')`;  // one of these at a time per order
 const BEFORE_PICKUP = ['new', 'assigned_for_pickup', 'assigned_for_seller_pickup', 'ofp', 'seller_initiated_delay', 'seller_not_contactable', 'pickup_not_attempted', 'pickup_on_hold', 'pending_inscan'];
-const ON_THE_WAY = ['picked', 'received_from_client_warehouse', 'recd_at_rev_hub', 'recd_at_fwd_hub', 'recd_at_fwd_dc', 'assigned_for_delivery', 'ofd', 'cid', 'nc', 'na', 'on_hold', 'ewb_on_hold', 'pincode_updated', 'reopen_ndr'];
+const ON_THE_WAY = ['picked', 'item_manifested', 'received_from_client_warehouse', 'recd_at_rev_hub', 'recd_at_fwd_hub', 'recd_at_fwd_dc', 'assigned_for_delivery', 'ofd', 'cid', 'nc', 'na', 'on_hold', 'ewb_on_hold', 'pincode_updated', 'reopen_ndr'];
 const ENDED = ['delivered', 'cancelled_by_customer', 'rts_d', 'rto_d', 'lost'];
 const isCancelled = (s) => /^cancel/.test(s || '');   // also 'cancelled_by_seller', which their documentation leaves out
 

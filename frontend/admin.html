@@ -4341,15 +4341,44 @@ async function saveCoupon() {
 const soPay = o => o.payment_method === 'cod'
   ? ['Cash on delivery', o.payment_status === 'paid' ? 'Cash received' : o.status === 'cancelled' ? 'Cancelled' : 'Collect ₹' + Number(o.total_amount).toLocaleString('en-IN')]
   : ['Online', o.payment_status === 'paid' ? 'Paid' : o.payment_status === 'refunded' ? 'Refunded' : 'Not paid'];
-async function loadShopOrders() {
-  const wrap = document.getElementById('shopOrdersTable');
-  wrap.innerHTML = '<div class="loading">Loading...</div>';
+// ── What the courier says about a parcel: [text, kind], kind = ok, bad or empty ──
+const SFX_WORDS = { new: 'Booked, waiting for pickup', cid: 'Customer asked for another day', nc: 'Customer could not be reached', na: 'Delivery was not attempted', item_manifested: 'In transit',
+  rts: 'Coming back to us', rto: 'Coming back to us', rts_d: 'Returned to us', rto_d: 'Returned to us' };
+const SFX_BAD = ['cid', 'nc', 'na', 'on_hold', 'ewb_on_hold', 'reopen_ndr', 'rts', 'rts_d', 'rto', 'rto_d', 'lost', 'seller_not_contactable', 'pickup_not_attempted', 'pickup_on_hold'];
+const courierWords = (status, text) => [SFX_WORDS[status || 'new'] || text || 'Booked', status === 'delivered' ? 'ok' : SFX_BAD.includes(status) ? 'bad' : ''];
+function soCourierCell(o) {
+  const c = o.courier, sub = (t) => t ? `<div style="font-size:11px;color:#90a4ae;margin-top:3px">${t}</div>` : '';
+  const main = (t, kind) => `<div style="font-weight:600;color:${{ ok: '#10b981', bad: '#ef4444', warn: '#f59e0b' }[kind] || 'inherit'}">${kind === 'bad' ? '⚠ ' : ''}${_esc(t)}</div>`;
+  const over = ['delivered', 'cancelled', 'refunded'].includes(o.status);
+  if (c && c.state === 'booked' && c.awb === o.tracking_number) {
+    const [t, kind] = courierWords(c.status, c.text), ended = ['delivered', 'rts_d', 'rto_d', 'lost'].includes(c.status);
+    return main(t, kind) + sub('Shadowfax ' + _esc(c.awb)) + (ended ? '' : sub([c.expected_at && 'Expected ' + new Date(c.expected_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), 'checked ' + timeAgo(c.checked_at)].filter(Boolean).join(' · ')));
+  }
+  if (o.tracking_number) return main('No live status') + sub(_esc([o.shipping_carrier, o.tracking_number].filter(Boolean).join(' '))) + (/^SF/i.test(o.tracking_number) && !over ? sub('Open View to follow this parcel') : '');
+  if (c && c.state === 'unsure') return main('Booking not certain', 'warn') + sub('Open View to check it');
+  if (c && c.state === 'booking') return main('Being booked');
+  if (over) return '<span style="color:#90a4ae">–</span>';
+  return c && c.state === 'cancelled' ? main('Booking cancelled', 'warn') + sub('Not booked again yet') : c && c.state === 'failed' ? main('Booking failed', 'warn') + sub('Open View to see why') : '<span style="color:#90a4ae">Not booked</span>';
+}
+
+// Every minute while the list is on screen and nobody is using it. quiet: the old list stays until the new one is there.
+let _soLoad = 0;
+const _soBusy = () => document.activeElement?.tagName === 'SELECT' && document.getElementById('shopOrdersTable').contains(document.activeElement);
+setInterval(() => {
+  const list = document.getElementById('shopOrdersTable');
+  if (!document.hidden && document.getElementById('section-shop-orders').classList.contains('active') && list.querySelector('table') && !_soBusy() && !document.getElementById('modalOverlay').classList.contains('show')) loadShopOrders(true);
+}, 60000);
+
+async function loadShopOrders(quiet) {
+  const wrap = document.getElementById('shopOrdersTable'), turn = ++_soLoad;
+  if (quiet !== true) wrap.innerHTML = '<div class="loading">Loading...</div>';
   try {
     const status = document.getElementById('so-filter').value;
     const url = `${API}/api/admin/shop/orders?limit=500${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}`;
     const r = await fetch(url, { credentials:'include' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const orders = await r.json();
+    if (turn !== _soLoad || (quiet === true && _soBusy())) return;   // a newer request, or someone is choosing a status
     document.getElementById('so-count').textContent = `${status === 'active' ? 'Active orders' : 'Orders'} (${orders.length})`;
     if (!orders.length) {
       wrap.innerHTML = status === 'active' ? _noneActive('Nothing to do. Every order is delivered or cancelled.', 'so-filter', 'loadShopOrders', 'Show all orders') : '<div class="loading">No orders match this filter.</div>';
@@ -4369,7 +4398,8 @@ async function loadShopOrders() {
             <th style="padding:10px 8px">Customer</th>
             <th style="padding:10px 8px">Total</th>
             <th style="padding:10px 8px">Payment</th>
-            <th style="padding:10px 8px">Status</th>
+            <th style="padding:10px 8px">Order status</th>
+            <th style="padding:10px 8px">Courier status</th>
             <th style="padding:10px 8px">Date</th>
             <th style="padding:10px 8px">Action</th>
           </tr>
@@ -4398,6 +4428,7 @@ async function loadShopOrders() {
                   <option value="cancelled"  ${o.status==='cancelled'?'selected':''}>Cancelled</option>
                 </select>
               </td>
+              <td style="padding:12px 8px;min-width:170px">${soCourierCell(o)}</td>
               <td style="padding:12px 8px;color:#90a4ae;font-size:11px">${new Date(o.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</td>
               <td style="padding:12px 8px">
                 <button onclick="viewShopOrder(${o.id})" style="background:#1a3a5c;border:none;color:#e0e0e0;padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer">View</button>
@@ -4408,7 +4439,7 @@ async function loadShopOrders() {
       </table>
     `;
   } catch (err) {
-    wrap.innerHTML = '<div style="color:#e57373">Could not load: ' + err.message + '</div>';
+    if (quiet !== true && turn === _soLoad) wrap.innerHTML = '<div style="color:#e57373">Could not load: ' + err.message + '</div>';
   }
 }
 
@@ -4539,7 +4570,7 @@ function courierDraw() {
       ${b.pincode_changed && !b.ended ? `<div class="so-note bad"><b>Check the pincode.</b> The customer gave ${_esc(b.pincode)}, but Shadowfax has ${_esc(b.courier_pincode)}${b.courier_city ? ' (' + _esc(b.courier_city) + ')' : ''}. Ask Shadowfax to correct it before pickup.</div>` : ''}
       ${o.status === 'cancelled' && !b.ended ? '<div class="so-note bad">This order is cancelled, but the parcel is still booked.</div>' : ''}
       ${copy('Tracking number', b.awb, _esc(b.awb) + ' <i>Shadowfax</i>')}
-      ${line('Parcel', _esc(b.status === 'new' ? 'Booked, waiting for pickup' : b.status_text || 'Booked'))}
+      ${line('Parcel', _esc(courierWords(b.status, b.status_text)[0]))}
       ${b.ended ? '' : line('Expected delivery', date)}
       ${line('Cash to collect', (b.cod_amount ? _rs(b.cod_amount) : 'None') + (b.cod_amount === s.collect ? '' : ` <span class="so-bad">The order says ${s.collect ? _rs(s.collect) : 'paid online'}</span>`))}
       <div class="so-act">${b.before_pickup ? `<a class="btn btn-primary" href="${API}/api/admin/shop/orders/${id}/courier/label" target="_blank" rel="noopener">Open label</a>` : ''}

@@ -271,3 +271,11 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Validation: real server, temporary PostgreSQL database, stand-in for Shadowfax: forged, repeated, unknown and broken messages.
 - Deployment: live on knite.in since 30 December 2026 (2 backend files), checked with the real parcel of KN-26-00004. Registered in Shadowfax 360 for FWD Marketplace and FWD Warehouse, because their documentation does not say which of the two our bookings are. No message from Shadowfax itself has been seen yet: look for `[COURIER] news` in `docker logs knite-backend`.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/sfxhook-20261230/rollback.sh`.
+
+### 30 December 2026 — Courier status in the Shop Orders list
+
+- New column "Courier status" with what Shadowfax says about the parcel, the expected day and when it was last checked. Failed deliveries and returning parcels are red. The wording is in `SFX_WORDS` and the red ones in `SFX_BAD` in `admin.html`; the order window uses the same words.
+- The list refreshes by itself every minute while it is on screen, except while an order window or a status menu is in use.
+- `item_manifested` (in transit between hubs) now also counts as on the way, so it makes an order Shipped.
+- Tracking numbers of other couriers show "No live status".
+- Undo on the server, before the undo of the Shadowfax webhook: `sudo bash /home/sanchit.agrawal/knite-backups/couriercol-20261230/rollback.sh`.
