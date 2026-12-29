@@ -619,13 +619,15 @@
     <div class="page-subtitle">Call-back requests from product pages and messages from the Contact page on knite.in</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-secondary" onclick="loadWebsiteLeads()">Refresh</button>
-      <select id="wl-filter" onchange="loadWebsiteLeads()" class="sel">
+      <select id="wl-filter" onchange="loadWebsiteLeads()" class="sel" autocomplete="off" aria-label="Status">
+        <option value="active" selected>Active (new, contacted)</option>
         <option value="">All statuses</option>
         <option value="new">New</option>
         <option value="contacted">Contacted</option>
         <option value="converted">Converted</option>
         <option value="closed">Closed</option>
       </select>
+      <label class="wi-check"><input type="checkbox" id="wl-test" autocomplete="off" onchange="loadWebsiteLeads()"> Show tests</label>
     </div>
     <div class="card">
       <div class="card-header"><span class="title" id="wl-count">Website Leads</span></div>
@@ -657,7 +659,7 @@
     <div class="page-subtitle">Ratings customers give at <a class="lk" href="/review" target="_blank" rel="noopener">knite.in/review</a>. Those that match an installation or a delivered website order are published by themselves. Check the others before you publish them.</div>
     <div class="refresh-bar" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-secondary" onclick="loadReviews()">Refresh</button>
-      <select id="rv-filter" onchange="loadReviews()" class="sel" aria-label="Show"><option value="">All reviews</option><option value="pending">To check</option><option value="published">On the site</option><option value="hidden">Hidden</option></select>
+      <select id="rv-filter" onchange="loadReviews()" class="sel" autocomplete="off" aria-label="Show"><option value="pending" selected>To check</option><option value="">All reviews</option><option value="published">On the site</option><option value="hidden">Hidden</option></select>
     </div>
     <div class="card"><div class="card-header"><span class="title" id="rv-count">Reviews</span></div><div class="card-body" id="reviewsTable"><div class="loading">Loading...</div></div></div>
   </div>
@@ -786,7 +788,8 @@
     <div class="page-subtitle">Service tickets from knite.in/support</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-secondary" onclick="loadTickets()">Refresh</button>
-      <select id="tkt-filter" onchange="loadTickets()" class="sel">
+      <select id="tkt-filter" onchange="loadTickets()" class="sel" autocomplete="off" aria-label="Status">
+        <option value="active" selected>Active (open, in progress, waiting)</option>
         <option value="">All statuses</option>
         <option value="open">Open</option>
         <option value="in_progress">In Progress</option>
@@ -941,7 +944,8 @@
     <div class="page-subtitle">All customer orders placed via knite.in. For cash on delivery, call the customer to confirm before you ship. Choosing Delivered marks the cash as received, and Cancelled puts the items back in stock.</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <button class="btn btn-secondary" onclick="loadShopOrders()">Refresh</button>
-      <select id="so-filter" onchange="loadShopOrders()" class="sel">
+      <select id="so-filter" onchange="loadShopOrders()" class="sel" autocomplete="off" aria-label="Status">
+        <option value="active" selected>Active (not delivered or cancelled)</option>
         <option value="">All statuses</option>
         <option value="pending">Pending</option>
         <option value="confirmed">Confirmed</option>
@@ -950,6 +954,7 @@
         <option value="delivered">Delivered</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      <label class="wi-check"><input type="checkbox" id="so-test" autocomplete="off" onchange="loadShopOrders()"> Show tests</label>
     </div>
     <div class="card">
       <div class="card-header"><span class="title" id="so-count">Orders</span></div>
@@ -1216,8 +1221,8 @@ async function loadOverview() {
   if (!box.children.length) box.innerHTML = '<div class="loading">Loading...</div>';
   loadMetrics();
   const [inst, tkt, claims, apps, leads, orders, jobs] = await Promise.all([
-    get('/api/admin/installations?status=active'), get('/api/admin/tickets'), get('/api/admin/safety-claims?status=pending'),
-    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders'), get('/api/admin/jobs'),
+    get('/api/admin/installations?status=active'), get('/api/admin/tickets?status=active'), get('/api/admin/safety-claims?status=pending'),
+    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=500'), get('/api/admin/jobs'),
   ]);
   const n = (rows, f) => rows.filter(f).length;
   const tile = (section, label, rows, sub, warn) => `<button type="button" class="ob" onclick="showSection('${section}')"><span>${label}</span><strong>${rows ? rows.length.toLocaleString('en-IN') : '–'}</strong><small${rows && rows.length && warn ? ' class="warn"' : ''}>${rows ? sub : 'Could not load. Press Refresh.'}</small></button>`;
@@ -1482,6 +1487,9 @@ function whyRender() {
   const on = (id, k) => document.getElementById(id).addEventListener('change', e => { WHY[k] = e.target.value; loadWhy(); });
   on('why-from', 'from'); on('why-prod', 'product'); on('why-page', 'page');
 }
+
+// The Active view is empty: say so, and offer the full list in one tap
+const _noneActive = (text, filter, load, all) => `<div class="loading">${text}<br><button class="btn btn-secondary" style="margin-top:14px" onclick="document.getElementById('${filter}').value='';${load}()">${all}</button></div>`;
 
 // ── Unfinished Checkouts ──
 const CL_STATUS_COLORS = { new: '#f59e0b', called: '#60a5fa', not_interested: '#9aa7b4' };
@@ -2342,11 +2350,11 @@ const WL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', converted: '#34
 async function loadWebsiteLeads() {
   const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable');
   try {
-    const r = await fetch(`${API}/api/admin/website-leads${status ? '?status=' + status : ''}`);
+    const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}`);
     if (!r.ok) throw new Error('error ' + r.status);
     const leads = await r.json();
-    document.getElementById('wl-count').textContent = `Website leads (${leads.length})`;
-    if (!leads.length) { box.innerHTML = '<div class="loading">No messages match this filter.</div>'; return; }
+    document.getElementById('wl-count').textContent = `${status === 'active' ? 'Active leads' : 'Website leads'} (${leads.length})`;
+    if (!leads.length) { box.innerHTML = status === 'active' ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
@@ -2380,6 +2388,7 @@ async function loadReviews() {
     if (!r.ok) throw new Error('error ' + r.status);
     const rows = window._reviews = (await r.json()), list = rows.filter(x => !show || x.status === show), wait = rows.filter(x => x.status === 'pending' && !x.test).length;
     document.getElementById('rv-count').textContent = `Reviews (${list.length})${wait ? `, ${wait} to check` : ''}`;
+    if (!list.length && show === 'pending' && rows.length) { box.innerHTML = _noneActive('No reviews to check.', 'rv-filter', 'loadReviews', 'Show all reviews'); return; }
     if (!list.length) { box.innerHTML = `<div class="loading">${rows.length ? 'No reviews match this filter.' : 'No reviews yet. Ask installed customers from Messages, or share knite.in/review.'}</div>`; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>Rating and review</th><th>Purchase</th><th>On the site</th></tr></thead><tbody>${list.map(x => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(x.created_at)}</td>
@@ -3730,7 +3739,8 @@ async function loadTickets() {
     if (!r.ok) throw new Error('error ' + r.status);
     const rows = await r.json();
     window._ticketRows = rows;
-    document.getElementById('tkt-count').textContent = `Support tickets (${rows.length})`;
+    document.getElementById('tkt-count').textContent = `${status === 'active' ? 'Active tickets' : 'Support tickets'} (${rows.length})`;
+    if (!rows.length && status === 'active' && !owner) { box.innerHTML = _noneActive('Every ticket is resolved.', 'tkt-filter', 'loadTickets', 'Show all tickets'); return; }
     if (!rows.length) { box.innerHTML = '<div class="loading">No tickets match these filters.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Ticket</th><th>Customer</th><th>Problem</th><th>Address</th><th>Status and owner</th><th>Technician</th><th></th></tr></thead><tbody>${rows.map(l => `<tr data-id="${l.id}">
       <td><span class="ref">${_esc(l.ref)}</span><br><span class="mut" style="white-space:nowrap">${_when(l.created_at)}</span></td>
@@ -4295,13 +4305,13 @@ async function loadShopOrders() {
   wrap.innerHTML = '<div class="loading">Loading...</div>';
   try {
     const status = document.getElementById('so-filter').value;
-    const url = `${API}/api/admin/shop/orders${status ? '?status=' + encodeURIComponent(status) : ''}`;
+    const url = `${API}/api/admin/shop/orders?limit=500${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}`;
     const r = await fetch(url, { credentials:'include' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const orders = await r.json();
-    document.getElementById('so-count').textContent = `Orders (${orders.length})`;
+    document.getElementById('so-count').textContent = `${status === 'active' ? 'Active orders' : 'Orders'} (${orders.length})`;
     if (!orders.length) {
-      wrap.innerHTML = '<div style="padding:30px;text-align:center;color:#90a4ae">No orders yet.</div>';
+      wrap.innerHTML = status === 'active' ? _noneActive('Nothing to do. Every order is delivered or cancelled.', 'so-filter', 'loadShopOrders', 'Show all orders') : '<div class="loading">No orders match this filter.</div>';
       return;
     }
     const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
