@@ -148,6 +148,7 @@ async function validateCart(req, res) {
       items_total: +lines.reduce((t, l) => t + l.gross, 0).toFixed(2),
       discount: coupon?.ok ? coupon.off : 0,
       coupon: coupon && (coupon.ok ? { ok: true, code: coupon.code, text: coupon.text } : { ok: false, code: coupon.code, error: coupon.error }),
+      coupons_on: await coupons.anyLive(req.body.test === true),
       offers: coupon?.ok ? [] : await coupons.cartOffers(lines, method),
       cod: codOk(total), cod_max: COD_MAX,
     });

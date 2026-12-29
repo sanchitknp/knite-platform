@@ -30,7 +30,6 @@ const clock = (d) => new Date(d).toLocaleTimeString('en-GB', { timeZone: 'Asia/K
 const nice = (d) => new Date(d).toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).toLowerCase();
 const day = (d) => new Date(d).toLocaleDateString('en-IN', DAY);
 const endText = (c) => (clock(c.ends_at) === '23:59' ? day(c.ends_at) : `${nice(c.ends_at)} on ${day(c.ends_at)}`);
-const startText = (c) => (clock(c.starts_at) === '00:00' ? day(c.starts_at) : `${day(c.starts_at)} at ${nice(c.starts_at)}`);
 const offText = (c) => (c.kind === 'percent' ? `${Number(c.value)}% off` : `${inr(c.value)} off`);
 const capText = (c) => (c.max_off ? `, up to ${inr(c.max_off)}` : '');
 const covers = (c, p) => c.scope === 'all' || (c.scope === 'spares' ? isSpare(p) : c.scope === 'purifiers' ? !isSpare(p) : c.product_ids.includes(Number(p.id)));
@@ -54,10 +53,9 @@ async function apply(q, code, lines, { phone, method, test, lock } = {}) {
   const no = (error) => ({ ok: false, code, error });
   if (!code) return no('Enter a coupon code');
   const c = (await q.query(`SELECT * FROM shop_coupons WHERE code = $1${lock ? ' FOR UPDATE' : ''}`, [code])).rows[0];
-  if (!c || (code.startsWith('TEST') && !test) || (!started(c) && !c.is_public)) return no(`${code} isn’t a valid code. Check the spelling`);
+  if (!c || (code.startsWith('TEST') && !test) || !started(c)) return no(`${code} isn’t a valid code. Check the spelling`);
   if (ended(c)) return no(`${code} ended on ${day(c.ends_at)}`);
   if (!c.is_active) return no(`${code} is no longer available`);
-  if (!started(c)) return no(`${code} starts on ${startText(c)}`);
   const r = reckon(c, lines);
   if (!r.off) return no(r.why);
   if (c.online_only && method === 'cod') return no(`${code} works only when you pay online`);
@@ -118,6 +116,8 @@ async function productOffer(p) {
   }
   return best;
 }
+// Is any coupon, shown or private, live right now? If not, the cart and checkout don't mention coupons at all.
+const anyLive = async (test) => (await db.query(`SELECT EXISTS (SELECT 1 FROM shop_coupons WHERE is_active AND starts_at <= now() AND ends_at > now() - interval '1 minute' AND ($1 OR code NOT LIKE 'TEST%')) AS yes`, [!!test])).rows[0].yes;
 // Offers that work on this cart, best first
 async function cartOffers(lines, method) {
   return (await offers()).filter((c) => !(c.online_only && method === 'cod')).map((c) => ({ code: c.code, off: reckon(c, lines).off, text: offText(c) + capText(c), until: endText(c) }))
@@ -208,4 +208,4 @@ async function adminDelete(req, res) {
   } catch (e) { failed(res, e); }
 }
 
-module.exports = { ensureSchema, apply, stillGood, siteOffer, productOffer, cartOffers, cleanCode, adminList, adminCreate, adminUpdate, adminDelete };
+module.exports = { ensureSchema, apply, stillGood, siteOffer, productOffer, cartOffers, anyLive, cleanCode, adminList, adminCreate, adminUpdate, adminDelete };
