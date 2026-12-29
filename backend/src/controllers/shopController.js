@@ -550,17 +550,20 @@ async function adminUpdateProduct(req, res) {
 }
 
 async function adminListOrders(req, res) {
-  const { status, limit = 100 } = req.query;
-  const params = [];
-  let where = '';
-  if (status) { params.push(status); where = `WHERE status = $${params.length}`; }
+  const { status, tests, limit = 100 } = req.query;
+  const params = [], conds = [];
+  // 'active' = still needs something from us. An online order nobody paid for is left out after 2 days; it is in Unfinished Checkouts.
+  if (status === 'active') conds.push(`status IN ('pending','confirmed','processing','shipped') AND (payment_method = 'cod' OR payment_status = 'paid' OR created_at > now() - interval '2 days')`);
+  else if (status) { params.push(status); conds.push(`status = $${params.length}`); }
+  if (tests === '0') conds.push('NOT COALESCE(test, false)');
+  const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
     `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone, test,
             subtotal, tax_amount, shipping_amount, total_amount, discount_amount, coupon_code,
             status, payment_status, payment_method,
             tracking_number, shipping_carrier, created_at
      FROM shop_orders ${where}
-     ORDER BY created_at DESC LIMIT ${parseInt(limit)}`,
+     ORDER BY created_at DESC LIMIT ${parseInt(limit) || 100}`,
     params
   );
   res.json(r.rows);
