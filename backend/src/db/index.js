@@ -11,9 +11,11 @@ const needsSSL =
 
 const pool = new Pool({
   connectionString,
-  max: 20,
+  // The Cloud SQL machine allows 25 connections in total, shared with Google's own
+  // processes and other tools. Keep this well under that; extra requests wait their turn.
+  max: 12,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 10000,
   ...(needsSSL ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
