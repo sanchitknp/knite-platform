@@ -96,7 +96,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 - The number is `products.homes_installed`, and it means total units sold in all places. 0 means no badge, and every product starts at 0. A change shows within a minute.
 - Enter real counts only: customers read it as a fact. The colours of one model share the highest number.
-- Cards on the home and shop pages also show "50+ bought in past month". Enter the exact units sold in 30 days in `products.sold_month` and the last day counted in `products.sold_month_at`. The site rounds down (50+, 100+, 200+), shows nothing under 20, and hides the line 35 days after that day. Take the count from real sales reports.
+- Cards show the total as a "400+ bought" line under the rating, not on the photo. When there is a fresh monthly number, that line says "50+ bought in past month" instead. Enter the exact units sold in 30 days in `products.sold_month` and the last day counted in `products.sold_month_at`. The site rounds down (50+, 100+, 200+), shows nothing under 20, and hides the line 35 days after that day. Take the count from real sales reports.
 - The rating and (reviews) line on a card comes from published reviews on knite.in and links to them. It is hidden until a model has one. Amazon's rating never goes into it.
 - `?test=1` on a product, shop or home link shows sample numbers with a SAMPLE tag, for checking the layout. They are never shown to customers.
 

@@ -38,11 +38,7 @@ h1,h2,h3{font-family:'Poppins',sans-serif;font-weight:600;line-height:1.15;lette
 .hb i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#e0a47c}
 .hb span{text-wrap:balance}
 .hb b{font:600 16px 'Poppins',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hb-s{position:absolute;left:10px;top:10px;gap:6px;max-width:calc(100% - 20px);margin:0;padding:3px 10px 3px 3px;border-radius:15px;background:#fff;font-size:13px;white-space:nowrap}
-.hb-s span{text-wrap:nowrap}
-.hb-s i{width:22px;height:22px}.hb-s i svg{width:12px;height:12px}.hb-s b{font-size:13px}
 .hb[data-sample]::after{content:'SAMPLE';position:absolute;right:12px;top:-8px;padding:2px 5px;border-radius:4px;background:#b91c1c;color:#fff;font:600 9px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em}
-.hb-s[data-sample]::after{right:auto;left:26px;top:auto;bottom:-9px}
 .pc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;min-height:28px}
 .pc h3{font-size:19px}
 .pc h3 a{text-decoration:none}
