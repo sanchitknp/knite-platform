@@ -23,7 +23,7 @@ async function behaviour(req, res) {
   const A = [p.from, p.to, p.staff, seg], B = [...A, product], C = [...A, part === '/product' ? product : null, part];
   const q = (sql, args = A) => db.query(BASE + sql, args).then((r) => r.rows);
 
-  const [steps, pages, sections, reading, last, fields, stopped, payments, ads, places, answers, asked, speed, problems, coverage, products, since] = await Promise.all([
+  const [steps, pages, sections, reading, last, fields, stopped, payments, ads, answers, asked, speed, problems, coverage, products, since] = await Promise.all([
     // 1. From product page to paid
     q(`SELECT count(*)::int AS product, count(*) FILTER (WHERE l.secs >= 10)::int AS stayed, count(*) FILTER (WHERE l.price)::int AS price, count(*) FILTER (WHERE l.inst)::int AS installation,
          count(*) FILTER (WHERE x.tapped)::int AS tapped, count(*) FILTER (WHERE x.opened)::int AS checkout, count(*) FILTER (WHERE x.phone)::int AS phone,
@@ -55,15 +55,12 @@ async function behaviour(req, res) {
          ORDER BY visit, (type <> 'view') DESC, id DESC) z GROUP BY 1 ORDER BY 2 DESC`),
     q(`SELECT data->>'result' AS result, count(DISTINCT visit)::int AS n FROM e WHERE type = 'payment_result' GROUP BY 1
        UNION ALL SELECT 'cod', count(DISTINCT visit)::int FROM e WHERE type = 'order_created' AND data->>'method' = 'cod'`),
-    // 4. Ads and places
+    // 4. Ads
     q(`SELECT campaign, adset, ad, placement, count(*)::int AS visits, count(*) FILTER (WHERE secs >= 10)::int AS stayed, count(*) FILTER (WHERE tapped)::int AS tapped,
          count(*) FILTER (WHERE phone)::int AS phone, count(*) FILTER (WHERE ordered)::int AS ordered, count(*) FILTER (WHERE amazon)::int AS amazon
        FROM (SELECT visit, min(campaign) AS campaign, min(adset) AS adset, min(ad) AS ad, min(placement) AS placement, bool_or(kind IN ('buy','cart')) AS tapped, bool_or(kind = 'amazon') AS amazon,
                bool_or(type = 'phone_given') AS phone, bool_or(type = 'order_created') AS ordered FROM e WHERE campaign IS NOT NULL GROUP BY visit) x
        LEFT JOIN (SELECT visit, sum((data->>'seconds')::int) AS secs FROM lv GROUP BY visit) l USING (visit) GROUP BY 1,2,3,4 ORDER BY visits DESC LIMIT 50`),
-    q(`SELECT state, city, count(*)::int AS visits, count(*) FILTER (WHERE tapped)::int AS tapped, count(*) FILTER (WHERE ordered)::int AS ordered
-       FROM (SELECT visit, min(state) AS state, min(city) AS city, bool_or(kind IN ('buy','cart')) AS tapped, bool_or(type = 'order_created') AS ordered FROM e WHERE state IS NOT NULL GROUP BY visit) x
-       GROUP BY 1,2 ORDER BY visits DESC LIMIT 60`),
     // 6. Answers to "What's stopping you?"
     q(`SELECT data->>'answer' AS answer, product, count(DISTINCT visit)::int AS n FROM e WHERE type = 'poll_answer' AND ($5::text IS NULL OR product = $5) GROUP BY 1, 2 ORDER BY 3 DESC, 2`, B),
     q(`SELECT count(DISTINCT visit) FILTER (WHERE type = 'poll_shown')::int AS n, count(DISTINCT visit) FILTER (WHERE type = 'callback_request')::int AS callbacks, count(DISTINCT visit) FILTER (WHERE type = 'callback_request' AND data->>'from' = 'link')::int AS from_link FROM e WHERE type IN ('poll_shown','callback_request') AND ($5::text IS NULL OR product = $5)`, B),
@@ -82,7 +79,7 @@ async function behaviour(req, res) {
   const model = (slug) => familyOf(slug)?.name || (products.find((x) => x.slug === slug)?.name || 'Other').replace(/^Knite /, '');
   const list = Object.values(answers.reduce((m, x) => { const a = (m[x.answer] ||= { answer: x.answer, n: 0, products: [] }); a.n += x.n; const k = model(x.product), had = a.products.find((y) => y.name === k); if (had) had.n += x.n; else a.products.push({ name: k, n: x.n }); return m; }, {})).sort((a, b) => b.n - a.n);
   list.forEach((a) => a.products.sort((x, y) => y.n - x.n));
-  res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads, places,
+  res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads,
     answers: { shown: asked[0].n, callbacks: asked[0].callbacks, fromLink: asked[0].from_link, list }, speed, problems, coverage, products });
 }
 
