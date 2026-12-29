@@ -40,6 +40,8 @@
     .hero-t>p{color:#c5cfdb;font-size:18px;max-width:44ch;margin:18px 0 28px}
     .hero-b{display:flex;gap:12px;flex-wrap:wrap}
     .hero-t .hero-p{font-size:15px;margin:20px 0 0;max-width:none}.hero-p b{color:#fff;font-weight:600}
+    .hero-t .hero-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 18px;max-width:none;color:#f0d3bf;font-size:17px;font-weight:500;line-height:1.35}.hero-k b{padding:7px 14px;border-radius:99px;background:linear-gradient(100deg,#f3c9a8,#d08a57);color:#0a1628;font:700 17px/1.2 'Poppins',sans-serif;white-space:nowrap}
+    .hero-t .hero-c{margin:6px 0 0;max-width:none;color:#9fadbf;font-size:13px}
     .hero-i{position:relative;display:flex;justify-content:center;padding-top:36px}
     .hero-i img{position:relative;z-index:1;height:min(440px,34vw);width:auto;margin-bottom:22px}
     .hero-i::after{content:'';position:absolute;left:8%;right:8%;bottom:8px;height:34px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
@@ -78,7 +80,7 @@
     .help a:hover{color:var(--copper-d)}
     @media (max-width:760px){
       .hero .w{grid-template-columns:1fr;gap:0}
-      .hero-t{padding:32px 0 0}.hero-t>p{font-size:16px;margin:12px 0 20px}
+      .hero-t{padding:32px 0 0}.hero-t>p{font-size:16px;margin:12px 0 20px}.hero-t .hero-k{font-size:15px;margin-bottom:14px}.hero-k b{font-size:16px}.hero-t .hero-p{margin-top:16px}.hero-o{display:none}
       .hero-b .btn{flex:1;padding:0 14px}
       .hero-i{padding-top:20px}.hero-i img{height:250px;margin-bottom:16px}
       .facts ul{grid-template-columns:1fr 1fr;gap:14px 12px}.facts li{font-size:14px;gap:10px}.facts svg{width:22px;height:22px}
@@ -95,16 +97,18 @@
 <section class="hero" id="home" data-section="banner">
   <div class="w">
     <div class="hero-t">
-      <h1>The RO water purifier with four years of service included</h1>
-      <p>KNITE Edge comes with free installation, and covers filters, parts and technician visits for 4 years.</p>
+      <p class="hero-k"><b>India’s first</b> <span>RO with 6-year unconditional warranty</span></p>
+      <h1>6 years.<br>Zero service cost.</h1>
+      <p>KNITE Edge Max. All filters, parts and technician visits covered. Free installation.</p>
       <div class="hero-b">
-        <a class="btn btn-cu" href="/product.html?slug=knite-edge-silver">Shop Edge</a>
+        <a class="btn btn-cu" href="/product.html?slug=knite-edge-max-silver">Shop Edge Max</a>
         <a class="btn btn-ghost" href="#products">See all purifiers</a>
       </div>
-      <p class="hero-p"><b>₹{{price:knite-edge-silver}}</b> including taxes and delivery. Other models from ₹{{min_price}}.</p>
+      <p class="hero-p"><b>₹{{price:knite-edge-max-silver}}</b> with taxes and delivery<span class="hero-o">. Other models from ₹{{min_price}}.</span></p>
+      <p class="hero-c">For home use, water up to 3000 TDS.</p>
     </div>
-    <a class="hero-i" href="/product.html?slug=knite-edge-silver" aria-label="KNITE Edge RO water purifier">
-      <picture><source srcset="/products/hero-edge.webp" type="image/webp"><img src="/products/hero-edge.png" alt="KNITE Edge RO water purifier in silver" width="584" height="785" fetchpriority="high"></picture>
+    <a class="hero-i" href="/product.html?slug=knite-edge-max-silver" aria-label="KNITE Edge Max RO water purifier">
+      <picture><source srcset="/products/hero-edge.webp" type="image/webp"><img src="/products/hero-edge.png" alt="KNITE Edge Max RO water purifier in silver" width="584" height="785" fetchpriority="high"></picture>
     </a>
   </div>
 </section>
