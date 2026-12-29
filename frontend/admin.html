@@ -1316,15 +1316,17 @@ function wiRender() {
   const kpi = (label, k) => {
     const n = d.now[k], b = d.before[k], c = b ? Math.round((n - b) / b * 100) : null;
     const sub = !d.comparable || !b ? '&nbsp;' : c === 0 ? 'Same as ' + span : (c > 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% vs ' + span;
-    return `<div class="stat-card"><div class="label">${label}</div><div class="value">${wiN(n)}</div><div class="sub">${sub}</div></div>`;
+    const taps = d.now[k + '_clicks'];       // these cards count each person once
+    return `<div class="stat-card"><div class="label">${label}</div><div class="value">${wiN(n)}</div><div class="sub">${taps == null ? '' : `${wiN(taps)} click${taps === 1 ? '' : 's'} in all${sub === '&nbsp;' ? '' : '<br>'}`}${sub}</div></div>`;
   };
-  box.innerHTML = `<div class="wi-kpis">${kpi('Visits', 'visits')}${kpi('Clicks on links and buttons', 'clicks')}${kpi('Add to cart or Buy now', 'cart')}${kpi('Clicks to Amazon', 'amazon')}${kpi('WhatsApp, call or email clicks', 'contact')}${kpi('Orders on knite.in', 'orders')}</div>
+  box.innerHTML = `<div class="wi-kpis">${kpi('Visits', 'visits')}${kpi('Clicks on links and buttons', 'clicks')}${kpi('People who tapped Add to cart or Buy now', 'cart')}${kpi('People who went to Amazon', 'amazon')}${kpi('People who tapped WhatsApp, call or email', 'contact')}${kpi('Orders on knite.in', 'orders')}</div>
     <div class="wi-own">${wiOwn(d.own)}</div>
     <div class="wi-two">
       <div class="card"><div class="card-header"><span class="title" id="wi-ct"></span><div class="wi-seg" id="wi-metric" role="group" aria-label="Show"><button type="button" data-m="visits">Visits</button><button type="button" data-m="clicks">Clicks</button></div></div><div class="wi-chart" id="wi-chart"></div></div>
       <div class="card"><div class="card-header"><span class="title">From visit to order</span></div><div class="wi-steps">${wiSteps(d.steps)}</div></div>
     </div>
-    <div class="card"><div class="card-header"><span class="title">Products</span><button class="btn btn-secondary" data-csv="products">Download CSV</button></div><div class="card-body">${wiProducts(d.products)}</div></div>
+    <div class="card"><div class="card-header"><span class="title">Where visitors are</span><button class="btn btn-secondary" data-csv="places">Download CSV</button></div><div class="card-body" id="wi-places"></div></div>
+    <div class="card"><div class="card-header"><span class="title">Products</span><button class="btn btn-secondary" data-csv="products">Download CSV</button></div><div class="card-body">${wiProducts(d.products)}</div><div class="wi-note">Add to cart, Buy now, To Amazon, and WhatsApp or call count each person once per product.</div></div>
     <div class="card" id="wi-links-card"><div class="card-header"><span class="title" id="wi-lt">Links and buttons</span>
       <div class="wi-filters"><input type="search" id="wi-q" placeholder="Find a link" aria-label="Find a link">
         <select id="wi-prod" aria-label="Product"><option value="">All products</option>${d.products.map(p => `<option value="${_esc(p.slug)}">${_esc(wiName(p))}</option>`).join('')}</select>
@@ -1337,7 +1339,7 @@ function wiRender() {
       <div class="card"><div class="card-header"><span class="title">Searches on the site</span></div><div class="card-body">${wiList(d.searches, ['Searched for', 'Times', 'Results'], p => `<td>${_esc(p.q)}</td>${wiCell(p.n)}<td class="n">${p.results === '0' ? '<span class="badge badge-orange">None</span>' : _esc(p.results)}</td>`, 'Nobody searched in this period.')}</div></div>
     </div>
     <div class="wi-note" style="padding:0 0 20px">Counting since ${_esc(new Date(d.since).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}. Days follow Indian time. A visit ends after 30 minutes without activity. Search-engine bots are left out, and some privacy-minded browsers block counting, so real numbers can be slightly higher.</div>`;
-  wiChart(); wiLinks();
+  wiChart(); wiLinks(); wiPlaces();
   box.querySelector('#wi-metric').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { WI.metric = b.dataset.m; wiChart(); } });
   box.querySelector('#wi-q').addEventListener('input', wiLinks);
   box.querySelector('#wi-prod').addEventListener('change', e => { WI.product = e.target.value; wiFetchLinks(); });
@@ -1352,7 +1354,7 @@ function wiRender() {
 function wiOwn(n) {
   const v = `<b>${wiN(n)} visit${n === 1 ? '' : 's'}</b> by our own team`;
   if (document.getElementById('wi-staff').checked) return 'Our own visits are included: ' + v + '.';
-  return (n ? 'Not counted: ' + v + '.' : 'Our own visits are not counted.') + ' Pages of this admin panel are never counted.<br>A phone or computer counts as ours once someone signs in here on it, even after signing out.';
+  return (n ? 'Not counted: ' + v + '.' : 'Our own visits are not counted.') + ' Pages of this admin panel are never counted.<br>Ours means any phone or computer that has ever signed in here, and every device on the same internet connection as an admin that day.';
 }
 function wiList(rows, head, cell, none) {
   if (!rows.length) return `<div class="wi-note">${none}</div>`;
@@ -1367,6 +1369,23 @@ function wiSteps(s) {
   const row = (label, n, note) => `<div class="wi-step"><div><span>${label}</span><b>${wiN(n)}<small>${note === undefined ? (n && !pct(n) ? 'under 1' : pct(n)) + '%' : note}</small></b></div><u><i style="width:${Math.min(100, pct(n))}%"></i></u></div>`;
   return row('Visited the site', s.visits, 'visits') + row('Opened a product page', s.product) + row('Used Add to cart or Buy now', s.cart) + row('Opened checkout', s.checkout) + row('Orders placed', s.orders) +
     `<div class="wi-note" style="padding:10px 0 0">${wiN(s.amazon)} visit${s.amazon === 1 ? '' : 's'} (${pct(s.amazon)}%) went on to Amazon.</div>`;
+}
+// One row for each Indian state with its main cities, then everyone outside India, then those we can't place
+const WI_DBIP = '<a class="lk" href="https://db-ip.com/" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>';
+function wiPlaces(all) {
+  const box = document.getElementById('wi-places'), list = WI.data.places || [], whole = list.filter(x => x.whole);
+  if (!whole.some(x => x.country)) { box.innerHTML = '<div class="wi-note">No location for the visits in this period.</div>'; return; }
+  const total = whole.reduce((n, x) => n + x.people, 0), sum = (rows, name) => rows.length ? [{ name, people: rows.reduce((n, x) => n + x.people, 0), cart: rows.reduce((n, x) => n + x.cart, 0), ordered: rows.reduce((n, x) => n + x.ordered, 0), cities: '' }] : [];
+  const states = whole.filter(x => x.country === 'IN' && x.state).map(x => {
+    const c = list.filter(y => !y.whole && y.country === 'IN' && y.state === x.state && y.city);
+    return { ...x, name: x.state, cities: c.slice(0, 4).map(y => `${y.city} ${wiN(y.people)}`).join(', ') + (c.length > 4 ? ` and ${c.length - 4} more` : '') };
+  });
+  const rows = [...(all ? states : states.slice(0, 5)), ...(all || states.length <= 5 ? [...sum(whole.filter(x => x.country && x.country !== 'IN'), 'Outside India'), ...sum(whole.filter(x => !x.country || x.country === 'IN' && !x.state), 'Not known')] : [])];
+  box.innerHTML = `<table class="wi-t"><thead><tr><th>State</th><th class="n">People</th><th class="n">Share</th><th class="n">Buy now or cart</th><th class="n">Ordered</th></tr></thead><tbody>${rows.map(x =>
+    `<tr><td><b>${_esc(x.name)}</b>${x.cities ? `<small>${_esc(x.cities)}</small>` : ''}</td>${wiCell(x.people)}<td class="n">${Math.round(x.people / total * 100) || 'under 1'}%</td>${wiCell(x.cart)}${wiCell(x.ordered)}</tr>`).join('')}</tbody></table>
+    ${rows.length < states.length ? '<div class="wi-more"><button class="btn btn-secondary" id="wi-allp">Show all places</button></div>' : ''}
+    <div class="wi-note">Each person is counted once in a state. The state is usually right. On mobile data the city is often the network’s, not the person’s. ${WI_DBIP}</div>`;
+  const b = document.getElementById('wi-allp'); if (b) b.addEventListener('click', () => wiPlaces(true));
 }
 function wiProducts(rows) {
   return `<table class="wi-t"><thead><tr><th>Product</th><th class="n">Clicks to its page</th><th class="n">Page views</th><th class="n">Add to cart</th><th class="n">Buy now</th><th class="n">To Amazon</th><th class="n">WhatsApp or call</th><th class="n">Units ordered</th></tr></thead><tbody>${rows.map(p =>
@@ -1414,7 +1433,7 @@ function wiLinks() {
   const b = document.getElementById('wi-all'); if (b) b.addEventListener('click', () => { WI.all = true; wiLinks(); });
 }
 function wiCsv(what) {
-  const rows = what === 'products'
+  const rows = what === 'places' ? [['Country', 'State', 'City', 'People', 'Buy now or cart', 'Ordered'], ...(WI.data.places || []).filter(x => !x.whole).map(x => [x.country, x.state, x.city, x.people, x.cart, x.ordered])] : what === 'products'
     ? [['Product', 'Clicks to its page', 'Page views', 'Add to cart', 'Buy now', 'To Amazon', 'WhatsApp or call', 'Units ordered'], ...WI.data.products.map(p => [p.name, p.clicks, p.views, p.cart, p.buy, p.amazon, p.contact, p.units])]
     : [['Link or button', 'Where on the site', 'What it does', 'Goes to', 'Clicks', 'Visits'], ...wiShown().map(l => [l.label, l.area, WI_KIND[l.kind] || l.kind, l.target || '', l.clicks, l.visits])];
   const cell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
@@ -1476,7 +1495,7 @@ function whyRender() {
     ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.', 50)}</div>`)}
     <div class="wi-three">
       ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer) + (WHY.product ? '' : `<small class="wi-at">${whyModels(x.products)}</small>`), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now. Call backs requested: ${wiN(d.answers.callbacks)}, of which ${wiN(d.answers.fromLink)} from a “Request a call back” link on the site.`)}
-      ${card('Where they are', `<div class="card-body">${table(d.places, ['State and city', 'Visits', 'Buy now or cart', 'Orders'], x => `<td>${_esc(x.state)}${x.city ? `<small>${_esc(x.city)}</small>` : ''}</td>${wiCell(x.visits)}${wiCell(x.tapped)}${wiCell(x.ordered)}`, 'Location is not set up yet.')}</div>`, d.places.length ? 'Worked out from the internet connection. The state is usually right, the city often is not.' : '')}
+      ${card('Where they are', `<div class="card-body">${table(d.places, ['State and city', 'Visits', 'Buy now or cart', 'Orders'], x => `<td>${_esc(x.state)}${x.city ? `<small>${_esc(x.city)}</small>` : ''}</td>${wiCell(x.visits)}${wiCell(x.tapped)}${wiCell(x.ordered)}`, 'Location is not set up yet.')}</div>`, d.places.length ? 'Worked out from the internet connection. The state is usually right, the city often is not. ' + WI_DBIP : '')}
       ${card('After the coverage page', `<div class="card-body">${table(d.coverage, ['They went to', 'Times'], x => `<td>${_esc(where(x.next))}</td>${wiCell(x.n)}`, 'Nobody opened it in this period.')}</div>`)}
     </div>
     <div class="wi-two">
