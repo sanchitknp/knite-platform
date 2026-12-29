@@ -151,7 +151,7 @@ module.exports = function seoPages(frontendPath) {
     const note = freeInstall(p) ? `${yr(p)}, free installation` : yr(p);
     const tags = [f.name, f.line, s.purification_technology, s.total_stages, s.uv_sterilisation === 'In-tank UV' ? 'in-tank uv' : '', 'ro water purifier', ...v.map((x) => x[1])].join(' ').toLowerCase();
     return `<article class="pc" data-min="${Math.min(...v.map((x) => Number(by[x[0]].selling_price)))}" data-years="${years(p)}" data-free="${freeInstall(p) ? 1 : 0}" data-copper="${/copper/i.test(s.purification_technology || '') ? 1 : 0}" data-tag="${esc(tags)}">
-      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async">${opt.test && proof ? '' : homesBadge(f, by, { test: opt.test, small: true })}</div>
+      <div class="tile"><img src="${esc(clean(p))}" alt="KNITE ${esc(f.name)} RO water purifier, ${esc(v[0][1])}" width="900" height="900"${opt.eager ? '' : ' loading="lazy"'} decoding="async"></div>
       <div class="pc-top"><h3><a href="${productUrl(p)}">${esc(f.name)}</a></h3>${v.length > 1 ? `<div class="sw" role="group" aria-label="Colour">${v.map((x, i) => {
         const q = by[x[0]];
         return `<button type="button" aria-pressed="${i === 0}" aria-label="${esc(x[1])}" title="${esc(x[1])}" data-href="${esc(productUrl(q))}" data-img="${esc(clean(q))}" data-price="${inr(q.selling_price)}" data-mrp="${Number(q.mrp) > Number(q.selling_price) ? inr(q.mrp) : ''}" data-amz="${amazon(x[0])}"><i style="--c:${x[2]}"></i></button>`;
@@ -201,7 +201,7 @@ module.exports = function seoPages(frontendPath) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/store.css?v=20261228k">
+  <link rel="stylesheet" href="/store.css?v=20261229a">
   <script src="/nav.js?v=20261229" defer></script>
   <script src="/store.js?v=20261229n" defer></script>`;
 
