@@ -33,12 +33,13 @@ async function call(method, path, body) {
   return j;
 }
 
-// Which service delivers to this pincode: 'Regular', 'Surface', or null when Shadowfax doesn't go there
+// Which service delivers to this pincode: 'Regular', 'Surface', or null when Shadowfax doesn't go there.
+// customer_delivery answers e.g. ["Regular","Surface"]. 'Marketplace' and 'Surface_Mkt' are the names for seller_pickup.
 async function serviceFor(pincode) {
   const j = await call('GET', `/v1/clients/serviceability/?service=customer_delivery&pincodes=${encodeURIComponent(pincode)}`);
   const list = Array.isArray(j) ? j : Array.isArray(j.data) ? j.data : [];
   const s = (list.find((x) => String(x.code) === String(pincode)) || {}).services || [];
-  return s.includes('Marketplace') ? 'Regular' : s.includes('Surface_Mkt') ? 'Surface' : null;
+  return s.includes('Regular') ? 'Regular' : s.includes('Surface') ? 'Surface' : null;
 }
 
 // Price in rupees with GST, for 1 kg. null when Shadowfax gives none.
