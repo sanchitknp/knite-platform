@@ -13,6 +13,7 @@ const admin = require('./src/controllers/adminController');
 const shop  = require('./src/controllers/shopController');
 const shopAuth = require('./src/controllers/shopAuthController');
 const reviews = require('./src/controllers/reviewsController');
+const coupons = require('./src/controllers/couponController');
 const support = require('./src/controllers/supportController');
 const safetyClaims = require('./src/controllers/safetyClaimsController');
 const board = require('./src/controllers/boardController');
@@ -623,6 +624,12 @@ app.get('/api/admin/shop/orders',           shop.adminListOrders);
 app.get('/api/admin/shop/orders/:id',       shop.adminGetOrder);
 app.patch('/api/admin/shop/orders/:id',     shop.adminUpdateOrder);
 
+// Coupons (Admin > Coupons)
+app.get   ('/api/admin/shop/coupons',     coupons.adminList);
+app.post  ('/api/admin/shop/coupons',     coupons.adminCreate);
+app.patch ('/api/admin/shop/coupons/:id', coupons.adminUpdate);
+app.delete('/api/admin/shop/coupons/:id', coupons.adminDelete);
+
 // Shadowfax courier
 app.get ('/api/admin/shop/orders/:id/courier',         courier.get);
 app.get ('/api/admin/shop/orders/:id/courier/quote',   courier.quote);
@@ -1067,6 +1074,10 @@ async function start() {
   // Google sign-in for customers, and private order links
   try { await shopAuth.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] shop_customers google:', err.message); }
+
+  // Coupons, and the coupon on each order
+  try { await coupons.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] shop_coupons:', err.message); }
 
   // Shadowfax bookings (Admin > Shop Orders)
   try { await courier.ensureSchema(); courier.start(); }
