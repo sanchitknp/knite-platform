@@ -535,6 +535,7 @@ app.post('/api/admin/users/:id/reset-password', adminAuth.resetPassword);
 app.get('/api/admin/insights', insights.summary);
 app.get('/api/admin/insights/links', insights.links);
 app.get('/api/admin/insights/behaviour', insightsReports.behaviour);
+app.get('/api/admin/insights/home', insightsReports.home);
 app.get('/api/admin/reviews', reviews.adminList);
 app.patch('/api/admin/reviews/:id', reviews.adminUpdate);
 app.post('/api/admin/installations/:id/review-link', reviews.adminLink);
