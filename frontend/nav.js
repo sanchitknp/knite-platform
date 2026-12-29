@@ -317,9 +317,9 @@
     onScroll();
   }
 
-  // WhatsApp on or off for the whole site. Off since 29 December 2026: the account is under review.
+  // WhatsApp on or off for the whole site. Back on since 30 December 2026: the account is approved.
   // Off, the pages show what is written in them. On, [data-wa] turns into a WhatsApp link with that text, and [data-wa-on] appears.
-  const WHATSAPP = false;
+  const WHATSAPP = true;
   window.KN_WHATSAPP = WHATSAPP;
   const showWhatsApp = () => {
     document.querySelectorAll('[data-wa]').forEach((el) => {
