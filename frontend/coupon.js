@@ -26,7 +26,7 @@
     return d.discount > 0 && d.coupon ? '<div class="cpn-r"><span>Discount (' + esc(d.coupon.code) + ')<button type="button" data-cpn-x aria-label="Remove coupon ' + esc(d.coupon.code) + '">Remove</button></span><span>−' + inr(d.discount) + '</span></div>' : '';
   }
   function box(d) {
-    if (d.coupon && d.coupon.ok) return '';
+    if (d.coupon && d.coupon.ok || !d.coupons_on && !d.coupon) return '';      // nothing about coupons until one is live
     var bad = d.coupon && d.coupon.error, offers = d.offers || [];
     var form = open || bad || !offers.length && code();
     return '<div class="cpn">' + offers.map(function (o) {
