@@ -174,15 +174,15 @@
     var l = Math.min(96, e.lo / 35); $('#estBar').style.left = l + '%'; $('#estBar').style.width = Math.max(4, Math.min(100, e.hi / 35) - l) + '%';
     $('#estNote').textContent = ready ? e.note + ' Our technician measures the exact figure at installation.' : 'Working it out…';
     var over = pick.tds === 'over' || (un && (e.over3000 === undefined ? e.lo >= 2500 : e.over3000 >= 0.4));
-    var m = match(e), f = m[0], wa = 'https://wa.me/919196068335?text=' + encodeURIComponent('Hi KNITE, which purifier suits my home? Water: ' + pick.src + ', TDS: ' + (un ? 'about ' + e.lo + ' to ' + e.hi : { low: 'under 500', mid: '500 to 2000', high: '2000 to 3000', over: 'over 3000' }[pick.tds]) + '.');
+    var m = match(e), f = m[0], wa = 'href="/contact.html" data-callback data-wa-text="Hi KNITE, which purifier suits my home? Water: ' + pick.src + ', TDS: ' + (un ? 'about ' + e.lo + ' to ' + e.hi : { low: 'under 500', mid: '500 to 2000', high: '2000 to 3000', over: 'over 3000' }[pick.tds]) + '."';
     if (over) {
-      $('#result').innerHTML = '<small>Talk to us first</small><h2>Your water may be above our limit</h2><p style="margin:10px 0 18px">Our purifiers are rated for water up to 3000 TDS. Above that you may need a different setup, so please check with us before you buy.</p><div class="rs-b"><a class="btn btn-ink" href="' + wa + '" target="_blank" rel="noopener">WhatsApp us</a><a class="btn btn-line" href="tel:+919196068335">Call us</a></div>';
+      $('#result').innerHTML = '<small>Talk to us first</small><h2>Your water may be above our limit</h2><p style="margin:10px 0 18px">Our purifiers are rated for water up to 3000 TDS. Above that you may need a different setup, so please check with us before you buy.</p><div class="rs-b"><a class="btn btn-ink" ' + wa + ' data-wa="WhatsApp us">Request a call back</a><a class="btn btn-line" href="tel:+919196068335">Call us</a></div>';
       $('#peek').innerHTML = '<div><b>Talk to us first</b><span>Your water may be above 3000 TDS</span></div><i>View</i>';
       return;
     }
     $('#result').innerHTML = '<a class="rs-img" href="' + link(f) + '"><img src="' + f.v[0].img + '" alt="KNITE ' + f.name + '"></a><small>Your match</small><h2>KNITE ' + f.name + '</h2><div class="pr">₹' + inr(f.v[0].price) + ' <span>including taxes</span></div><ul>' +
       (WHY[f.key] || [f.line]).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="rs-b"><button type="button" class="btn btn-line" id="rsAdd">Add to cart</button><a class="btn btn-cu" href="' + link(f) + '">View ' + f.name + '</a></div><div class="alt"><h3>Also consider</h3>' +
-      m.slice(1).map(function (x) { return '<a href="' + link(x) + '"><img src="' + x.v[0].img + '" alt=""><div><b>' + x.name + '</b><span>' + x.line + '</span></div><strong>₹' + inr(x.v[0].price) + '</strong></a>'; }).join('') + '</div><p class="rs-ask">Want a person to check? <a href="' + wa + '" target="_blank" rel="noopener">Send these answers on WhatsApp</a></p>';
+      m.slice(1).map(function (x) { return '<a href="' + link(x) + '"><img src="' + x.v[0].img + '" alt=""><div><b>' + x.name + '</b><span>' + x.line + '</span></div><strong>₹' + inr(x.v[0].price) + '</strong></a>'; }).join('') + '</div><p class="rs-ask">Want a person to check? <a ' + wa + ' data-wa="Send these answers on WhatsApp">Request a call back</a></p>';
     $('#rsAdd').onclick = function () { KN.add(f.v[0].slug, 1); KN.toast('KNITE ' + f.name + ' added', '/cart.html', 'View cart'); };
     $('#peek').innerHTML = '<img src="' + f.v[0].img + '" alt=""><div><b>KNITE ' + f.name + '</b><span>₹' + inr(f.v[0].price) + '</span></div><i>View match</i>';
   }

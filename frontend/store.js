@@ -50,7 +50,7 @@
       var place = esc([d.city, d.state].filter(Boolean).join(', ')) || pin;
       say((d.serviceable ? 'We install in ' + place + ' within 24 hours.' : 'We arrange installation in ' + place + ' through a local technician and confirm your slot when you book.') +
         (f.hasAttribute('data-book') ? ' <a href="/support?flow=install">Book installation</a>' : ''), true);
-    }).catch(function () { say('Couldn’t check right now. Please try again, or message us on WhatsApp.', false); });
+    }).catch(function () { say('Couldn’t check right now. Please try again, or call us on +91 91960 68335.', false); });
   });
 
   // ── Shop page: filters and search ──
