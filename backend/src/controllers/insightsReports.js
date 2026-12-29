@@ -3,6 +3,7 @@
 const db = require('../db');
 const { period, NOT_OURS } = require('./insightsController');
 const { familyOf } = require('./seoPages');
+const { NET } = require('../middleware/adminAuth');
 
 const SLUG = /^[a-z0-9-]{2,80}$/;
 const PARTS = ['/product', '/', '/warranty'];   // pages whose parts have names (data-section)
@@ -83,4 +84,43 @@ async function behaviour(req, res) {
     answers: { shown: asked[0].n, callbacks: asked[0].callbacks, fromLink: asked[0].from_link, list }, speed, problems, coverage, products });
 }
 
-module.exports = { behaviour };
+// People who landed on the home page: the first thing they opened from there, and what they ended up doing. Each person counts once;
+// someone who came twice is counted by the visit on which they went further.  ?ad=<id> one ad, ?ad=- everyone who did not come from an ad
+async function home(req, res) {
+  const p = await period(req), W = 'at >= $1 AND at <= $2 AND ' + NOT_OURS;
+  const ad = /^[a-z0-9 ._-]{1,60}$/.test(req.query.ad || '') ? req.query.ad : null;
+  // One pass over the visits and no joins, so it stays quick however many there are. "person" is worked out as in PEOPLE (insightsController.js)
+  const LAND = `WITH a AS (SELECT *, min(id) FILTER (WHERE type = 'view') OVER (PARTITION BY visit) AS first FROM site_events WHERE ${W}),
+    b AS (SELECT *, max(CASE WHEN id = first THEN pv END) OVER (PARTITION BY visit) AS first_pv,
+            id > first AND ((type = 'view' AND page <> '/') OR (type = 'click' AND kind IN ('amazon','whatsapp','call','email'))) AS went FROM a),
+    c AS (SELECT visit, COALESCE(min(ad), min(campaign)) AS from_ad, max(page) FILTER (WHERE id = first) AS landed,
+            (array_agg(CASE WHEN type = 'view' THEN page ELSE kind END ORDER BY id) FILTER (WHERE went))[1] AS next, (array_agg(product ORDER BY id) FILTER (WHERE went))[1] AS product,
+            max((data->>'seconds')::int) FILTER (WHERE type = 'page_leave' AND pv = first_pv) AS secs,
+            bool_or(type = 'click' AND label LIKE 'Sale:%') AS sale, bool_or(type = 'view' AND page = '/product') AS product_page, bool_or(type = 'click' AND kind IN ('cart','buy')) AS cart,
+            bool_or(type = 'click' AND kind = 'amazon') AS amazon, bool_or(type = 'click' AND kind IN ('whatsapp','call','email')) AS contact,
+            visit IN (SELECT visit FROM shop_orders WHERE visit IS NOT NULL AND status <> 'cancelled' AND NOT test) AS ordered,
+            COALESCE(min(visitor), visit) AS u, COALESCE(min(${NET('ip')}::text) || ' ' || min((at AT TIME ZONE 'Asia/Kolkata')::date)::text, visit) AS net
+          FROM b GROUP BY visit),
+    d AS (SELECT *, min(u) OVER (PARTITION BY net) AS r FROM c),
+    land AS (SELECT * FROM (SELECT *, min(r) OVER (PARTITION BY u) AS person FROM d) x WHERE landed = '/')`;
+  const [people, ads] = await Promise.all([
+    db.query(`${LAND},
+      v AS (SELECT DISTINCT ON (person) person, next, product, secs, bool_or(sale) OVER w AS sale, bool_or(product_page) OVER w AS product_page, bool_or(cart) OVER w AS cart, bool_or(amazon) OVER w AS amazon, bool_or(contact) OVER w AS contact, bool_or(ordered) OVER w AS ordered
+            FROM land WHERE $4::text IS NULL OR ($4 = '-' AND from_ad IS NULL) OR from_ad = $4 WINDOW w AS (PARTITION BY person) ORDER BY person, (next IS NOT NULL) DESC, secs DESC NULLS LAST, visit)
+      SELECT next, product, GROUPING(next) = 1 AS whole, count(*)::int AS n, count(*) FILTER (WHERE next IS NULL AND secs < 3)::int AS quick, round(${MEDIAN('secs')})::int AS seconds,
+        count(*) FILTER (WHERE sale)::int AS sale, count(*) FILTER (WHERE product_page)::int AS product_page, count(*) FILTER (WHERE cart)::int AS cart,
+        count(*) FILTER (WHERE amazon)::int AS amazon, count(*) FILTER (WHERE contact)::int AS contact, count(*) FILTER (WHERE ordered)::int AS ordered
+      FROM v GROUP BY GROUPING SETS ((), (next, product))`, [p.from, p.to, p.staff, ad]),
+    db.query(`${LAND} SELECT from_ad AS ad, count(DISTINCT person)::int AS n, (SELECT min(at) FROM site_events WHERE COALESCE(ad, campaign) = from_ad) AS since
+      FROM land WHERE from_ad IS NOT NULL GROUP BY from_ad ORDER BY since DESC LIMIT 20`, [p.from, p.to, p.staff]),
+  ]);
+  const { next, product, whole, ...total } = people.rows.find((x) => x.whole), rows = {};
+  // All colours of a purifier together
+  for (const x of people.rows.filter((r) => !r.whole)) {
+    const name = x.next === '/product' ? familyOf(x.product)?.name || null : null, slug = x.next === '/product' && !name ? x.product : null, r = (rows[[x.next, name, slug]] ||= { next: x.next, name, slug, n: 0 });
+    r.n += x.n;
+  }
+  res.json({ total, next: Object.values(rows).sort((a, b) => !b.next - !a.next || b.n - a.n), ads: ads.rows });
+}
+
+module.exports = { behaviour, home };

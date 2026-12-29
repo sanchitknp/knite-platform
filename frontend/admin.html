@@ -136,6 +136,7 @@
   .wi-step div small { color: #90a4ae; font-size: 12px; font-weight: 400; margin-left: 6px; }
   .wi-step u { display: block; height: 8px; border-radius: 4px; background: #17324c; margin-top: 6px; overflow: hidden; text-decoration: none; }
   .wi-step u i { display: block; height: 100%; background: #00c49a; border-radius: 0 4px 4px 0; }
+  #wi-ad { max-width: 100%; } .wi-land { padding: 16px 20px 0; margin: 0; } .wi-land b { color: #fff; } .wi-gone u i { background: #e08a5b; }
   .wi-t th { text-transform: none; letter-spacing: 0; font-size: 12px; white-space: nowrap; }
   .wi-t .n { text-align: right; font-variant-numeric: tabular-nums; }
   .wi-t td.z { color: #55708a; }
@@ -1325,6 +1326,7 @@ function wiRender() {
       <div class="card"><div class="card-header"><span class="title" id="wi-ct"></span><div class="wi-seg" id="wi-metric" role="group" aria-label="Show"><button type="button" data-m="visits">Visits</button><button type="button" data-m="clicks">Clicks</button></div></div><div class="wi-chart" id="wi-chart"></div></div>
       <div class="card"><div class="card-header"><span class="title">From visit to order</span></div><div class="wi-steps">${wiSteps(d.steps)}</div></div>
     </div>
+    <div class="card" id="wi-home-card"><div class="card-header"><span class="title">After landing on the home page</span><div class="wi-filters"><select id="wi-ad" aria-label="Where they came from"></select></div></div><div id="wi-home"><div class="wi-note">Loading...</div></div></div>
     <div class="card"><div class="card-header"><span class="title">Where visitors are</span><button class="btn btn-secondary" data-csv="places">Download CSV</button></div><div class="card-body" id="wi-places"></div></div>
     <div class="card"><div class="card-header"><span class="title">Products</span><button class="btn btn-secondary" data-csv="products">Download CSV</button></div><div class="card-body">${wiProducts(d.products)}</div><div class="wi-note">Add to cart, Buy now, To Amazon, and WhatsApp or call count each person once per product.</div></div>
     <div class="card" id="wi-links-card"><div class="card-header"><span class="title" id="wi-lt">Links and buttons</span>
@@ -1339,7 +1341,8 @@ function wiRender() {
       <div class="card"><div class="card-header"><span class="title">Searches on the site</span></div><div class="card-body">${wiList(d.searches, ['Searched for', 'Times', 'Results'], p => `<td>${_esc(p.q)}</td>${wiCell(p.n)}<td class="n">${p.results === '0' ? '<span class="badge badge-orange">None</span>' : _esc(p.results)}</td>`, 'Nobody searched in this period.')}</div></div>
     </div>
     <div class="wi-note" style="padding:0 0 20px">Counting since ${_esc(new Date(d.since).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}. Days follow Indian time. A visit ends after 30 minutes without activity. Search-engine bots are left out, and some privacy-minded browsers block counting, so real numbers can be slightly higher.</div>`;
-  wiChart(); wiLinks(); wiPlaces();
+  wiChart(); wiLinks(); wiPlaces(); wiHome();
+  box.querySelector('#wi-ad').addEventListener('change', e => { WI.ad = e.target.value; wiHome(); });
   box.querySelector('#wi-metric').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { WI.metric = b.dataset.m; wiChart(); } });
   box.querySelector('#wi-q').addEventListener('input', wiLinks);
   box.querySelector('#wi-prod').addEventListener('change', e => { WI.product = e.target.value; wiFetchLinks(); });
@@ -1369,6 +1372,26 @@ function wiSteps(s) {
   const row = (label, n, note) => `<div class="wi-step"><div><span>${label}</span><b>${wiN(n)}<small>${note === undefined ? (n && !pct(n) ? 'under 1' : pct(n)) + '%' : note}</small></b></div><u><i style="width:${Math.min(100, pct(n))}%"></i></u></div>`;
   return row('Visited the site', s.visits, 'visits') + row('Opened a product page', s.product) + row('Used Add to cart or Buy now', s.cart) + row('Opened checkout', s.checkout) + row('Orders placed', s.orders) +
     `<div class="wi-note" style="padding:10px 0 0">${wiN(s.amazon)} visit${s.amazon === 1 ? '' : 's'} (${pct(s.amazon)}%) went on to Amazon.</div>`;
+}
+// People whose visit began on the home page: what they opened first from there. One ad can be picked, for example a reel
+let wiHomeSeq = 0;
+async function wiHome() {
+  const n = ++wiHomeSeq, box = document.getElementById('wi-home'), sel = document.getElementById('wi-ad');
+  try {
+    const r = await fetch('/api/admin/insights/home' + wiQuery(WI.ad ? '&ad=' + encodeURIComponent(WI.ad) : '')); if (!r.ok) throw new Error();
+    const d = await r.json(); if (n !== wiHomeSeq || !box.isConnected) return;
+    if (WI.ad && WI.ad !== '-' && !d.ads.some(x => x.ad === WI.ad)) { WI.ad = ''; return wiHome(); }      // that ad brought nobody in this period
+    const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    sel.innerHTML = [['', 'Everyone'], ...d.ads.map(x => [x.ad, (/^\d+$/.test(x.ad) ? 'Ad running since ' + when(x.since) : 'Ad: ' + x.ad) + ' (' + wiN(x.n) + ')']), ['-', 'Not from an ad']].map(x => `<option value="${_esc(x[0])}">${_esc(x[1])}</option>`).join('');
+    sel.value = WI.ad || '';
+    const t = d.total, pct = k => (k && k / t.n < .005 ? 'under 1' : Math.round(k / t.n * 100)) + '%', left = (d.next.find(x => !x.next) || { n: 0 }).n;
+    if (!t.n) { box.innerHTML = '<div class="wi-note">Nobody landed on the home page in this period.</div>'; return; }
+    const name = x => !x.next ? 'Left without opening anything' : x.name ? 'Opened ' + x.name : x.slug ? 'Opened ' + wiName(WI.data.products.find(p => p.slug === x.slug) || { name: x.slug }) : ({ amazon: 'Went to Amazon', whatsapp: 'Tapped WhatsApp', call: 'Tapped call', email: 'Tapped email' })[x.next] || 'Opened ' + wiPage(x.next);
+    box.innerHTML = `<div class="wi-own wi-land"><b>${wiN(t.n)} ${t.n === 1 ? 'person' : 'people'}</b> landed here. <b>${wiN(left)} (${pct(left)})</b> left without opening anything${t.quick ? `, ${wiN(t.quick)} of them within 3 seconds` : ''}.${t.seconds == null ? '' : ` Typical time on the page: ${whySec(t.seconds)}.`}</div>
+      <div class="wi-steps">${d.next.slice(0, 12).map(x => `<div class="wi-step${x.next ? '' : ' wi-gone'}"><div><span>${_esc(name(x))}</span><b>${wiN(x.n)}<small>${pct(x.n)}</small></b></div><u><i style="width:${x.n / t.n * 100}%"></i></u></div>`).join('')}</div>
+      <div class="card-body"><table class="wi-t"><thead><tr><th>By the end of the visit</th><th class="n">People</th><th class="n">Share</th></tr></thead><tbody>${[['Tapped the sale banner', t.sale], ['Opened a product page', t.product_page], ['Used Add to cart or Buy now', t.cart], ['Went to Amazon', t.amazon], ['Tapped WhatsApp, call or email', t.contact], ['Ordered on knite.in', t.ordered]].map(x => `<tr><td>${x[0]}</td>${wiCell(x[1])}<td class="n">${pct(x[1])}</td></tr>`).join('')}</tbody></table></div>
+      <div class="wi-note">The bars show the first thing each person opened. Each person is counted once.</div>`;
+  } catch (e) { if (n === wiHomeSeq) box.innerHTML = '<div class="wi-note">Could not load this part. Press Refresh to try again.</div>'; }
 }
 // One row for each Indian state with its main cities, then everyone outside India, then those we can't place
 const WI_DBIP = '<a class="lk" href="https://db-ip.com/" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>';
