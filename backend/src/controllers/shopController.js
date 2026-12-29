@@ -187,14 +187,11 @@ async function placeOrder(req, res) {
     const phone10 = normalizePhone(customer.phone);
     if (!phone10) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
     // Optional second number for the courier or technician. It is never used to look up orders.
-    let altPhone = null;
-    if (String(customer.alt_phone || '').trim()) {
-      altPhone = normalizePhone(customer.alt_phone);
-      if (!altPhone) return res.status(400).json({ error: 'Enter a valid 10-digit alternate number, or leave it empty' });
-      if (altPhone === phone10) altPhone = null;
-    }
-    const email = String(customer.email || '').trim().toLowerCase().slice(0, 255);   // optional
-    if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty' });
+    // The optional boxes never stop an order: a wrong second number or email is left out.
+    let altPhone = normalizePhone(customer.alt_phone) || null;
+    if (altPhone === phone10) altPhone = null;
+    let email = String(customer.email || '').trim().toLowerCase().slice(0, 255);
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) email = '';
     const visit = insights.visitId(req.body.visit), test = leads.isTest(customer.name, req.body.test);
     if (!/^[1-9]\d{5}$/.test(String(shipping_address.pincode).trim())) return res.status(400).json({ error: 'Enter a valid 6-digit pincode' });
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });

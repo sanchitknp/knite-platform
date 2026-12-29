@@ -207,10 +207,22 @@
     pincode: function () { return /^[1-9]\d{5}$/.test(val('pincode')) ? '' : 'Enter a 6-digit pincode.'; },
     city: function () { return val('city') ? '' : 'Enter your city.'; },
     state: function () { return val('state') ? '' : 'Select your state.'; },
-    email: function () { return !val('email') || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(val('email')) ? '' : 'Check the email address, or leave it empty.'; },
-    alt_phone: function () { return !val('alt_phone') ? '' : !ten(val('alt_phone')) ? 'This needs 10 digits. You can also leave it empty.' : ten(val('alt_phone')) === ten(val('phone')) ? 'This is the same as your first number. Enter a different one or leave it empty.' : ''; }
+    email: function () { return !val('email') || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(val('email')) ? '' : 'This email doesn’t look complete, so we won’t use it.'; },
+    alt_phone: function () { return !val('alt_phone') || ten(val('alt_phone')) ? '' : 'This isn’t a 10-digit mobile number, so we’ll only use your first one.'; }
   };
-  var STEP = { 1: ['phone', 'name'], 2: ['line1', 'pincode', 'city', 'state', 'email', 'alt_phone'] };
+  var STEP = { 1: ['phone', 'name'], 2: ['line1', 'pincode', 'city', 'state'] };
+  // The optional boxes never stop an order. A wrong value is left out, with a quiet note under the box.
+  // The note waits a moment, so the button doesn't move away while it is being tapped.
+  var OPTIONAL = ['email', 'alt_phone'], clean = function (k) { return CHECK[k]() ? '' : val(k); };
+  function note(k) {
+    setTimeout(function () {
+      if (busy || placed) return;
+      var msg = document.activeElement === E[k] ? '' : CHECK[k](), box = E[k].closest('.f'), p = box.querySelector('.on');
+      if (!msg) { if (p) p.remove(); return; }
+      if (!p) { p = document.createElement('p'); p.className = 'hint on'; p.setAttribute('role', 'status'); box.append(p); }
+      p.textContent = msg;
+    }, 400);
+  }
   function show(k, msg) {
     var el = E[k], box = el.closest('.f'), p = box.querySelector('.fe');
     if (!msg) { if (p) p.remove(); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); return; }
@@ -227,10 +239,12 @@
     var k = e.target.name; if (!k || k === 'pay' || e.target.type === 'checkbox' || !e.target.value.trim()) return;
     var msg = CHECK[k] ? CHECK[k]() : '';
     if (told[k] !== !msg) { told[k] = !msg; track('field_done', { field: k, valid: !msg }); }
-    if (CHECK[k] && E[k].getAttribute('aria-invalid')) show(k, msg);
+    if (OPTIONAL.indexOf(k) >= 0) note(k);
+    else if (CHECK[k] && E[k].getAttribute('aria-invalid')) show(k, msg);
   });
   form.addEventListener('input', function (e) {
     var k = e.target.name;
+    if (OPTIONAL.indexOf(k) >= 0) { var p = e.target.closest('.f').querySelector('.on'); if (p) p.remove(); }
     if (k === 'pincode') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
     if (CHECK[k] && e.target.getAttribute('aria-invalid') && !CHECK[k]()) show(k, '');
   });
@@ -313,7 +327,7 @@
         btn.textContent = 'Saving your order…';
         var r = await post('/api/shop/orders', {
           items: getCart(), coupon: cart && cart.coupon && cart.coupon.ok ? cart.coupon.code : undefined,
-          customer: { name: val('name'), email: val('email'), phone: ten(val('phone')), alt_phone: ten(val('alt_phone')) },
+          customer: { name: val('name'), email: clean('email'), phone: ten(val('phone')), alt_phone: ten(val('alt_phone')) },
           shipping_address: { line1: val('line1'), line2: val('line2'), city: val('city'), state: val('state'), pincode: val('pincode'), country: 'IN' },
           payment_method: cash ? 'cod' : 'online', notes: val('notes'), visit: visitId(), test: testMode()
         });
