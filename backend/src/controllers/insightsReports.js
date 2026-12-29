@@ -2,6 +2,7 @@
 // Only visits measured by the newer tracker are used (they have a page-view id), so older visits don't pull the percentages down.
 const db = require('../db');
 const { period, NOT_OURS } = require('./insightsController');
+const { familyOf } = require('./seoPages');
 
 const SLUG = /^[a-z0-9-]{2,80}$/;
 const PARTS = ['/product', '/', '/warranty'];   // pages whose parts have names (data-section)
@@ -64,8 +65,8 @@ async function behaviour(req, res) {
        FROM (SELECT visit, min(state) AS state, min(city) AS city, bool_or(kind IN ('buy','cart')) AS tapped, bool_or(type = 'order_created') AS ordered FROM e WHERE state IS NOT NULL GROUP BY visit) x
        GROUP BY 1,2 ORDER BY visits DESC LIMIT 60`),
     // 6. Answers to "What's stopping you?"
-    q(`SELECT data->>'answer' AS answer, count(DISTINCT visit)::int AS n FROM e WHERE type = 'poll_answer' GROUP BY 1 ORDER BY 2 DESC`),
-    q(`SELECT count(DISTINCT visit) FILTER (WHERE type = 'poll_shown')::int AS n, count(DISTINCT visit) FILTER (WHERE type = 'callback_request')::int AS callbacks, count(DISTINCT visit) FILTER (WHERE type = 'callback_request' AND data->>'from' = 'link')::int AS from_link FROM e WHERE type IN ('poll_shown','callback_request')`),
+    q(`SELECT data->>'answer' AS answer, product, count(DISTINCT visit)::int AS n FROM e WHERE type = 'poll_answer' AND ($5::text IS NULL OR product = $5) GROUP BY 1, 2 ORDER BY 3 DESC, 2`, B),
+    q(`SELECT count(DISTINCT visit) FILTER (WHERE type = 'poll_shown')::int AS n, count(DISTINCT visit) FILTER (WHERE type = 'callback_request')::int AS callbacks, count(DISTINCT visit) FILTER (WHERE type = 'callback_request' AND data->>'from' = 'link')::int AS from_link FROM e WHERE type IN ('poll_shown','callback_request') AND ($5::text IS NULL OR product = $5)`, B),
     // Slow pages, repeated taps and errors
     q(`SELECT page, count(*)::int AS n, round(${MEDIAN('ms')})::int AS ms, round((percentile_cont(0.9) WITHIN GROUP (ORDER BY ms)))::int AS slow_ms
        FROM (SELECT page, COALESCE(data->>'lcp_ms', data->>'load_ms')::int AS ms FROM e WHERE type = 'page_speed') z WHERE ms IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 15`),
@@ -77,8 +78,12 @@ async function behaviour(req, res) {
     db.query('SELECT min(at) AS at FROM site_events WHERE pv IS NOT NULL').then((r) => r.rows[0].at),
   ]);
   const by = Object.fromEntries(last.map((x) => [x.section, x.n]));
+  // One line per answer, with the models those visitors were looking at (all colours of a purifier together)
+  const model = (slug) => familyOf(slug)?.name || (products.find((x) => x.slug === slug)?.name || 'Other').replace(/^Knite /, '');
+  const list = Object.values(answers.reduce((m, x) => { const a = (m[x.answer] ||= { answer: x.answer, n: 0, products: [] }); a.n += x.n; const k = model(x.product), had = a.products.find((y) => y.name === k); if (had) had.n += x.n; else a.products.push({ name: k, n: x.n }); return m; }, {})).sort((a, b) => b.n - a.n);
+  list.forEach((a) => a.products.sort((x, y) => y.n - x.n));
   res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads, places,
-    answers: { shown: asked[0].n, callbacks: asked[0].callbacks, fromLink: asked[0].from_link, list: answers }, speed, problems, coverage, products });
+    answers: { shown: asked[0].n, callbacks: asked[0].callbacks, fromLink: asked[0].from_link, list }, speed, problems, coverage, products });
 }
 
 module.exports = { behaviour };

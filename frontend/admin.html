@@ -147,6 +147,7 @@
   .wi-t .wi-link:hover { text-decoration: underline; }
   .wi-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .wi-filters input, .wi-filters select { padding: 8px 10px; background: #0d1f2d; border: 1px solid #2a4a6a; border-radius: 6px; color: #e0e0e0; font-size: 13px; max-width: 200px; }
+  .wi-step .wi-at { display: block; margin: 3px 0 0; color: #90a4ae; font-size: 13px; line-height: 1.45; } .wi-step .wi-at span { white-space: nowrap; } .wi-step .wi-at b { font-size: 13px; color: #cfd8dc; }
   .wi-note { padding: 18px 20px; color: #90a4ae; font-size: 13px; line-height: 1.5; }
   .wi-more { padding: 12px 20px; border-top: 1px solid #1e3a55; }
   @media (max-width: 1200px) { .wi-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wi-three { grid-template-columns: minmax(0, 1fr); gap: 0; } }
@@ -1399,6 +1400,8 @@ const WHY_PART = { photos: 'Photos', price: 'Price', key_specs: 'Main numbers (T
   phone_check: 'Check by phone number', covered: 'What is covered', technician_charges: 'Technician visits are chargeable', filters: 'Filters are not covered' };
 const WHY_FIELD = { phone: 'Mobile number', name: 'Name', line1: 'House or flat', line2: 'Street, area, landmark', pincode: 'Pincode', city: 'City', state: 'State', email: 'Email', alt_phone: 'Another mobile number', notes: 'Delivery note' };
 const WHY_STOP = { opened: 'Opened checkout, filled in nothing', phone_given: 'Tapped Continue, then stopped at the address', place_order: 'Tapped Pay, but the order was not saved', phone: 'Filled in the mobile number, did not continue', name: 'Filled in the name, did not continue' };
+// The three models with the most answers, then the rest in one number, so the line stays short
+const whyModels = l => { const top = l.slice(0, 3), rest = l.slice(top.length).reduce((n, p) => n + p.n, 0); return [...top.map(p => [_esc(p.name), p.n]), ...(rest ? [[l.length - 3 === 1 ? '1 other' : `${l.length - 3} others`, rest]] : [])].map(([k, n]) => `<span>${k} <b>${wiN(n)}</b></span>`).join(' · '); };
 const WHY_ASK = { price: 'Price', installation: 'Installation cost', warranty: 'Coverage or service', trust: 'Not sure about the brand', comparing: 'Comparing others', looking: 'Just looking' };
 const whySec = n => n == null ? '–' : n < 60 ? n + ' sec' : Math.floor(n / 60) + ' min ' + (n % 60 ? n % 60 + ' sec' : '');
 const whyPct = (n, of) => of ? (n && Math.round(n / of * 100) === 0 ? 'under 1%' : Math.round(n / of * 100) + '%') : '–';
@@ -1442,7 +1445,7 @@ function whyRender() {
     </div>
     ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.', 50)}</div>`)}
     <div class="wi-three">
-      ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now. Call backs requested: ${wiN(d.answers.callbacks)}, of which ${wiN(d.answers.fromLink)} from the link on the product page.`)}
+      ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer) + (WHY.product ? '' : `<small class="wi-at">${whyModels(x.products)}</small>`), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now. Call backs requested: ${wiN(d.answers.callbacks)}, of which ${wiN(d.answers.fromLink)} from the link on the product page.`)}
       ${card('Where they are', `<div class="card-body">${table(d.places, ['State and city', 'Visits', 'Buy now or cart', 'Orders'], x => `<td>${_esc(x.state)}${x.city ? `<small>${_esc(x.city)}</small>` : ''}</td>${wiCell(x.visits)}${wiCell(x.tapped)}${wiCell(x.ordered)}`, 'Location is not set up yet.')}</div>`, d.places.length ? 'Worked out from the internet connection. The state is usually right, the city often is not.' : '')}
       ${card('After the coverage page', `<div class="card-body">${table(d.coverage, ['They went to', 'Times'], x => `<td>${_esc(where(x.next))}</td>${wiCell(x.n)}`, 'Nobody opened it in this period.')}</div>`)}
     </div>
