@@ -45,10 +45,10 @@
     if (pin.length !== 6) return say('Enter a 6-digit pincode.', false);
     say('Checking…');
     fetch('/api/support/check-pincode?pincode=' + pin).then(function (r) { return r.json(); }).then(function (d) {
-      if (window.knTrack) window.knTrack('pincode_check', { result: !d.valid ? 'invalid' : d.serviceable ? 'available' : 'arranged' });
-      if (!d.valid) return say('That pincode doesn’t look right. Please check it.', false);
-      var place = esc([d.city, d.state].filter(Boolean).join(', ')) || pin;
-      say((d.serviceable ? 'We install in ' + place + ' within 24 hours.' : 'We arrange installation in ' + place + ' through a local technician and confirm your slot when you book.') +
+      if (window.knTrack) window.knTrack('pincode_check', { result: !d.valid ? 'invalid' : d.soon ? 'available' : 'arranged' });
+      if (!d.valid) return say('We couldn’t find that pincode. Please check it.', false);
+      var place = esc([pin, d.state].filter(Boolean).join(', '));   // not the town: the list has a few wrong ones
+      say('<b>Yes, we serve ' + place + '.</b> ' + (d.soon ? 'We install within 24 hours.' : 'We confirm your installation slot when you book.') +
         (f.hasAttribute('data-book') ? ' <a href="/support?flow=install">Book installation</a>' : ''), true);
     }).catch(function () { say('Couldn’t check right now. Please try again, or call us on +91 91960 68335.', false); });
   });

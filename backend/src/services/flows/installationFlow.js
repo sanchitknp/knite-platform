@@ -158,7 +158,7 @@ async function handleInstallFlowResponse(phone, flowPayload, ctx) {
     await session.clearSession(phone);
     await wa.sendText(phone,
       `✅ *Address saved!*\n\n📍 ${addressLine}\n\n` +
-      `🔧 We're working on expanding to your area. You'll receive an update within a few hours. Thank you for your patience! 🙏`
+      `🔧 Yes, we serve your area. Our team will confirm your installation slot within a few hours. Thank you! 🙏`
     );
     return;
   }
@@ -270,8 +270,8 @@ async function handleAddress(phone, text, ctx) {
     await wa.sendText(phone,
       `✅ *Address saved successfully!*\n\n` +
       `📍 We've registered your address for pincode *${pincode}*.\n\n` +
-      `🔧 Our team is working on expanding to your area. You'll receive an *installation update within the next few hours*.\n\n` +
-      `We'll reach out on this number as soon as a technician is available near you. Thank you for your patience! 🙏`
+      `🔧 Yes, we serve your area. Our team will confirm your *installation slot within the next few hours*.\n\n` +
+      `We'll message you on this number. Thank you! 🙏`
     );
     return;
   }

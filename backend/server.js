@@ -14,6 +14,7 @@ const shop  = require('./src/controllers/shopController');
 const shopAuth = require('./src/controllers/shopAuthController');
 const reviews = require('./src/controllers/reviewsController');
 const coupons = require('./src/controllers/couponController');
+const { ensurePincodes } = require('./src/data/indiaPincodes');
 const support = require('./src/controllers/supportController');
 const safetyClaims = require('./src/controllers/safetyClaimsController');
 const board = require('./src/controllers/boardController');
@@ -1087,6 +1088,9 @@ async function start() {
   // Unfinished checkouts (Admin > Unfinished Checkouts)
   try { await checkoutLeads.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] checkout_leads:', err.message); }
+
+  // Every pincode in India, for the "do you serve my area" check
+  ensurePincodes().catch((err) => console.error('[SCHEMA_MIGRATE] india_pincodes:', err.message));
 
   // Website clicks (Admin > Website Clicks)
   try { await insights.ensureSchema(); }

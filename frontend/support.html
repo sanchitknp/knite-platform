@@ -537,10 +537,10 @@
       .then(function (d) {
         if (d.serviceable) {
           pinStatus.className = 'pin-status ok';
-          pinStatus.textContent = '✅ Great — we currently service your area' + (d.zone ? ' (' + d.zone + ')' : '') + '.';
+          pinStatus.textContent = '✅ Yes, we serve your area' + (d.state ? ' (' + v + ', ' + d.state + ')' : '') + '.';
         } else {
-          pinStatus.className = 'pin-status';
-          pinStatus.textContent = '';
+          pinStatus.className = 'pin-status bad';
+          pinStatus.textContent = 'We couldn’t find this pincode. Please check it.';
         }
       })
       .catch(function () { pinStatus.className = 'pin-status'; pinStatus.textContent = ''; });

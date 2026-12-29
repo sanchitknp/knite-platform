@@ -9,6 +9,7 @@
 // ============================================================
 const db = require('../db');
 const zoneService = require('../services/zoneService');
+const { findPincode } = require('../data/indiaPincodes');
 const wa = require('../services/whatsappService');
 const geocoder = require('../services/geocoder');
 const translator = require('../services/translateService');
@@ -60,37 +61,21 @@ async function logStatusEvent(entityType, id, ref, owner, status, by) {
 }
 
 /**
- * GET /api/support/check-pincode?pincode=######
- * Tells the installation form whether we currently service a pincode.
- * Never an error path — always 200 with a serviceable flag so the UI can
- * show a friendly note without blocking submission.
+ * GET /api/support/check-pincode?pincode=
+ * We serve every pincode in India: serviceable = it is in india_pincodes.
+ * soon = it is inside one of our service zones, where a technician can come within 24 hours.
+ * valid = false: six digits are missing, or India has no such pincode. The booking form still accepts it.
  */
 async function checkPincode(req, res) {
-  const pincode = (req.query.pincode || '').replace(/[^0-9]/g, '');
-  if (pincode.length !== 6) {
-    return res.json({ ok: false, valid: false, serviceable: false });
-  }
+  const pincode = String(req.query.pincode || '').replace(/[^0-9]/g, '');
+  if (pincode.length !== 6) return res.json({ ok: false, valid: false, serviceable: false });
 
-  // 1. Is it inside an active service zone? (our 63 live pincodes)
-  const zone = await zoneService.findZoneByPincode(pincode);
-  if (zone) {
-    return res.json({
-      ok: true, valid: true, serviceable: true,
-      zone_id: zone.id, zone: zone.name, city: zone.city || null,
-    });
-  }
-
-  // 2. Not serviceable yet — still resolve the place name for a nicer message.
-  let city = null, state = null;
-  try {
-    const r = await db.query(
-      `SELECT DISTINCT city, state FROM india_pincodes WHERE pincode = $1 LIMIT 1`,
-      [pincode]
-    );
-    if (r.rows[0]) { city = r.rows[0].city; state = r.rows[0].state; }
-  } catch (e) { /* india_pincodes optional — ignore */ }
-
-  res.json({ ok: true, valid: true, serviceable: false, city, state });
+  const [zone, place] = await Promise.all([zoneService.findZoneByPincode(pincode).catch(() => null), findPincode(pincode)]);
+  const serviceable = !!zone || place.known !== false;
+  res.json({
+    ok: true, valid: serviceable, serviceable, soon: !!zone,
+    zone_id: zone?.id, zone: zone?.name, city: zone?.city || place.city, state: place.state,
+  });
 }
 
 /**
@@ -114,7 +99,8 @@ async function createInstallation(req, res) {
   if (pincode.length === 6) {
     const zone = await zoneService.findZoneByPincode(pincode);
     zoneId = zone ? zone.id : null;
-    serviceable = !!zone;
+    const { known } = await findPincode(pincode);
+    serviceable = !!zone || known;                   // zone_id stays empty where we have no technicians yet
   }
 
   const lat = Number.isFinite(parseFloat(b.latitude)) ? parseFloat(b.latitude) : null;
