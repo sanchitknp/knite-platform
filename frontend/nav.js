@@ -177,7 +177,7 @@
   <footer class="kn-foot"><div class="kn-foot-in">
     <div class="kn-foot-grid">
       <div class="kn-foot-brand"><img src="/knite-logo.png?v=20260619" width="660" height="135" alt="KNITE">
-        Axios Enterprise LLP, New Delhi<a href="tel:+919196068335">+91 91960 68335</a><a href="mailto:support@knite.in">support@knite.in</a><a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp us</a></div>
+        Axios Enterprise LLP, New Delhi<a href="tel:+919196068335">+91 91960 68335</a><a href="mailto:support@knite.in">support@knite.in</a><a href="/contact.html" data-callback data-wa="WhatsApp us">Request a call back</a></div>
       <div><strong>Purifiers</strong>${L(RANGE.map((x) => [x[0], '/product.html?slug=' + x[1]]))}</div>
       <div><strong>Shop</strong>${L([['All purifiers', '/shop'], ['Spares and service kits', '/shop#spares'], ['Compare models', '/shop#compare'], ['Help me choose', '/find'], ['KNITE on Amazon', STORE, 1], ['KNITE on Flipkart', FLIPKART, 1]])}</div>
       <div><strong>Support</strong>${L([['Book installation', '/support?flow=install'], ['Service request', '/support?flow=ticket'], ['Track my order', '/order.html'], ['Check my coverage', '/warranty'], ['Common questions', '/faq']])}</div>
@@ -317,8 +317,23 @@
     onScroll();
   }
 
+  // WhatsApp on or off for the whole site. Off since 29 December 2026: the account is under review.
+  // Off, the pages show what is written in them. On, [data-wa] turns into a WhatsApp link with that text, and [data-wa-on] appears.
+  const WHATSAPP = false;
+  window.KN_WHATSAPP = WHATSAPP;
+  const showWhatsApp = () => {
+    document.querySelectorAll('[data-wa]').forEach((el) => {
+      el.innerHTML = el.dataset.wa; el.removeAttribute('data-wa');
+      if (el.tagName !== 'A') return;
+      el.href = 'https://wa.me/919196068335' + (el.dataset.waText ? '?text=' + encodeURIComponent(el.dataset.waText) : '');
+      el.target = '_blank'; el.rel = 'noopener'; el.removeAttribute('data-callback');
+    });
+    document.querySelectorAll('[data-wa-on]').forEach((el) => { el.hidden = false; el.removeAttribute('data-wa-on'); });
+  };
+  if (WHATSAPP) { showWhatsApp(); new MutationObserver(showWhatsApp).observe(document.documentElement, { childList: true, subtree: true }); }
+
   // Visits, clicks and reading time for Admin > Website Clicks, then Meta Pixel and Clarity (only once their ids are set)
-  ['/insights.js?v=20261229e', '/tags.js?v=20261229b'].forEach((src) => {
+  ['/insights.js?v=20261229f', '/tags.js?v=20261229b'].forEach((src) => {
     const s = document.createElement('script');
     s.src = src; s.async = false;   // in this order, without holding up the page
     document.head.appendChild(s);

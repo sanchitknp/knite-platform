@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book RO Installation or Service Online | Knite Support</title>
-  <meta name="description" content="Book an RO water purifier installation or raise a service request with Knite. Enter your pincode to check availability. Call or WhatsApp +91 91960 68335.">
+  <meta name="description" content="Book an RO water purifier installation or raise a service request with Knite. Enter your pincode to check availability. Call +91 91960 68335.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://knite.in/support">
 
@@ -200,7 +200,7 @@
   <p>Installation and service visits are free with Edge and Edge Max. For other models, installation is ₹500–700 by area and visits are chargeable.</p>
   <div class="sup-contacts">
     <a href="tel:+919196068335">+91 91960 68335</a>
-    <a href="https://wa.me/919196068335?text=Hi%20Knite%2C%20I%20need%20support" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="/contact.html" data-callback data-wa="WhatsApp" data-wa-text="Hi Knite, I need support">Request a call back</a>
     <a href="mailto:support@knite.in">support@knite.in</a>
   </div>
 </section>
@@ -226,7 +226,7 @@
   <div class="panel" id="panel-install">
     <div class="panel-head">
       <h2>🔧 Book an Installation</h2>
-      <p>Installation at home by a technician. Free with Edge and Edge Max, ₹500–700 by area for other models. We'll confirm your slot on WhatsApp.</p>
+      <p>Installation at home by a technician. Free with Edge and Edge Max, ₹500–700 by area for other models. We'll call you to confirm your slot.</p>
     </div>
     <form id="installForm" onsubmit="submitInstall(event)">
       <div class="form-row">
@@ -235,7 +235,7 @@
           <input type="text" id="inst-name" placeholder="Rahul Sharma" required>
         </div>
         <div class="form-group">
-          <label>Phone (WhatsApp) <span class="req">*</span></label>
+          <label>Mobile number <span class="req">*</span></label>
           <input type="tel" id="inst-phone" placeholder="+91 98765 43210" required>
         </div>
       </div>
@@ -315,11 +315,11 @@
     <div class="success" id="installSuccess">
       <div class="s-icon">✅</div>
       <h2>Installation request registered!</h2>
-      <p>Save this reference number — our team will contact you on WhatsApp to confirm your slot.</p>
+      <p>Save this reference number — our team will call you to confirm your slot.</p>
       <div class="ref-chip" id="installRef">KN-INST-0000</div>
       <p id="installNote" style="margin-top:16px"></p>
       <div class="s-actions">
-        <a class="s-wa" id="installWa" href="#" target="_blank" rel="noopener">💬 Message us on WhatsApp</a>
+        <a class="s-wa" id="installWa" href="tel:+919196068335" data-wa="💬 Message us on WhatsApp">📞 Call us</a>
         <a class="s-home" href="/">← Back to home</a>
       </div>
     </div>
@@ -338,7 +338,7 @@
           <input type="text" id="tkt-name" placeholder="Rahul Sharma" required>
         </div>
         <div class="form-group">
-          <label>Phone (WhatsApp) <span class="req">*</span></label>
+          <label>Mobile number <span class="req">*</span></label>
           <input type="tel" id="tkt-phone" placeholder="+91 98765 43210" required>
         </div>
       </div>
@@ -398,7 +398,7 @@
         <div class="form-hint" style="margin-top:4px">Helps our technician find you faster — your browser will ask for location permission.</div>
       </div>
       <button type="submit" class="btn-submit">Submit Ticket →</button>
-      <p class="form-hint">For urgent issues, WhatsApp us on +91 91960 68335 — we respond within 2 hours (every day, 9 AM–7 PM).</p>
+      <p class="form-hint">For urgent issues, <span data-wa="WhatsApp us on">call us on</span> +91 91960 68335, every day, 9 AM–7 PM.</p>
     </form>
     <div class="success" id="ticketSuccess">
       <div class="s-icon">🎫</div>
@@ -406,7 +406,7 @@
       <p>Save this ticket number for reference — our support team will reach out shortly.</p>
       <div class="ref-chip" id="ticketRef">KN-TKT-0000</div>
       <div class="s-actions">
-        <a class="s-wa" id="ticketWa" href="#" target="_blank" rel="noopener">💬 Follow up on WhatsApp</a>
+        <a class="s-wa" id="ticketWa" href="tel:+919196068335" data-wa="💬 Follow up on WhatsApp">📞 Call us</a>
         <a class="s-home" href="/">← Back to home</a>
       </div>
     </div>
@@ -547,6 +547,7 @@
   }
 
   function waLink(ref) {
+    if (!window.KN_WHATSAPP) return 'tel:+919196068335';
     return 'https://wa.me/919196068335?text=' + encodeURIComponent('Hi Knite, my reference is ' + ref);
   }
 
@@ -615,7 +616,7 @@
     var note = document.getElementById('installNote');
     if (mode === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
     else if (mode === 'cod') note.innerHTML = '🚚 <b>Cash on delivery — ₹600</b>, payable to the technician at the visit.' + (data.serviceable ? ' Your area is covered.' : '');
-    else note.innerHTML = 'Your booking is saved — our team will contact you on WhatsApp.';
+    else note.innerHTML = 'Your booking is saved — our team will call you.';
     document.getElementById('installSuccess').classList.add('show');
     showToast('✅ Installation booked!');
     window.scrollTo({ top: document.querySelector('.sup-shell').offsetTop - 40, behavior: 'smooth' });
@@ -723,10 +724,10 @@
       }).then(function (r) { return r.json(); }).then(function (d) {
         var note = document.getElementById('installNote');
         if (d && d.payment_status === 'paid') note.innerHTML = '✅ <b>Payment received (₹600).</b> Our team will contact you to confirm your installation slot.';
-        else note.innerHTML = '⏳ Payment status: <b>' + ((d && d.payment_status) || 'pending') + '</b>. If you just paid, it may take a moment — or message us on WhatsApp (ref ' + ref + ').';
+        else note.innerHTML = '⏳ Payment status: <b>' + ((d && d.payment_status) || 'pending') + '</b>. If you just paid, it may take a moment — or call us on +91 91960 68335 (ref ' + ref + ').';
         history.replaceState({}, '', '/support.html');
       }).catch(function () {
-        document.getElementById('installNote').textContent = 'We could not auto-verify — please message us on WhatsApp with ref ' + ref + '.';
+        document.getElementById('installNote').textContent = 'We could not auto-verify — please call us on +91 91960 68335 with ref ' + ref + '.';
       });
     } catch (_) {}
   })();

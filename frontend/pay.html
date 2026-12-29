@@ -66,8 +66,8 @@ a{color:#0369a1;text-decoration:none}
 
   function showError(text) {
     panel.innerHTML = '<div class="banner err">' + esc(text) + '</div>'
-      + '<div class="msg">Please ask Knite to re-share your payment link, or reach us on '
-      + '<a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp</a>.</div>';
+      + '<div class="msg">Please ask Knite to re-share your payment link, or call us on '
+      + '<a href="tel:+919196068335">+91 91960 68335</a>.</div>';
   }
 
   function detailRow(lbl, val) {
@@ -110,7 +110,7 @@ a{color:#0369a1;text-decoration:none}
       html += '<button class="pay-btn" id="payBtn" onclick="window.__pay()">Pay ₹' + Number(data.amount).toLocaleString('en-IN') + ' now →</button>';
       html += '<div class="secure">🔒 Secured by Cashfree · Knite (Axios Enterprise LLP)</div>';
     }
-    html += '<div class="foot">Questions? Message us on <a href="https://wa.me/919196068335" target="_blank" rel="noopener">WhatsApp (+91 91960 68335)</a> or email <a href="mailto:support@knite.in">support@knite.in</a>.</div>';
+    html += '<div class="foot">Questions? Call us on <a href="tel:+919196068335">+91 91960 68335</a> or email <a href="mailto:support@knite.in">support@knite.in</a>.</div>';
     panel.innerHTML = html;
   }
 

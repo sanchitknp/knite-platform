@@ -171,7 +171,7 @@ async function track(e){
     const r = await fetch('/api/shop/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: new FormData(e.target).get('phone') }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
-    if (!d.orders.length) { err.textContent = 'No website orders found on this number. Check the number, or WhatsApp us.'; return; }
+    if (!d.orders.length) { err.textContent = 'No website orders found on this number. Check the number, or call us on +91 91960 68335.'; return; }
     list.innerHTML = d.orders.map(o => `
       <article class="t-card">
         <div class="t-top"><strong>${E(o.order_number)}</strong><span class="t-st">${E(unpaid(o) ? 'Payment pending' : STATUS[o.status] || o.status)}</span></div>
@@ -286,7 +286,7 @@ function render(order, isNew){
 
     <div class="help">
       <strong>Need help?</strong>
-      WhatsApp <a href="https://wa.me/919196068335">+91 91960 68335</a> · Email <a href="mailto:support@knite.in">support@knite.in</a>
+      <span data-wa="WhatsApp">Call</span> <a href="tel:+919196068335" data-wa="+91 91960 68335">+91 91960 68335</a> · Email <a href="mailto:support@knite.in">support@knite.in</a>
     </div>
   `;
 }

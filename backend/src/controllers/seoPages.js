@@ -297,7 +297,7 @@ module.exports = function seoPages(frontendPath) {
 
     const out = !(p.stock > 0);
     const off = Number(p.mrp) > Number(p.selling_price) ? Math.round((1 - p.selling_price / p.mrp) * 100) : 0;
-    const ask = `https://wa.me/919196068335?text=${encodeURIComponent(`Hi KNITE, I have a question about ${name}.`)}`;
+    const ask = `href="/contact.html" data-callback data-wa-text="${esc(`Hi KNITE, I have a question about ${name}.`)}"`;
     const key = spare ? [] : [
       [String(s.max_input_tds || '').replace('Up to ', '').replace(' ppm', ''), 'max TDS'], [String(s.storage_tank || ''), 'tank'],
       [String(s.total_stages || '').replace('-stage', ''), 'stages'], [String(years(p)), years(p) > 1 ? 'years covered' : 'year covered']].filter((x) => x[0]);
@@ -325,13 +325,13 @@ module.exports = function seoPages(frontendPath) {
         </div>
         <a class="pd-amz" data-section="amazon" href="${amazon(slug)}" target="_blank" rel="noopener" data-track="Buy on Amazon" aria-label="Buy ${esc(name)} on Amazon, opens in a new tab"><img src="/available-at-amazon.png" alt="Available at Amazon" width="92" height="49" decoding="async"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
         <ul class="pd-svc">
-          ${spare ? `<li>${ic('truck')}<div><b>Free delivery across India</b>Prices include all taxes.</div></li><li>${ic('tool')}<div><b>Fits most domestic RO purifiers</b>Not sure it fits yours? <a href="${ask}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div></li>`
+          ${spare ? `<li>${ic('truck')}<div><b>Free delivery across India</b>Prices include all taxes.</div></li><li>${ic('tool')}<div><b>Fits most domestic RO purifiers</b>Not sure it fits yours? <a ${ask} data-wa="Ask us on WhatsApp">Ask us for a call back</a></div></li>`
       : `<li data-section="installation">${ic('tool')}<div><b>${free ? 'Free installation at your home' : 'Installation at your home, ₹500–700 by area'}</b>A local technician visits within 24 hours of delivery.
             <div class="pin"><form data-pin><input inputmode="numeric" maxlength="6" placeholder="Your pincode" aria-label="Your pincode" autocomplete="postal-code"><button type="submit">Check</button></form><output aria-live="polite"></output></div></div></li>
           <li data-section="coverage">${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
           <li data-section="replacement">${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
         </ul>
-        <p class="pd-ask">Questions first? <a href="${ask}" target="_blank" rel="noopener">WhatsApp us</a>, <a href="tel:+919196068335">call +91 91960 68335</a>, ${spare ? 'or ' : ''}<a href="/contact.html" data-callback>request a call back</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
+        <p class="pd-ask">Questions first? You can <span hidden data-wa-on><a ${ask} data-wa="WhatsApp us">WhatsApp us</a>, </span><a href="tel:+919196068335">call +91 91960 68335</a>, ${spare ? 'or ' : ''}<a href="/contact.html" data-callback>request a call back</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
       </div>
     </div>
     ${feats.length ? `<section class="pd-sec" data-section="what_you_get"><h2>${spare ? 'What you get' : `What you get with ${esc(fam ? fam.name : name)}`}</h2><ul class="pd-feats">${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}

@@ -210,7 +210,7 @@
     css.textContent = '#knAsk{position:fixed;z-index:890;right:20px;bottom:20px;width:360px;max-width:calc(100vw - 24px);background:#fff;color:#0a1628;border:1px solid #e4e7eb;border-radius:16px;box-shadow:0 16px 40px rgba(10,22,40,.18);padding:14px 16px 16px;font:15px/1.4 Inter,system-ui,sans-serif;transition:bottom .2s}' +
       '#knAsk>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#knAsk b{font-weight:600}#knAsk .x{border:0;background:none;width:44px;height:44px;margin:-6px -10px -6px 0;font-size:22px;color:#55606e;cursor:pointer}' +
       '#knAsk .a{display:grid;grid-template-columns:1fr 1fr;gap:8px}#knAsk .a button{min-height:44px;border:1.5px solid #c8ced6;border-radius:12px;background:#fff;color:inherit;font:500 14px/1.25 Inter,system-ui,sans-serif;padding:6px 10px;cursor:pointer}#knAsk .a button:hover{border-color:#0a1628}' +
-      '#knAsk b:focus{outline:0}#knAsk p{margin:0 0 12px;color:#3d4856}#knAsk label{display:block;font-weight:500;font-size:14px;margin-bottom:6px}#knAsk .n{display:flex;align-items:center;border:1.5px solid #8b95a1;border-radius:12px;overflow:hidden}#knAsk .n:focus-within{border-color:#0a1628;box-shadow:0 0 0 3px rgba(10,22,40,.12)}#knAsk .n span{padding-left:14px;color:#55606e}' +
+      '#knAsk b:focus{outline:0}#knAsk p{margin:0 0 12px;color:#3d4856;font-size:15px}#knAsk form{all:unset;display:block}#knAsk label{display:block;font-weight:500;font-size:14px;margin-bottom:6px}#knAsk .n{display:flex;align-items:center;border:1.5px solid #8b95a1;border-radius:12px;overflow:hidden}#knAsk .n:focus-within{border-color:#0a1628;box-shadow:0 0 0 3px rgba(10,22,40,.12)}#knAsk .n span{padding-left:14px;color:#55606e}' +
       '#knAsk input{flex:1;min-width:0;height:48px;border:0;outline:0;background:none;color:inherit;font:500 17px Inter,system-ui,sans-serif;padding:0 12px 0 8px}#knErr{color:#b42318;font-size:14px}#knErr:not(:empty){margin-top:6px}' +
       '#knAsk.typing p,#knAsk.typing small{display:none}#knAsk form>button{width:100%;height:48px;margin-top:10px;border:0;border-radius:12px;background:#0a1628;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}#knAsk form>button:disabled{opacity:.6}#knAsk small{display:block;margin-top:8px;color:#55606e;font-size:13px}' +
       '@media (max-width:760px){#knAsk{left:12px;right:12px;bottom:12px;width:auto}}';
@@ -251,7 +251,7 @@
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return r.ok ? null : d.error || 'Could not send. Please try again.'; }); }, function () { return 'No connection. Please try again.'; })
           .then(function (m) {
             if (m) return fail(m);
-            push({ type: 'callback_request', product: here, data: { from: answer ? 'question' : 'link' } }); flush();
+            if (!viewsOnly) { push({ type: 'callback_request', product: here, data: { from: answer ? 'question' : 'link' } }); flush(); }
             box.innerHTML = '<div role="status"><b>Thank you. We’ll call you on ' + n.slice(0, 5) + '&nbsp;' + n.slice(5) + '.</b><button type="button" class="x" aria-label="Close">×</button></div><p style="margin:0">Our team calls every day, 9 am to 7 pm.</p>';
             done = setTimeout(close, 8000);
           });
@@ -268,7 +268,7 @@
     if (!link) return put();
     document.head.appendChild(css); document.body.appendChild(box); offer();
   }
-  if (page === '/product' && here) document.addEventListener('click', function (e) {
+  document.addEventListener('click', function (e) {      // on every page
     var link = e.target.closest && e.target.closest('a[data-callback]');
     if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); ask(link); }
   });
