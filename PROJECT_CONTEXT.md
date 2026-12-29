@@ -269,4 +269,5 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Parcel news now reaches the site when it happens (`webhook` and `news` in `courierController.js`). The check every 20 minutes stays as a safety net.
 - The brand name in Shadowfax 360 is KNITE instead of Axios Enterprise LLP. Shadowfax uses it in messages to customers. It can be changed only one more time.
 - Validation: real server, temporary PostgreSQL database, stand-in for Shadowfax: forged, repeated, unknown and broken messages.
+- Deployment: live on knite.in since 30 December 2026 (2 backend files), checked with the real parcel of KN-26-00004. Registered in Shadowfax 360 for FWD Marketplace and FWD Warehouse, because their documentation does not say which of the two our bookings are. No message from Shadowfax itself has been seen yet: look for `[COURIER] news` in `docker logs knite-backend`.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/sfxhook-20261230/rollback.sh`.
