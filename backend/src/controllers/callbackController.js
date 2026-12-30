@@ -1,7 +1,7 @@
 // Call-back requests: the number a visitor can leave after answering "What's stopping you from buying today?" on a product page.
 // Saved in website_leads with source 'callback' and shown in Admin > Website Leads.
 const db = require('../db');
-const wa = require('../services/whatsappService');
+const { ownerAlert } = require('../services/ownerAlert');
 const { normalizePhone } = require('./shopAuthController');
 const { visitId } = require('./insightsController');
 const { isTest } = require('./checkoutLeadsController');
@@ -33,9 +33,7 @@ async function request(req, res) {
       [phone, message, visitId(b.visit), test]);
     if (!again.rowCount) {
       await db.query(`INSERT INTO website_leads (name, phone, enquiry_type, message, source, visit, test) VALUES ('No name given', $1, 'Call back', $2, 'callback', $3, $4)`, [phone, message, visitId(b.visit), test]);
-      Promise.resolve(wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
-        `📞 *${test ? 'TEST: ' : ''}Call back requested* — +91${phone}\n${message}\n\nAdmin: https://knite.in/admin.html#website-leads`, { line: 'service' }))
-        .catch((e) => console.error('[CALLBACK] alert:', e.message));
+      ownerAlert(`📞 *${test ? 'TEST: ' : ''}Call back requested* — +91${phone}\n${message}\n\nAdmin: https://knite.in/admin.html#website-leads`);
     }
     res.json({ ok: true });
   } catch (e) {

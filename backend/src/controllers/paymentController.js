@@ -8,6 +8,7 @@
 const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
+const { ownerAlert } = require('../services/ownerAlert');
 const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
 const meta = require('../services/metaConversions');
@@ -157,13 +158,14 @@ async function markPaid(orderId, cfData, source) {
   insights.record(r.rows[0].visit, 'payment_result', { order_id: orderId, result: 'paid' }, r.rows[0].test);
   meta.purchase(r.rows[0]);   // tells Meta which ad led to a paid order; does nothing until META_PIXEL_ID and META_CAPI_TOKEN are set
 
+  const paid = r.rows[0];
+  ownerAlert(`✅ *${paid.test ? 'TEST: ' : ''}Payment received — ${paid.order_number}*\n${paid.customer_name || 'Customer'} · +91${paid.customer_phone}\n₹${Number(paid.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
+
   // Fire WhatsApp confirmation + invoice (async, don't block)
   setImmediate(async () => {
     try {
       const orderRow = r.rows[0];
       const phone = orderRow.customer_phone, name = orderRow.customer_name || 'Customer';
-      await wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
-        `✅ *Payment received — ${orderRow.order_number}*\n${name} · +91${phone}\n₹${Number(orderRow.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`, { line: 'service' });
       if (phone) {
         await wa.sendText('91' + phone,
           `✅ *Payment received — thank you, ${name}!*\n\n` +

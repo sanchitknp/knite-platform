@@ -33,6 +33,7 @@ const homesBadge    = require('./src/data/homesBadge');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
+const { ownerAlert } = require('./src/services/ownerAlert');
 const crons = require('./src/jobs/cronJobs');
 const { handleFlowExchange } = require('./src/services/flowExchangeService');
 
@@ -321,6 +322,8 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
 
   const lead = result.rows[0];
   console.log(`[WEBSITE LEAD] id=${lead.id} name=${name} phone=${normPhone} type=${enquiry_type || '–'}`);
+  const line = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 80);
+  ownerAlert(`✉️ *New message from the website* — ${line(name)}\n+91${normPhone.slice(-10)}${email ? ' · ' + line(email) : ''}${city ? ' · ' + line(city) : ''}\n${enquiry_type ? 'About: ' + line(enquiry_type) + '\n' : ''}\n${message.trim().slice(0, 3000)}\n\nAdmin: https://knite.in/admin.html#website-leads`);
 
   res.json({ ok: true, id: lead.id });
 });

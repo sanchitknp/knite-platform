@@ -305,3 +305,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - `/privacy` says orders "placed" instead of "paid".
 - Validation: browser and API tests on a temporary database with stand-ins for Meta and Cashfree.
 - Deployment: live on knite.in since 30 December 2026 (5 files). The Conversions API token was set on 30 December 2026; to replace it: `sudo bash /home/sanchit.agrawal/knite-tools/meta-token.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/metaorders-20261230/rollback.sh`.
+
+### 30 December 2026 — Emails to the owner about orders and requests
+
+- Until now nobody was told about a new order, a payment, a change to cash on delivery, a call-back request or a contact form message: the first four only went out by WhatsApp, which Meta refuses, and the last had no alert.
+- `services/ownerAlert.js` sends all five by email, and still tries WhatsApp. It never delays or fails an order. If the mail server is down it tries again for about two and a half hours; a restart in that time loses the email, the order itself is always in admin.
+- Off until `MAIL_USER` and `MAIL_PASS` (a Gmail app password) are in the server's `.env`: `infra/email-alerts.sh` asks for them (hidden), sends a test email, saves them and restarts the site. `ALERT_EMAIL` can hold several addresses, comma separated.
+- The order alert now links to `#shop-orders`; `#orders` does not exist.
+- Validation: API tests on a temporary database with a stand-in mail server, also with the server down, a wrong password and unsafe text in the contact form. Not tested with Gmail yet.
+- Deployment: not live yet.

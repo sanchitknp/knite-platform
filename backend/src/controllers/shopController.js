@@ -7,6 +7,7 @@ const path = require('path');
 const db = require('../db');
 const { normalizePhone } = require('./shopAuthController');
 const wa = require('../services/whatsappService');
+const { ownerAlert } = require('../services/ownerAlert');
 const invoiceGen = require('../services/invoiceGenerator');
 const insights = require('./insightsController');
 const leads = require('./checkoutLeadsController');
@@ -352,18 +353,14 @@ async function placeOrder(req, res) {
     // For online orders the customer's WhatsApp confirmation goes out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
 
-    // Notify admin/owner number
-    const adminPhone = process.env.ADMIN_NOTIFY_PHONE || '919196068335';
-    wa.sendText(
-      adminPhone,
+    ownerAlert(
       `🛒 *${test ? 'TEST: ' : ''}${payment_method === 'cod' ? 'New cash on delivery order' : 'New order started, payment pending'} — ${order.order_number}*\n` +
       `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
       `Total: ₹${total.toLocaleString('en-IN')}${coupon ? ` after ₹${coupon.off} off with ${coupon.code}` : ''} · ${payment_method.toUpperCase()}\n` +
       `Items:\n${summary}\n` +
       `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
-      `Admin: https://knite.in/admin.html#orders`,
-      { line: 'service' }
-    ).catch(e => console.error('[SHOP] admin WA notify failed:', e.message));
+      `Admin: https://knite.in/admin.html#shop-orders`
+    );
 
     res.json({
       ok: true,
@@ -428,9 +425,8 @@ async function switchToCod(req, res) {
     await client.query('COMMIT');
     insights.record(o.visit, 'order_created', { order_id: id, method: 'cod' }, o.test);
     meta.purchase(o);
-    wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
-      `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`, { line: 'service' })
-      .catch((e) => console.error('[SHOP] admin WA notify failed:', e.message));
+    ownerAlert(
+      `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
     res.json({ ok: true });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
