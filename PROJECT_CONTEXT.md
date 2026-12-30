@@ -329,7 +329,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - A new installation request or support ticket, from the website or the voice agent, also goes to the owner by email: `alertNew()` in `supportController.js`, with the same `services/ownerAlert.js`. It shows who it is assigned to.
 - Changes of status and fee payments send no email.
 - Validation: API tests on a temporary database with a stand-in mail server.
-- Deployment: not live yet.
+- Deployment: live on knite.in since 30 December 2026 (3 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/supportalerts-20261230/rollback.sh`.
 
 ### 30 December 2026 — Google tells us when knite.in is down
 
