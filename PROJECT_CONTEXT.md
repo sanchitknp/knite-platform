@@ -313,4 +313,4 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Off until `MAIL_USER` and `MAIL_PASS` (a Gmail app password) are in the server's `.env`: `infra/email-alerts.sh` asks for them (hidden), sends a test email, saves them and restarts the site. `ALERT_EMAIL` can hold several addresses, comma separated.
 - The order alert now links to `#shop-orders`; `#orders` does not exist.
 - Validation: API tests on a temporary database with a stand-in mail server, also with the server down, a wrong password and unsafe text in the contact form. Not tested with Gmail yet.
-- Deployment: not live yet.
+- Deployment: live on knite.in since 30 December 2026 (5 files, one new). The sender is axios.enterprise26@gmail.com; its app password is set with `sudo bash /home/sanchit.agrawal/knite-tools/email-alerts.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mailalerts-20261230/rollback.sh`.

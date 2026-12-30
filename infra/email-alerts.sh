@@ -7,7 +7,8 @@ set -eu
 K=/home/sanchit.agrawal/knite-platform; E=$K/backend/.env; C=knite-backend
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo."; exit 1; }
 A='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-read -rp "Gmail address that sends the alerts: " U; U=$(printf %s "$U" | tr -d '[:space:]')
+D=axios.enterprise26@gmail.com
+read -rp "Gmail address that sends the alerts (press Return for $D): " U; U=$(printf %s "${U:-$D}" | tr -d '[:space:]')
 [[ $U =~ $A ]] || { echo "That is not an email address. Nothing was changed."; exit 1; }
 read -rp "Who should get them? Press Return for the same address: " T; T=$(printf %s "${T:-$U}" | tr -d '[:space:]')
 for x in ${T//,/ }; do [[ $x =~ $A ]] || { echo "$x is not an email address. Nothing was changed."; exit 1; }; done
