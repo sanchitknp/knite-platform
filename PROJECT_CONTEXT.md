@@ -286,4 +286,4 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Admin > Website Leads has a Comments column. The last comment shows in the list; the button under it opens all of them and a box for a new one. Each comment keeps who wrote it and when. Only its writer can change or delete it.
 - Code: `websiteLeadCommentsController.js` (table `website_lead_comments`, created when the server starts) and the `wc…` functions in `admin.html`. Comments are deleted together with their lead, so those on call-back requests go after 180 days.
 - Validation: browser test with two admin users on a temporary database, computer and phone width.
-- Deployment: not live yet. It has a new backend file, so the server needs `sudo docker restart knite-backend`.
+- Deployment: live on knite.in since 30 December 2026 (3 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/leadcomments-20261230/rollback.sh` (comments already written stay in the database).
