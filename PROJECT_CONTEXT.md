@@ -304,4 +304,4 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Online payments need the token: `infra/meta-token.sh` asks for it (hidden), checks it and restarts the site.
 - `/privacy` says orders "placed" instead of "paid".
 - Validation: browser and API tests on a temporary database with stand-ins for Meta and Cashfree.
-- Deployment: live on knite.in since 30 December 2026 (5 files). The token is not set yet: `sudo bash /home/sanchit.agrawal/knite-tools/meta-token.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/metaorders-20261230/rollback.sh`.
+- Deployment: live on knite.in since 30 December 2026 (5 files). The Conversions API token was set on 30 December 2026; to replace it: `sudo bash /home/sanchit.agrawal/knite-tools/meta-token.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/metaorders-20261230/rollback.sh`.
