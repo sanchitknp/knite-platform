@@ -50,6 +50,9 @@ app.use((req, res, next) => {
   }
   next();
 });
+// Caddy asks twice a second whether to send visitors here (infra/Caddyfile). Not logged. Without a database check: most pages work without it.
+let stopping = false;
+app.use((req, res, next) => (req.get('x-front-check') ? res.status(stopping ? 503 : 200).end() : next()));
 app.use(securityHeaders);
 app.use(cors({ origin: ['https://knite.in', 'https://www.knite.in'] }));
 app.use(morgan('dev'));
@@ -1112,11 +1115,19 @@ async function start() {
   try { await insights.ensureSchema(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] site_events:', err.message); }
 
-  app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+  const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`\n🚀 Knite Backend running on http://localhost:${PORT}`);
     console.log(`📱 Simulator: http://localhost:${PORT}/simulator.html`);
     console.log(`🔧 Admin:     http://localhost:${PORT}/admin.html`);
     console.log(`❤️  Health:   http://localhost:${PORT}/api/health\n`);
+  });
+
+  // On a restart: first tell Caddy, which holds new requests from then on (infra/Caddyfile), then finish the open ones, such as an order.
+  process.once('SIGTERM', () => {
+    console.log('[STOP] finishing open requests');
+    stopping = true;
+    setTimeout(() => server.close(() => process.exit(0)), 1200);
+    setTimeout(() => process.exit(0), 8000);      // docker kills the process after 10 s
   });
 
   // Start background cron jobs

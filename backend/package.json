@@ -4,7 +4,7 @@
   "description": "Knite RO Fulfillment Platform Backend",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "exec node server.js",
     "dev": "node server.js",
     "dev:watch": "nodemon server.js"
   },

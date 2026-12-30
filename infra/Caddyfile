@@ -1,5 +1,35 @@
 # Production domain — knite.in (auto HTTPS via Let's Encrypt).
 knite.in, www.knite.in {
 	encode gzip
-	reverse_proxy backend:3000
+	reverse_proxy backend:3000 {
+		# While the backend restarts (about 10 s) visitors wait instead of getting an error. The check below notices
+		# it: before stopping, the backend answers 503 to X-Front-Check for a moment (server.js), and from then on
+		# requests are held here. Don't add request_buffers: Caddy can't resend a body, and an order would be lost.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		health_uri /robots.txt
+		health_headers {
+			X-Front-Check 1
+		}
+		health_interval 500ms
+		health_timeout 5s
+		# A new connection for each request, so that the backend can stop at once
+		transport http {
+			keepalive off
+		}
+	}
+	# Only when it stays down longer than that. The page tries again by itself.
+	handle_errors {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		header Retry-After 30
+		respond <<HTML
+			<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="10"><title>KNITE will be back in a minute</title></head>
+			<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;color:#0f2035;background:#f4f7fa"><div style="padding:24px;max-width:420px;text-align:center">
+			<h1 style="font-size:26px;line-height:1.3;margin:0 0 12px">We’ll be back in a minute</h1>
+			<p style="font-size:17px;line-height:1.6;margin:0 0 24px">The KNITE website is not loading right now. This page tries again by itself.</p>
+			<a href="tel:+919196068335" style="display:inline-block;background:#0b63c5;color:#fff;text-decoration:none;padding:14px 24px;border-radius:8px;font-size:17px;font-weight:bold">Call +91 91960 68335</a>
+			</div></body></html>
+			HTML 503
+	}
 }

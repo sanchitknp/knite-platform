@@ -313,4 +313,13 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Off until `MAIL_USER` and `MAIL_PASS` (a Gmail app password) are in the server's `.env`: `infra/email-alerts.sh` asks for them (hidden), sends a test email, saves them and restarts the site. `ALERT_EMAIL` can hold several addresses, comma separated.
 - The order alert now links to `#shop-orders`; `#orders` does not exist.
 - Validation: API tests on a temporary database with a stand-in mail server, also with the server down, a wrong password and unsafe text in the contact form. Not tested with Gmail yet.
-- Deployment: live on knite.in since 30 December 2026 (5 files, one new). The sender is axios.enterprise26@gmail.com; its app password is set with `sudo bash /home/sanchit.agrawal/knite-tools/email-alerts.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mailalerts-20261230/rollback.sh`.
+- Deployment: live on knite.in since 30 December 2026 (5 files, one new). The sender is axios.enterprise26@gmail.com; its app password was set and tested on 30 December 2026; to replace it: `sudo bash /home/sanchit.agrawal/knite-tools/email-alerts.sh`. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mailalerts-20261230/rollback.sh`.
+
+### 30 December 2026 — Restarts no longer show errors to visitors
+
+- Every `docker restart knite-backend` gave visitors "502" for about 10 seconds. Now Caddy (`infra/Caddyfile`) holds their requests until the site is back, so they only wait. If it stays down for 30 seconds they see a short page with the phone number that reloads by itself.
+- How: Caddy asks `/robots.txt` with the header `X-Front-Check` twice a second. On `docker restart` the backend first answers 503 to that check for 1.2 s, then finishes open requests and stops (`SIGTERM` in `server.js`). `npm start` uses `exec` so that node gets the signal.
+- Caddy can't resend a request that has a body after a failed try, so don't rely on retries alone and don't add `request_buffers`: orders then fail or arrive without their content.
+- After a change to the Caddyfile: `sudo docker exec knite-caddy caddy reload --config /etc/caddy/Caddyfile` (no downtime). Write into the file (`cat new > Caddyfile`); replacing the file breaks the link into the container.
+- Validation: on a local copy with the same kind of Caddy, six restarts under constant traffic without an error (before: about half of all requests failed). After a crash, only requests with a body sent in the first half second fail. The previous `server.js` also works behind the new Caddyfile.
+- Deployment: not live yet.
