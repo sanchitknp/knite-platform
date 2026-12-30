@@ -1,4 +1,5 @@
-// Tells Meta about paid orders from the server (Conversions API), so it can see which ad led to a sale.
+// Tells Meta about orders from the server (Conversions API), so it can see which ad led to a sale:
+// a cash on delivery order when it is placed, an online order when it is paid.
 // Phone and email leave this server only as SHA-256 hashes, never in plain text.
 //
 // Env:  META_PIXEL_ID, META_CAPI_TOKEN      both needed, otherwise nothing is sent

@@ -1,7 +1,7 @@
 /* Meta Pixel and Microsoft Clarity. Loaded by nav.js on customer pages.
    Both stay off until META_PIXEL_ID and CLARITY_ID are set in the server's .env.
    Never on login, account, order or admin pages: an order link holds a private key that opens the whole order.
-   Never sends a name, phone number, email or address. Purchases are reported by the server (metaConversions.js), not here. */
+   Never sends a name, phone number, email or address. Orders paid online are reported by the server (metaConversions.js), not here. */
 (function () {
   'use strict';
   if (window.KNTags || navigator.globalPrivacyControl || navigator.webdriver) return;
@@ -44,6 +44,9 @@
     var begun = false;
     function begin() { var c = window.KNITE_CHECKOUT; if (!c || begun) return; begun = true; f('track', 'InitiateCheckout', { content_ids: c.ids, content_type: 'product', num_items: c.items, value: c.value, currency: 'INR' }); }
     document.addEventListener('kn:checkout', begin); begin();
+    // A cash on delivery order was placed (checkout.html). The server reports the same order with the same id, and Meta counts it once.
+    // Orders paid online are reported by the server only: the page they come back to holds a private link.
+    document.addEventListener('kn:ordered', function (e) { var c = window.KNITE_CHECKOUT || {}; f('track', 'Purchase', { content_ids: c.ids, content_type: 'product', num_items: c.items, value: c.value, currency: 'INR' }, { eventID: e.detail }); });
   }
 
   // Meta's terms ask for a visible notice, with a link, on every page that has the Pixel

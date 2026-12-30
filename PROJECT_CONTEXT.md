@@ -295,3 +295,13 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - On both pages, a status that would take the row off the list is refused while a comment is half written, so the text is not lost.
 - Validation: browser tests of both pages with two admin users on a temporary database, computer and phone width.
 - Deployment: live on knite.in since 30 December 2026 (4 files, one removed). Undo on the server, before the undo of the Website Leads comments: `sudo bash /home/sanchit.agrawal/knite-backups/checkoutcomments-20261230/rollback.sh` (comments already written stay in the database).
+
+### 30 December 2026 — Meta is told about orders
+
+- Checked in Events Manager: the Pixel works (2 to 29 December: 2,600 page views, 1,800 product views, 74 checkouts, 25 add to cart) and is shared with the ad account. But ads boosted in Instagram are not linked to it and can't be edited in Ads Manager, so Meta credits them with nothing. Ads that should be linked must be created in Ads Manager, with "KNITE website" chosen under Tracking. "Auto-tracking" was switched on for the ad account.
+- No order had ever been reported: only paid orders were, and `META_CAPI_TOKEN` is not set.
+- Now a cash on delivery order is reported when it is placed (not again when it is delivered), an online order when it is paid. The browser reports a cash order too (`kn:ordered`, `tags.js`), so it works without the token; both use the order number as id and Meta counts it once. Orders that are cancelled later stay counted at Meta.
+- Online payments need the token: `infra/meta-token.sh` asks for it (hidden), checks it and restarts the site.
+- `/privacy` says orders "placed" instead of "paid".
+- Validation: browser and API tests on a temporary database with stand-ins for Meta and Cashfree.
+- Deployment: not live yet.

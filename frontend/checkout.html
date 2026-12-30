@@ -306,6 +306,11 @@
     box.hidden = false; busy = btn.disabled = false; label();
     box.scrollIntoView({ block: 'center' });
   }
+  // Tells Meta Pixel (tags.js) about a cash on delivery order, and gives it a moment to send that before the page changes
+  function ordered() {
+    try { document.dispatchEvent(new CustomEvent('kn:ordered', { detail: placed.order_number })); } catch (e) {}
+    return new Promise(function (done) { setTimeout(done, window.fbq ? 400 : 0); });
+  }
   // The payment didn't go through: keep the same order and pay in cash
   async function toCod(b) {
     if (busy) return;
@@ -313,6 +318,7 @@
     try {
       var r = await post('/api/shop/orders/' + placed.order_id + '/cod', { order_key: placed.order_key }), d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(d.error || 'We couldn’t change the order');
+      await ordered();
       location.replace(placed.tracking_url + '&new=1');
     } catch (e) { problem(e instanceof TypeError ? 'We couldn’t reach the server. Check your connection and try again' : e.message); }
   }
@@ -344,7 +350,7 @@
         KNCoupon.clear(); document.querySelectorAll('.cpn,[data-cpn-x]').forEach(function (x) { x.remove(); });
         if (window.kniteUpdateCart) window.kniteUpdateCart();
       }
-      if (cash) { location.replace(placed.tracking_url + '&new=1'); return; }
+      if (cash) { await ordered(); location.replace(placed.tracking_url + '&new=1'); return; }
       btn.textContent = 'Opening payment…';
       var got = await Promise.all([post('/api/shop/payment/create-order', { order_id: placed.order_id, order_key: placed.order_key }), cashfree()]);
       var c = await got[0].json().catch(function () { return {}; });

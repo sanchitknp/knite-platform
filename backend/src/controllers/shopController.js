@@ -283,7 +283,7 @@ async function placeOrder(req, res) {
           shipping_address, payment_method, payment_status, status, notes, access_key, alt_phone, visit, test, ad_info,
           discount_amount, coupon_id, coupon_code, coupon_online)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,'pending','pending',$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
-       RETURNING id, order_number, total_amount, created_at`,
+       RETURNING id, order_number, total_amount, created_at, customer_phone, customer_email, test, ad_info`,
       [
         order_number,
         customerId,
@@ -347,6 +347,7 @@ async function placeOrder(req, res) {
     console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method}${test ? ' TEST' : ''}`);
     insights.record(visit, 'order_created', { order_id: order.id, method: payment_method }, test);
     leads.linkOrder(phone10, order.id);
+    if (payment_method === 'cod') meta.purchase(order);   // counted when it is placed; an online order when it is paid (paymentController)
 
     // For online orders the customer's WhatsApp confirmation goes out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
@@ -426,6 +427,7 @@ async function switchToCod(req, res) {
     if (!await takeStock(client, id)) return await stop(400, 'Sorry, this just went out of stock');
     await client.query('COMMIT');
     insights.record(o.visit, 'order_created', { order_id: id, method: 'cod' }, o.test);
+    meta.purchase(o);
     wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335',
       `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`, { line: 'service' })
       .catch((e) => console.error('[SHOP] admin WA notify failed:', e.message));
@@ -617,10 +619,7 @@ async function adminUpdateOrder(req, res) {
       return res.status(409).json({ error: 'Not enough stock to open this order again' });
     }
     await client.query('COMMIT');
-    if (cashIn) {
-      insights.record(was.visit, 'payment_result', { order_id: was.id, result: 'paid' }, was.test);
-      meta.purchase(r.rows[0]);
-    }
+    if (cashIn) insights.record(was.visit, 'payment_result', { order_id: was.id, result: 'paid' }, was.test);   // Meta was told when it was placed
     const o = r.rows[0];
 
     // If transition to shipped, notify customer
