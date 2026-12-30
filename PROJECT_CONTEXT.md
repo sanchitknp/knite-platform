@@ -280,3 +280,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Tracking numbers of other couriers show "No live status".
 - Validation: browser test on a temporary database with nine kinds of orders. Deployment: live on knite.in since 30 December 2026 (3 files), read correctly with the real orders.
 - Undo on the server, before the undo of the Shadowfax webhook: `sudo bash /home/sanchit.agrawal/knite-backups/couriercol-20261230/rollback.sh`.
+
+### 30 December 2026 — Comments on Website Leads
+
+- Admin > Website Leads has a Comments column. The last comment shows in the list; the button under it opens all of them and a box for a new one. Each comment keeps who wrote it and when. Only its writer can change or delete it.
+- Code: `websiteLeadCommentsController.js` (table `website_lead_comments`, created when the server starts) and the `wc…` functions in `admin.html`. Comments are deleted together with their lead, so those on call-back requests go after 180 days.
+- Validation: browser test with two admin users on a temporary database, computer and phone width.
+- Deployment: not live yet. It has a new backend file, so the server needs `sudo docker restart knite-backend`.

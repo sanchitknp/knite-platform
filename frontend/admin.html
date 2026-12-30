@@ -444,6 +444,18 @@
   .nr-t .nr-e td { padding-top: 0; color: #90a4ae; font-size: 13px; }
   .nr-t .nr-x td { background: #0a1e30; }
   .nr-x .nr-q { margin: 8px 0; }
+  /* Website Leads: comments */
+  .wc-last { max-width: 260px; margin-bottom: 4px; }
+  .t2 tr.wc-row[hidden] { display: none; }
+  .t2 .wc-row > td, .t2 .wc-row:hover > td { background: #0a1e30; }
+  .wc { max-width: 760px; }
+  .wc-i { padding: 8px 0; border-bottom: 1px solid #17324c; }
+  .wc-i p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wc-i .lks { display: inline-flex; margin-left: 12px; }
+  .t2 .wc textarea { width: 100%; box-sizing: border-box; min-height: 62px; max-width: none; margin: 10px 0 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45; resize: vertical; }
+  .wc textarea:focus-visible { outline: 2px solid #00d4aa; outline-offset: 1px; }
+  .wc-b { display: flex; align-items: center; gap: 10px; }
+  @media (max-width: 820px) { .t2 .wc textarea { font-size: 16px; } .wc-last { max-width: none; } .wc .lk { padding: 8px 0; } .t2 tr.wc-row { border-top: 0; padding-top: 0; } .t2 .wc-row > td, .t2 .wc-row:hover > td { background: none; } }
   .nr-m { padding: 14px; text-align: center; border-top: 1px solid #1e3a55; }
   @media (min-width: 821px) and (max-width: 1000px) { .nr-t .nr-d { width: auto; white-space: normal; } .nr-t .nr-w { min-width: 150px; } .nr-t .nr-a { min-width: 140px; } }
   @media (max-width: 820px) {
@@ -2397,23 +2409,75 @@ async function resetUserPassword(id, username) {
 
 // ── Website Leads ──
 const WL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', converted: '#34d399', closed: '#9aa7b4' };
+let _wl = {};   // the leads on screen, by id
 
 async function loadWebsiteLeads() {
   const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable');
   try {
     const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}`);
     if (!r.ok) throw new Error('error ' + r.status);
-    const leads = await r.json();
+    const leads = await r.json(), open = [...box.querySelectorAll('.wc-row:not([hidden])')].map(x => { const id = x.id.slice(7), t = document.getElementById('wc-t-' + id); return { id, editing: t.dataset.edit || null, text: t.value }; });
+    _wl = Object.fromEntries(leads.map(l => [l.id, l]));
     document.getElementById('wl-count').textContent = `${status === 'active' ? 'Active leads' : 'Website leads'} (${leads.length})`;
     if (!leads.length) { box.innerHTML = status === 'active' ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
-    box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
+    box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Comments</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
       <td>${_esc(l.enquiry_type || 'General')}<div class="mut">${[_esc(l.city || ''), l.rating ? 'Rated us ' + Number(l.rating) + ' out of 5' : ''].filter(Boolean).join(', ')}</div></td>
       <td style="max-width:480px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')" data-full="${_esc(l.message)}">${_esc(l.message)}</div></td>
+      <td id="wc-cell-${l.id}">${wcCell(l)}</td>
       ${_statusCell(l, 'updateWebsiteLead', ['new', 'contacted', 'converted', 'closed'], WL_STATUS_COLORS)}
-    </tr>`).join('')}</tbody></table>`;
+    </tr>
+    <tr class="wc-row" id="wc-row-${l.id}" hidden><td colspan="6"><div class="wc" id="wc-${l.id}"></div></td></tr>`).join('')}</tbody></table>`;
+    // The list was drawn again (Refresh, or a status changed): open boxes and half-written comments stay
+    open.forEach(o => { if (_wl[o.id]) { wcOpen(o.id, o.editing); const t = document.getElementById('wc-t-' + o.id); if (t) t.value = o.text; } });
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the messages (${_esc(err.message)}). Press Refresh to try again.</div>`; }
+}
+
+// Comments on a lead: the last one shows in the list, all of them open under the row
+function wcCell(l) {
+  const n = l.comments.length, c = l.comments[n - 1];
+  return `${c ? `<div class="wc-last"><div class="clamp" onclick="this.classList.toggle('open')">${_esc(c.comment)}</div><div class="mut">${_esc(c.author)}, ${_when(c.created_at)}</div></div>` : ''}<button type="button" class="lk" id="wc-btn-${l.id}" aria-expanded="false" aria-controls="wc-row-${l.id}" onclick="wcToggle('${l.id}')">${n ? `Comments (${n})` : 'Add a comment'}</button>`;
+}
+function wcToggle(id) {
+  if (document.getElementById('wc-row-' + id).hidden) { wcOpen(id); document.getElementById('wc-t-' + id).focus(); return; }
+  document.getElementById('wc-row-' + id).hidden = true;
+  document.getElementById('wc-btn-' + id).setAttribute('aria-expanded', 'false');
+}
+// editing = id of the comment being changed; its text is then in the box
+function wcOpen(id, editing) {
+  const l = _wl[id], me = _currentUser && _currentUser.username, ed = editing && l.comments.find(c => c.id === editing);
+  document.getElementById('wc-' + id).innerHTML = l.comments.map(c => `<div class="wc-i"><span class="mut"><b>${_esc(c.author)}</b>, ${_when(c.created_at)}${c.edited_at ? ' (edited)' : ''}</span>${c.author === me ? `<span class="lks"><button type="button" class="lk" onclick="wcEdit('${id}','${c.id}')">Edit</button><button type="button" class="lk" onclick="wcDelete('${id}','${c.id}')">Delete</button></span>` : ''}<p>${_esc(c.comment)}</p></div>`).join('')
+    + `<textarea class="sel" id="wc-t-${id}" maxlength="1000" data-edit="${ed ? ed.id : ''}" aria-label="${ed ? 'Change your comment' : 'New comment'}" placeholder="What did the customer say? What is the next step?" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))wcSave('${id}')">${ed ? _esc(ed.comment) : ''}</textarea>
+      <div class="wc-b"><button type="button" class="rb pri" id="wc-s-${id}" onclick="wcSave('${id}')">${ed ? 'Save changes' : 'Add comment'}</button>${ed ? `<button type="button" class="rb" onclick="wcOpen('${id}')">Cancel</button>` : ''}</div>`;
+  document.getElementById('wc-row-' + id).hidden = false;
+  document.getElementById('wc-btn-' + id).setAttribute('aria-expanded', 'true');
+}
+function wcEdit(id, cid) { wcOpen(id, cid); const t = document.getElementById('wc-t-' + id); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+async function wcCall(method, path, body) {
+  const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'error ' + r.status);
+  return d;
+}
+function wcDraw(id) { if (!document.getElementById('wc-cell-' + id)) return; document.getElementById('wc-cell-' + id).innerHTML = wcCell(_wl[id]); wcOpen(id); }
+async function wcSave(id) {
+  const t = document.getElementById('wc-t-' + id), b = document.getElementById('wc-s-' + id), text = t.value.trim(), cid = t.dataset.edit;
+  if (!text) { t.focus(); return; }
+  if (b.disabled) return;
+  b.disabled = true;
+  try {
+    const c = await (cid ? wcCall('PATCH', '/api/admin/website-lead-comments/' + cid, { comment: text }) : wcCall('POST', `/api/admin/website-leads/${id}/comments`, { comment: text })), l = _wl[id];
+    if (l) { const i = l.comments.findIndex(x => x.id === c.id); if (i < 0) l.comments.push(c); else l.comments[i] = c; wcDraw(id); }
+    showToast(cid ? 'Comment changed' : 'Comment added');
+  } catch (e) { b.disabled = false; alert('The comment was not saved: ' + e.message); }
+}
+async function wcDelete(id, cid) {
+  if (!confirm('Delete this comment?')) return;
+  try {
+    await wcCall('DELETE', '/api/admin/website-lead-comments/' + cid);
+    if (_wl[id]) { _wl[id].comments = _wl[id].comments.filter(c => c.id !== cid); wcDraw(id); }
+    showToast('Comment deleted');
+  } catch (e) { alert('The comment was not deleted: ' + e.message); }
 }
 
 async function updateWebsiteLead(id, status) {

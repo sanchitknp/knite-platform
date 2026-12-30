@@ -27,6 +27,7 @@ const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
 const courier = require('./src/controllers/courierController');
 const callback      = require('./src/controllers/callbackController');
+const wlComments = require('./src/controllers/websiteLeadCommentsController');
 const homesBadge    = require('./src/data/homesBadge');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
@@ -413,8 +414,11 @@ app.get('/api/admin/website-leads', requireAdmin, async (req, res) => {
     `SELECT * FROM website_leads ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit) || 100}`,
     params
   );
-  res.json(r.rows);
+  res.json(await wlComments.attach(r.rows));
 });
+app.post('/api/admin/website-leads/:id/comments', requireAdmin, wlComments.add);
+app.patch('/api/admin/website-lead-comments/:id', requireAdmin, wlComments.edit);
+app.delete('/api/admin/website-lead-comments/:id', requireAdmin, wlComments.remove);
 
 /**
  * PATCH /api/admin/website-leads/:id — Update lead status (new → contacted → converted)
@@ -1065,6 +1069,7 @@ async function start() {
       )`);
     await db.query(`CREATE INDEX IF NOT EXISTS website_leads_created_idx ON website_leads (created_at DESC)`);
     await callback.ensureSchema();
+    await wlComments.ensureSchema();
   } catch (err) {
     console.error('[SCHEMA_MIGRATE] website_leads:', err.message);
   }
