@@ -294,4 +294,4 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Someone marked Called leaves the "To call" list; their comments are under "Everyone, also called and ordered".
 - On both pages, a status that would take the row off the list is refused while a comment is half written, so the text is not lost.
 - Validation: browser tests of both pages with two admin users on a temporary database, computer and phone width.
-- Deployment: not live yet. Backend files change, so the server needs `sudo docker restart knite-backend`, and `websiteLeadCommentsController.js` should be removed there.
+- Deployment: live on knite.in since 30 December 2026 (4 files, one removed). Undo on the server, before the undo of the Website Leads comments: `sudo bash /home/sanchit.agrawal/knite-backups/checkoutcomments-20261230/rollback.sh` (comments already written stay in the database).
