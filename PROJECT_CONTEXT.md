@@ -327,6 +327,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 ### 30 December 2026 — Emails about installation requests and support tickets
 
 - A new installation request or support ticket, from the website or the voice agent, also goes to the owner by email: `alertNew()` in `supportController.js`, with the same `services/ownerAlert.js`. It shows who it is assigned to.
-- Requests that an admin adds by hand and changes of status send no email.
+- Changes of status and fee payments send no email.
 - Validation: API tests on a temporary database with a stand-in mail server.
 - Deployment: not live yet.
+
+### 30 December 2026 — Google tells us when knite.in is down
+
+- Google Cloud > Monitoring > Uptime checks: "knite.in website" opens `https://knite.in/api/health` (website and database) every 5 minutes from several continents. The alert policy "knite.in is down" emails axios.enterprise26@gmail.com when it fails for 5 minutes, and again when it works.
+- It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
+- The email itself has not been seen yet: that needs a real outage.
