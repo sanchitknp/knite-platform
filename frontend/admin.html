@@ -444,7 +444,7 @@
   .nr-t .nr-e td { padding-top: 0; color: #90a4ae; font-size: 13px; }
   .nr-t .nr-x td { background: #0a1e30; }
   .nr-x .nr-q { margin: 8px 0; }
-  /* Website Leads: comments */
+  /* Comments on Website Leads and Unfinished Checkouts */
   .wc-last { max-width: 260px; margin-bottom: 4px; }
   .t2 tr.wc-row[hidden] { display: none; }
   .t2 .wc-row > td, .t2 .wc-row:hover > td { background: #0a1e30; }
@@ -1562,10 +1562,11 @@ async function loadCheckoutLeads() {
   try {
     const r = await fetch(`${API}/api/admin/checkout-leads?show=${show}&test=${document.getElementById('cl-test').checked ? 1 : 0}`);
     if (!r.ok) throw new Error('error ' + r.status);
-    const rows = await r.json(), money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    const rows = await r.json(), open = wcKeep(box), money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    wcAdd('checkout', rows);
     document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
     if (!rows.length) { box.innerHTML = `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
-    box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
+    box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Comments</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
       const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
       return `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.updated_at)}</td>
@@ -1573,11 +1574,14 @@ async function loadCheckoutLeads() {
       <td>${(l.cart || []).map(i => _esc(String(i.name).replace(/^Knite /, '')) + (i.quantity > 1 ? ' × ' + Number(i.quantity) : '')).join('<br>') || '–'}<div class="mut">${l.total ? money(l.total) : ''}</div></td>
       <td>${paid ? `<span class="badge badge-green">${cod ? 'Cash on delivery order' : 'Paid'}</span>` : _esc(step)}${l.order_number ? `<div class="mut">${_esc(l.order_number)}</div>` : ''}</td>
       <td>${_esc(l.source ? l.source.replace(/^./, c => c.toUpperCase()) : 'Unknown')}<div class="mut">${[...[l.ad || l.campaign, l.placement].filter(Boolean).map(whyTitle), _esc([l.city, l.state].filter(Boolean).join(', '))].filter(Boolean).join('<br>')}</div></td>
-      ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS)}</tr>`; }).join('')}</tbody></table>`;
+      ${wcTd('checkout-' + l.id)}
+      ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS)}</tr>${wcRow('checkout-' + l.id)}`; }).join('')}</tbody></table>`;
+    wcBack(open);
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
 }
 async function updateCheckoutLead(id, status) {
   if (!status) return;
+  if (document.getElementById('cl-filter').value === 'open' && status !== 'new' && wcUnsaved('checkout-' + id)) return loadCheckoutLeads();
   const r = await fetch(`${API}/api/admin/checkout-leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => ({}));
   showToast(r.ok ? 'Saved: ' + status.replace('_', ' ') : 'Not saved. Please try again.');
   loadCheckoutLeads();
@@ -2409,15 +2413,14 @@ async function resetUserPassword(id, username) {
 
 // ── Website Leads ──
 const WL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', converted: '#34d399', closed: '#9aa7b4' };
-let _wl = {};   // the leads on screen, by id
 
 async function loadWebsiteLeads() {
   const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable');
   try {
     const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}`);
     if (!r.ok) throw new Error('error ' + r.status);
-    const leads = await r.json(), open = [...box.querySelectorAll('.wc-row:not([hidden])')].map(x => { const id = x.id.slice(7), t = document.getElementById('wc-t-' + id); return { id, editing: t.dataset.edit || null, text: t.value }; });
-    _wl = Object.fromEntries(leads.map(l => [l.id, l]));
+    const leads = await r.json(), open = wcKeep(box);
+    wcAdd('website', leads);
     document.getElementById('wl-count').textContent = `${status === 'active' ? 'Active leads' : 'Website leads'} (${leads.length})`;
     if (!leads.length) { box.innerHTML = status === 'active' ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Comments</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
@@ -2425,63 +2428,85 @@ async function loadWebsiteLeads() {
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
       <td>${_esc(l.enquiry_type || 'General')}<div class="mut">${[_esc(l.city || ''), l.rating ? 'Rated us ' + Number(l.rating) + ' out of 5' : ''].filter(Boolean).join(', ')}</div></td>
       <td style="max-width:480px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')" data-full="${_esc(l.message)}">${_esc(l.message)}</div></td>
-      <td id="wc-cell-${l.id}">${wcCell(l)}</td>
+      ${wcTd('website-' + l.id)}
       ${_statusCell(l, 'updateWebsiteLead', ['new', 'contacted', 'converted', 'closed'], WL_STATUS_COLORS)}
     </tr>
-    <tr class="wc-row" id="wc-row-${l.id}" hidden><td colspan="6"><div class="wc" id="wc-${l.id}"></div></td></tr>`).join('')}</tbody></table>`;
-    // The list was drawn again (Refresh, or a status changed): open boxes and half-written comments stay
-    open.forEach(o => { if (_wl[o.id]) { wcOpen(o.id, o.editing); const t = document.getElementById('wc-t-' + o.id); if (t) t.value = o.text; } });
+    ${wcRow('website-' + l.id)}`).join('')}</tbody></table>`;
+    wcBack(open);
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the messages (${_esc(err.message)}). Press Refresh to try again.</div>`; }
 }
 
-// Comments on a lead: the last one shows in the list, all of them open under the row
-function wcCell(l) {
-  const n = l.comments.length, c = l.comments[n - 1];
-  return `${c ? `<div class="wc-last"><div class="clamp" onclick="this.classList.toggle('open')">${_esc(c.comment)}</div><div class="mut">${_esc(c.author)}, ${_when(c.created_at)}</div></div>` : ''}<button type="button" class="lk" id="wc-btn-${l.id}" aria-expanded="false" aria-controls="wc-row-${l.id}" onclick="wcToggle('${l.id}')">${n ? `Comments (${n})` : 'Add a comment'}</button>`;
+// ── Comments on Website Leads and Unfinished Checkouts ──
+// The last comment shows in the list, all of them open under the row. k = 'website-<id>' or 'checkout-<id>'
+let _wc = {};   // the leads on screen, by k
+function wcAdd(kind, leads) {
+  Object.keys(_wc).forEach(k => { if (k.startsWith(kind)) delete _wc[k]; });
+  leads.forEach(l => { _wc[kind + '-' + l.id] = l; });
 }
-function wcToggle(id) {
-  if (document.getElementById('wc-row-' + id).hidden) { wcOpen(id); document.getElementById('wc-t-' + id).focus(); return; }
-  document.getElementById('wc-row-' + id).hidden = true;
-  document.getElementById('wc-btn-' + id).setAttribute('aria-expanded', 'false');
+// Before a list is drawn again (Refresh, or a status changed): remember open boxes and half-written comments
+const wcKeep = box => [...box.querySelectorAll('.wc-row:not([hidden])')].map(x => { const k = x.id.slice(7), t = document.getElementById('wc-t-' + k); return { k, editing: t.dataset.edit || null, text: t.value }; });
+const wcBack = open => open.forEach(o => { if (_wc[o.k]) { wcOpen(o.k, o.editing); document.getElementById('wc-t-' + o.k).value = o.text; } });
+const wcTd = k => `<td id="wc-cell-${k}">${wcCell(k)}</td>`;
+const wcRow = k => `<tr class="wc-row" id="wc-row-${k}" hidden><td colspan="9"><div class="wc" id="wc-${k}"></div></td></tr>`;
+function wcCell(k) {
+  const l = _wc[k], n = l.comments.length, c = l.comments[n - 1];
+  return `${c ? `<div class="wc-last"><div class="clamp" onclick="this.classList.toggle('open')">${_esc(c.comment)}</div><div class="mut">${_esc(c.author)}, ${_when(c.created_at)}</div></div>` : ''}<button type="button" class="lk" id="wc-btn-${k}" aria-expanded="false" aria-controls="wc-row-${k}" onclick="wcToggle('${k}')">${n ? `Comments (${n})` : 'Add a comment'}</button>`;
+}
+function wcToggle(k) {
+  if (document.getElementById('wc-row-' + k).hidden) { wcOpen(k); document.getElementById('wc-t-' + k).focus(); return; }
+  document.getElementById('wc-row-' + k).hidden = true;
+  document.getElementById('wc-btn-' + k).setAttribute('aria-expanded', 'false');
 }
 // editing = id of the comment being changed; its text is then in the box
-function wcOpen(id, editing) {
-  const l = _wl[id], me = _currentUser && _currentUser.username, ed = editing && l.comments.find(c => c.id === editing);
-  document.getElementById('wc-' + id).innerHTML = l.comments.map(c => `<div class="wc-i"><span class="mut"><b>${_esc(c.author)}</b>, ${_when(c.created_at)}${c.edited_at ? ' (edited)' : ''}</span>${c.author === me ? `<span class="lks"><button type="button" class="lk" onclick="wcEdit('${id}','${c.id}')">Edit</button><button type="button" class="lk" onclick="wcDelete('${id}','${c.id}')">Delete</button></span>` : ''}<p>${_esc(c.comment)}</p></div>`).join('')
-    + `<textarea class="sel" id="wc-t-${id}" maxlength="1000" data-edit="${ed ? ed.id : ''}" aria-label="${ed ? 'Change your comment' : 'New comment'}" placeholder="What did the customer say? What is the next step?" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))wcSave('${id}')">${ed ? _esc(ed.comment) : ''}</textarea>
-      <div class="wc-b"><button type="button" class="rb pri" id="wc-s-${id}" onclick="wcSave('${id}')">${ed ? 'Save changes' : 'Add comment'}</button>${ed ? `<button type="button" class="rb" onclick="wcOpen('${id}')">Cancel</button>` : ''}</div>`;
-  document.getElementById('wc-row-' + id).hidden = false;
-  document.getElementById('wc-btn-' + id).setAttribute('aria-expanded', 'true');
+function wcOpen(k, editing) {
+  const l = _wc[k], me = _currentUser && _currentUser.username, ed = editing && l.comments.find(c => c.id === editing);
+  document.getElementById('wc-' + k).innerHTML = l.comments.map(c => `<div class="wc-i"><span class="mut"><b>${_esc(c.author)}</b>, ${_when(c.created_at)}${c.edited_at ? ' (edited)' : ''}</span>${c.author === me ? `<span class="lks"><button type="button" class="lk" onclick="wcEdit('${k}','${c.id}')">Edit</button><button type="button" class="lk" onclick="wcDelete('${k}','${c.id}')">Delete</button></span>` : ''}<p>${_esc(c.comment)}</p></div>`).join('')
+    + `<textarea class="sel" id="wc-t-${k}" maxlength="1000" data-edit="${ed ? ed.id : ''}" aria-label="${ed ? 'Change your comment' : 'New comment'}" placeholder="What did the customer say? What is the next step?" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))wcSave('${k}')">${ed ? _esc(ed.comment) : ''}</textarea>
+      <div class="wc-b"><button type="button" class="rb pri" id="wc-s-${k}" onclick="wcSave('${k}')">${ed ? 'Save changes' : 'Add comment'}</button>${ed ? `<button type="button" class="rb" onclick="wcOpen('${k}')">Cancel</button>` : ''}</div>`;
+  document.getElementById('wc-row-' + k).hidden = false;
+  document.getElementById('wc-btn-' + k).setAttribute('aria-expanded', 'true');
 }
-function wcEdit(id, cid) { wcOpen(id, cid); const t = document.getElementById('wc-t-' + id); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+function wcEdit(k, cid) { wcOpen(k, cid); const t = document.getElementById('wc-t-' + k); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+// The address of one comment, or of a lead's comments when there is no cid
+const wcUrl = (k, cid) => { const [kind, id] = k.split('-'); return cid ? `/api/admin/${kind}-lead-comments/${cid}` : `/api/admin/${kind}-leads/${id}/comments`; };
 async function wcCall(method, path, body) {
   const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'error ' + r.status);
   return d;
 }
-function wcDraw(id) { if (!document.getElementById('wc-cell-' + id)) return; document.getElementById('wc-cell-' + id).innerHTML = wcCell(_wl[id]); wcOpen(id); }
-async function wcSave(id) {
-  const t = document.getElementById('wc-t-' + id), b = document.getElementById('wc-s-' + id), text = t.value.trim(), cid = t.dataset.edit;
+function wcDraw(k) { if (!document.getElementById('wc-cell-' + k)) return; document.getElementById('wc-cell-' + k).innerHTML = wcCell(k); wcOpen(k); }
+async function wcSave(k) {
+  const t = document.getElementById('wc-t-' + k), b = document.getElementById('wc-s-' + k), text = t.value.trim(), cid = t.dataset.edit;
   if (!text) { t.focus(); return; }
   if (b.disabled) return;
   b.disabled = true;
   try {
-    const c = await (cid ? wcCall('PATCH', '/api/admin/website-lead-comments/' + cid, { comment: text }) : wcCall('POST', `/api/admin/website-leads/${id}/comments`, { comment: text })), l = _wl[id];
-    if (l) { const i = l.comments.findIndex(x => x.id === c.id); if (i < 0) l.comments.push(c); else l.comments[i] = c; wcDraw(id); }
+    const c = await (cid ? wcCall('PATCH', wcUrl(k, cid), { comment: text }) : wcCall('POST', wcUrl(k), { comment: text })), l = _wc[k];
+    if (l) { const i = l.comments.findIndex(x => x.id === c.id); if (i < 0) l.comments.push(c); else l.comments[i] = c; wcDraw(k); }
     showToast(cid ? 'Comment changed' : 'Comment added');
   } catch (e) { b.disabled = false; alert('The comment was not saved: ' + e.message); }
 }
-async function wcDelete(id, cid) {
+async function wcDelete(k, cid) {
   if (!confirm('Delete this comment?')) return;
   try {
-    await wcCall('DELETE', '/api/admin/website-lead-comments/' + cid);
-    if (_wl[id]) { _wl[id].comments = _wl[id].comments.filter(c => c.id !== cid); wcDraw(id); }
+    await wcCall('DELETE', wcUrl(k, cid));
+    if (_wc[k]) { _wc[k].comments = _wc[k].comments.filter(c => c.id !== cid); wcDraw(k); }
     showToast('Comment deleted');
   } catch (e) { alert('The comment was not deleted: ' + e.message); }
 }
 
+// True, with a message, when a half-written comment would vanish because the new status takes the row off the list
+function wcUnsaved(k) {
+  const t = document.getElementById('wc-t-' + k), old = t && t.dataset.edit ? _wc[k].comments.find(c => c.id === t.dataset.edit).comment : '';
+  if (!t || document.getElementById('wc-row-' + k).hidden || !t.value.trim() || t.value.trim() === old) return false;
+  alert('Save your comment first, then change the status. Otherwise the comment would be lost.');
+  return true;
+}
+
 async function updateWebsiteLead(id, status) {
   if (!status) return;
+  const show = document.getElementById('wl-filter').value, stays = !show || (show === 'active' ? ['new', 'contacted'].includes(status) : show === status);
+  if (!stays && wcUnsaved('website-' + id)) return loadWebsiteLeads();
   await fetch(`${API}/api/admin/website-leads/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

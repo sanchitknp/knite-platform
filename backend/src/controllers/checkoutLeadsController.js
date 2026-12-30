@@ -3,6 +3,7 @@
 const db = require('../db');
 const { normalizePhone } = require('./shopAuthController');
 const { visitId } = require('./insightsController');
+const comments = require('./leadCommentsController')('checkout_leads');
 
 const KEEP_DAYS = 180;
 const STATUS = ['new', 'called', 'not_interested'];
@@ -29,6 +30,7 @@ async function ensureSchema() {
   await db.query('CREATE INDEX IF NOT EXISTS checkout_leads_created_idx ON checkout_leads (created_at DESC)');
   await db.query('CREATE INDEX IF NOT EXISTS checkout_leads_phone_idx ON checkout_leads (phone, created_at DESC)');
   const tidy = () => db.query(`DELETE FROM checkout_leads WHERE created_at < now() - interval '${KEEP_DAYS} days'`).catch((e) => console.error('[LEADS] tidy:', e.message));
+  await comments.ensureSchema();
   await tidy();
   setInterval(tidy, 24 * 3600 * 1000).unref();
 }
@@ -78,7 +80,7 @@ async function adminList(req, res) {
         AND ($2::boolean OR NOT l.test)
         AND l.updated_at < now() - interval '10 minutes' * CASE WHEN $1::boolean OR $2::boolean THEN 0 ELSE 1 END
       ORDER BY l.updated_at DESC LIMIT 300`, [req.query.show === 'all', req.query.test === '1']);
-  res.json(rows);
+  res.json(await comments.attach(rows));
 }
 
 // PATCH /api/admin/checkout-leads/:id  { status }
@@ -89,4 +91,4 @@ async function adminUpdate(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { ensureSchema, start, linkOrder, adminList, adminUpdate, isTest };
+module.exports = { comments, ensureSchema, start, linkOrder, adminList, adminUpdate, isTest };

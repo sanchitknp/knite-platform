@@ -287,3 +287,11 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Code: `websiteLeadCommentsController.js` (table `website_lead_comments`, created when the server starts) and the `wc…` functions in `admin.html`. Comments are deleted together with their lead, so those on call-back requests go after 180 days.
 - Validation: browser test with two admin users on a temporary database, computer and phone width.
 - Deployment: live on knite.in since 30 December 2026 (3 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/leadcomments-20261230/rollback.sh` (comments already written stay in the database).
+
+### 30 December 2026 — Comments on Unfinished Checkouts too
+
+- Admin > Unfinished Checkouts has the same Comments column as Website Leads. Both use `leadCommentsController.js` (it replaces `websiteLeadCommentsController.js`) and the `wc…` functions in `admin.html`. The table is `checkout_lead_comments`, created when the server starts. Comments go with their row after 180 days.
+- Someone marked Called leaves the "To call" list; their comments are under "Everyone, also called and ordered".
+- On both pages, a status that would take the row off the list is refused while a comment is half written, so the text is not lost.
+- Validation: browser tests of both pages with two admin users on a temporary database, computer and phone width.
+- Deployment: not live yet. Backend files change, so the server needs `sudo docker restart knite-backend`, and `websiteLeadCommentsController.js` should be removed there.
