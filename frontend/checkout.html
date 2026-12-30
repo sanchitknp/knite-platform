@@ -181,7 +181,7 @@
         return '<div class="it"><img src="/products/clean/' + encodeURIComponent(i.slug) + '.webp" alt="" width="64" height="64" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(String(i.name).replace(/^Knite /, 'KNITE ')) + '</b>' +
           (i.in_stock ? '<span>Quantity ' + Number(i.quantity) + '</span>' : '<span class="no">Out of stock</span>') + '</div><strong>' + FMT(i.line_total) + '</strong></div>';
       }).join('') + '<div class="rows">' + KNCoupon.row(d) + '<div><span>Delivery</span><span>' + (free ? 'Free' : FMT(d.shipping)) + '</span></div><div class="tt"><span>Total <small>includes ' + FMT(d.tax) + ' GST</small></span><span>' + FMT(d.total) + '</span></div></div>' + KNCoupon.box(d) +
-        '<ul class="perks">' + (free ? '<li>Free delivery</li>' : '') + (d.cod ? '<li>Cash on delivery available</li>' : '') + '<li>No login needed</li></ul>';
+        '<ul class="perks">' + (free ? '<li>Free delivery</li>' : '') + (d.cod ? '<li>Cash on delivery available</li>' : '') + '</ul>';
       $('codText').textContent = 'Pay ' + FMT(d.total) + ' when it arrives';
       $('step2pay').hidden = step !== 2 || !d.cod;
       $('goTotal').textContent = FMT(d.total); $('goShip').textContent = d.discount > 0 ? FMT(d.discount) + ' off' : free ? 'Free delivery' : 'With delivery';
@@ -256,7 +256,7 @@
   function label() {
     btn.textContent = placed ? 'Pay now' : step === 1 ? 'Continue' : cod() ? 'Place order' : cart ? 'Pay ' + FMT(cart.total) : 'Pay';
     $('go').classList.toggle('pay', step === 2 && !cod());
-    $('safe').textContent = step === 1 ? 'Pay online' + (cart && cart.cod ? ' or cash on delivery' : ' by UPI, card, net banking or wallet') + ' on the next step. No login needed.' : cod() ? 'Keep ' + FMT(cart.total) + ' ready for the delivery person. We may call you to confirm the order before we send it.' : 'Opens Cashfree’s secure payment page: UPI, card, net banking or wallet. We never see your card details.';
+    $('safe').textContent = step === 1 ? 'Pay online' + (cart && cart.cod ? ' or cash on delivery' : ' by UPI, card, net banking or wallet') + ' on the next step.' : cod() ? 'Keep ' + FMT(cart.total) + ' ready for the delivery person. We may call you to confirm the order before we send it.' : 'Opens Cashfree’s secure payment page: UPI, card, net banking or wallet. We never see your card details.';
   }
   function go(n, quiet) {
     step = n;
