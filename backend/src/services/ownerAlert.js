@@ -103,4 +103,7 @@ function ownerAlert(text) {
     .catch((e) => console.error('[ALERT] WhatsApp:', e.message));
 }
 
-module.exports = { ownerAlert, config, compose, smtp };
+// For what customers typed: one line, not too long
+const oneLine = (s, max = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+module.exports = { ownerAlert, oneLine, config, compose, smtp };

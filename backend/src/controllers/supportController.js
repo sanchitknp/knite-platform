@@ -11,6 +11,7 @@ const db = require('../db');
 const zoneService = require('../services/zoneService');
 const { findPincode } = require('../data/indiaPincodes');
 const wa = require('../services/whatsappService');
+const { ownerAlert, oneLine } = require('../services/ownerAlert');
 const geocoder = require('../services/geocoder');
 const translator = require('../services/translateService');
 const water = require('./waterController');
@@ -47,6 +48,27 @@ async function nextOwner() {
   }
 }
 const normOwner = (v) => { const o = clean(v); return OWNERS.find((x) => x.toLowerCase() === String(o).toLowerCase()) || null; };
+
+// Emails the owner about a new installation request or support ticket, from the website or a voice call. Never throws, and nobody waits for it.
+async function alertNew(type, id) {
+  try {
+    const inst = type === 'installation';
+    const x = (await db.query(`SELECT * FROM ${inst ? 'installation_requests' : 'support_tickets'} WHERE id = $1`, [id])).rows[0];
+    const row = (label, ...v) => { const s = v.map((y) => oneLine(y, 300)).filter(Boolean).join(', '); return s && `${label}: ${s}`; };
+    ownerAlert([
+      `${inst ? '🔧 *New installation request' : '🛠️ *New support ticket'}* — ${x.ref}`,
+      `${oneLine(x.name)} · +91${String(x.phone).slice(-10)}${x.email ? ' · ' + oneLine(x.email) : ''}`,
+      row('Product', x.product_name),
+      row('Address', x.address, x.city, x.pincode),
+      inst && row('Wants it on', x.preferred_date?.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), x.preferred_slot),
+      inst && x.payment_method && `Installation fee: ₹${Number(x.payment_amount).toLocaleString('en-IN')}, ${x.payment_method === 'cod' ? 'cash at the visit' : 'online, not paid yet'}`,
+      inst && row('Notes', x.notes),
+      row('Assigned to', x.owner),
+      !inst && `\n${oneLine(x.subject, 200)}\n${String(x.description || '').trim().slice(0, 3000)}`,
+      `\nAdmin: https://knite.in/admin.html#${inst ? 'installations' : 'tickets'}`,
+    ].filter(Boolean).join('\n'));
+  } catch (e) { console.error('[SUPPORT] alert:', e.message); }
+}
 
 // Append a status-transition event (for the ops matrix). Never throws — a failed
 // audit write must not break the main flow.
@@ -134,6 +156,7 @@ async function createInstallation(req, res) {
 
   const row = r.rows[0];
   logStatusEvent('installation', row.id, row.ref, owner, 'new', 'website');
+  alertNew('installation', row.id);
   console.log(`[SUPPORT INSTALL] ${row.ref} name=${name} phone=${phone} serial=${serialNo} pincode=${pincode || '–'} owner=${owner} serviceable=${serviceable}`);
 
   if (lat != null && lng != null) {
@@ -365,6 +388,7 @@ async function createTicket(req, res) {
 
   const row = r.rows[0];
   logStatusEvent('ticket', row.id, row.ref, owner, 'open', 'website');
+  alertNew('ticket', row.id);
   console.log(`[SUPPORT TICKET] ${row.ref} name=${name} phone=${phone} category=${category} serial=${serialNo} owner=${owner}`);
 
   if (lat != null && lng != null) {
@@ -422,6 +446,7 @@ async function voiceWebhook(req, res) {
       [name, phone, clean(b.order_id || b.amazon_order_id), notes, vOwner]
     );
     logStatusEvent('installation', r.rows[0].id, r.rows[0].ref, vOwner, 'new', 'voice-agent');
+    alertNew('installation', r.rows[0].id);
     console.log(`[VOICE WEBHOOK] installation ${r.rows[0].ref} phone=${phone} owner=${vOwner}`);
     return res.json({ ok: true, type: 'installation', ref: r.rows[0].ref, id: r.rows[0].id });
   }
@@ -437,6 +462,7 @@ async function voiceWebhook(req, res) {
       [name, phone, model, model ? (model + ' — reported via voice') : 'Voice support request', problem, vOwner]
     );
     logStatusEvent('ticket', r.rows[0].id, r.rows[0].ref, vOwner, 'open', 'voice-agent');
+    alertNew('ticket', r.rows[0].id);
     console.log(`[VOICE WEBHOOK] ticket ${r.rows[0].ref} phone=${phone} model=${model || '-'} owner=${vOwner}`);
     return res.json({ ok: true, type: 'support_ticket', ref: r.rows[0].ref, id: r.rows[0].id });
   }

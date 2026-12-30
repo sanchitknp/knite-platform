@@ -323,3 +323,10 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - After a change to the Caddyfile: `sudo docker exec knite-caddy caddy reload --config /etc/caddy/Caddyfile` (no downtime). Write into the file (`cat new > Caddyfile`); replacing the file breaks the link into the container.
 - Validation: on a local copy with the same kind of Caddy, six restarts under constant traffic without an error (before: about half of all requests failed). After a crash, only requests with a body sent in the first half second fail. The previous `server.js` also works behind the new Caddyfile.
 - Deployment: live on knite.in since 30 December 2026 (3 files, Caddy 2.11.7). Two restarts on the server with visits going on: no errors, 6 s and 4 s. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/restarts-20261230/rollback.sh`.
+
+### 30 December 2026 — Emails about installation requests and support tickets
+
+- A new installation request or support ticket, from the website or the voice agent, also goes to the owner by email: `alertNew()` in `supportController.js`, with the same `services/ownerAlert.js`. It shows who it is assigned to.
+- Requests that an admin adds by hand and changes of status send no email.
+- Validation: API tests on a temporary database with a stand-in mail server.
+- Deployment: not live yet.
