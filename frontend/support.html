@@ -268,13 +268,13 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>City</label>
-          <input type="text" id="inst-city" placeholder="New Delhi">
-        </div>
-        <div class="form-group">
           <label>Pincode <span class="req">*</span></label>
           <input type="text" id="inst-pincode" placeholder="110017" inputmode="numeric" maxlength="6" required>
           <div class="pin-status" id="inst-pin-status"></div>
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="inst-city" placeholder="New Delhi">
         </div>
       </div>
       <div class="form-group">
@@ -379,12 +379,12 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>City (optional)</label>
-          <input type="text" id="tkt-city" placeholder="New Delhi">
-        </div>
-        <div class="form-group">
           <label>Pincode (optional)</label>
           <input type="text" id="tkt-pincode" placeholder="110017" inputmode="numeric" maxlength="6">
+        </div>
+        <div class="form-group">
+          <label>City (optional)</label>
+          <input type="text" id="tkt-city" placeholder="New Delhi">
         </div>
       </div>
       <div class="form-group">
@@ -459,6 +459,7 @@
 </footer>
 
 <script src="/nav.js?v=20261229" defer></script>
+<script src="/pincode.js?v=20261231a"></script>
 <script>
   // Model is derived from the serial number, so no model picker is shown.
 
@@ -545,6 +546,9 @@
       })
       .catch(function () { pinStatus.className = 'pin-status'; pinStatus.textContent = ''; });
   }
+
+  // The pincode fills in the city
+  if (window.knPin) ['inst', 'tkt'].forEach(function (k) { knPin({ pin: document.getElementById(k + '-pincode'), city: document.getElementById(k + '-city') }); });
 
   function waLink(ref) {
     if (!window.KN_WHATSAPP) return 'tel:+919196068335';
