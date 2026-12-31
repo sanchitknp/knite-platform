@@ -53,7 +53,7 @@
     .f :is(input,select,textarea){scroll-margin:110px 0}
     .fe{font-size:14px;color:#b91c1c;margin-top:5px}
     .tel{position:relative}.tel::before{content:'+91';position:absolute;left:14px;top:0;line-height:50px;color:#55606e}.f .tel input{padding-left:52px}
-    .hint{font-size:14px;color:#55606e;margin-top:6px}
+    .hint{font-size:14px;color:#55606e;margin-top:6px}.hint.ok{color:#137a4b;font-weight:600}.hint.bad{color:#b3261e}
     .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
     .tick{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
     .tick input{width:20px;height:20px;flex:none;accent-color:#0a1628}
@@ -123,13 +123,13 @@
 
       <section class="card" id="step2" hidden>
         <div class="card-h"><h2 tabindex="-1">Delivery address</h2><span>Step 2 of 2</span></div>
+        <div class="f"><label for="pincode">Pincode</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" aria-describedby="pinAt"><p class="hint" id="pinAt" role="status">We’ll fill in your city and state.</p></div>
+        <div class="two">
+          <div class="f"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
+          <div class="f"><label for="state">State</label><select id="state" name="state" autocomplete="address-level1"><option value="">Select your state</option></select></div>
+        </div>
         <div class="f"><label for="line1">House or flat, building</label><input id="line1" name="line1" autocomplete="address-line1" maxlength="200"></div>
         <div class="f"><label for="line2">Street, area, landmark <i>(optional)</i></label><input id="line2" name="line2" autocomplete="address-line2" maxlength="200"></div>
-        <div class="two">
-          <div class="f"><label for="pincode">Pincode</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6"></div>
-          <div class="f"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
-        </div>
-        <div class="f"><label for="state">State</label><select id="state" name="state" autocomplete="address-level1"><option value="">Select your state</option></select></div>
         <div class="f"><label for="email">Email <i>(optional)</i></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200"></div>
         <div class="f"><label for="alt_phone">Another mobile number <i>(optional)</i></label><div class="tel"><input id="alt_phone" name="alt_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18"></div><p class="hint">We call this one if we can’t reach you on the first.</p></div>
         <details class="f"><summary>Add a delivery note</summary><textarea id="notes" name="notes" rows="2" maxlength="500" aria-label="Delivery note"></textarea></details>
@@ -142,6 +142,7 @@
 </main>
 
 <script src="/coupon.js?v=20261229a"></script>
+<script src="/pincode.js?v=20261231a"></script>
 <script>
 (function () {
   'use strict';
@@ -210,7 +211,7 @@
     email: function () { return !val('email') || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(val('email')) ? '' : 'This email doesn’t look complete, so we won’t use it.'; },
     alt_phone: function () { return !val('alt_phone') || ten(val('alt_phone')) ? '' : 'This isn’t a 10-digit mobile number, so we’ll only use your first one.'; }
   };
-  var STEP = { 1: ['phone', 'name'], 2: ['line1', 'pincode', 'city', 'state'] };
+  var STEP = { 1: ['phone', 'name'], 2: ['pincode', 'city', 'state', 'line1'] };
   // The optional boxes never stop an order. A wrong value is left out, with a quiet note under the box.
   // The note waits a moment, so the button doesn't move away while it is being tapped.
   var OPTIONAL = ['email', 'alt_phone'], clean = function (k) { return CHECK[k]() ? '' : val(k); };
@@ -249,6 +250,10 @@
     if (CHECK[k] && e.target.getAttribute('aria-invalid') && !CHECK[k]()) show(k, '');
   });
 
+  // The pincode fills in the city and the state
+  var pinLook = window.knPin ? knPin({ pin: E.pincode, city: E.city, state: E.state,
+    say: function (t, bad) { $('pinAt').textContent = t || 'We’ll fill in your city and state.'; $('pinAt').classList.toggle('bad', !!bad); $('pinAt').classList.toggle('ok', !!t && !bad); },
+    done: function (list) { list.forEach(function (k) { show(k, ''); if (told[k] !== true) { told[k] = true; track('field_done', { field: k, valid: true }); } }); } }) : function () {};
   Array.prototype.forEach.call(E.pay, function (x) { x.addEventListener('change', function () { label(); if (KNCoupon.code() && !placed) loadCart(); }); });
   KNCoupon.listen($('sum'), loadCart);
 
@@ -372,6 +377,7 @@
       var r = await fetch('/api/shop/my-addresses', { credentials: 'include' }), list = r.ok ? await r.json() : [];
       var a = list.find(function (x) { return x.is_default; }) || list[0];
       if (a && !val('line1')) fill({ line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode }); else fill({ pincode: c.pincode });
+      pinLook();
     } catch (e) {}
     if (step === 1 && c.phone && c.name && ten(val('phone')) === ten(c.phone) && !CHECK.name()) openStep2(true);   // nothing left to ask in step 1
   }

@@ -105,6 +105,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/pincode.js?v=20261231a"></script>
 <script>
 const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
 const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -257,8 +258,7 @@ async function loadAddresses() {
             <div class="field"><label>Phone (10 digits)</label><input name="phone" required pattern="[0-9]{10}" maxlength="10" value="${E(CUSTOMER.phone)}"></div>
           </div>
           <div class="field"><label>Full Name</label><input name="full_name" required value="${E(CUSTOMER.name)}"></div>
-          <div class="field"><label>Address Line 1</label><input name="line1" required></div>
-          <div class="field"><label>Address Line 2</label><input name="line2"></div>
+          <div class="field"><label>Pincode</label><input name="pincode" required inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6"><span id="addrPin" role="status" style="display:block;font-size:13px;color:#475569;margin-top:4px">We’ll fill in your city and state.</span></div>
           <div class="row2">
             <div class="field"><label>City</label><input name="city" required></div>
             <div class="field"><label>State</label>
@@ -268,15 +268,16 @@ async function loadAddresses() {
               </select>
             </div>
           </div>
-          <div class="row2">
-            <div class="field"><label>Pincode</label><input name="pincode" required pattern="[0-9]{6}" maxlength="6"></div>
-            <div class="field" style="display:flex;align-items:flex-end"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" name="is_default"> Set as default</label></div>
-          </div>
+          <div class="field"><label>Address Line 1</label><input name="line1" required></div>
+          <div class="field"><label>Address Line 2</label><input name="line2"></div>
+          <div class="field"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" name="is_default"> Set as default</label></div>
           <button type="submit" class="btn btn-dark">Save Address</button>
         </form>
       </div>`;
     list.innerHTML = html;
     list.classList.remove('loading');
+    const a = list.querySelector('[name=pincode]').form.elements, note = document.getElementById('addrPin');
+    if (window.knPin) knPin({ pin: a.pincode, city: a.city, state: a.state, say: t => { note.textContent = t || 'We’ll fill in your city and state.'; } });
   } catch (err) {
     document.getElementById('addr-list').innerHTML = '<div class="empty">Could not load addresses</div>';
   }
