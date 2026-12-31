@@ -97,6 +97,7 @@ async function checkPincode(req, res) {
   res.json({
     ok: true, valid: serviceable, serviceable, soon: !!zone,
     zone_id: zone?.id, zone: zone?.name, city: zone?.city || place.city, state: place.state,
+    town: place.city,                                // what the forms fill in: the customer's own city, not the name of our zone
   });
 }
 
