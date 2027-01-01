@@ -75,25 +75,33 @@ function compose(c, text) {
     + `<p style="margin:0 0 20px">${show(body).replace(/\n/g, '<br>')}</p>`
     + (link ? `<a href="${esc(link)}" style="display:inline-block;background:#0b63c5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold">Open in admin</a>` : '')
     + `</div>`;
+  return mime(c, { from: 'KNITE website', subject: title, text: plain, html });
+}
+
+// A whole message, as plain text and HTML
+function mime(c, { from, replyTo, subject, text, html }) {
   const edge = 'knite' + crypto.randomBytes(12).toString('hex');
   const part = (type, s) => `--${edge}\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(s)}\r\n`;
   return [
-    `From: ${word('KNITE website')} <${c.user}>`, `To: ${c.to.join(', ')}`, `Subject: ${header(title)}`,
+    `From: ${word(from)} <${c.user}>`, `To: ${c.to.join(', ')}`, ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Subject: ${header(subject)}`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${crypto.randomUUID()}@knite.in>`, 'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${edge}"`, '', part('text/plain', plain) + part('text/html', html) + `--${edge}--`,
+    `Content-Type: multipart/alternative; boundary="${edge}"`, '', part('text/plain', text) + part('text/html', html) + `--${edge}--`,
   ].join('\r\n');
 }
 
-async function email(text, attempt = 0, message) {
-  const c = config();
-  if (!c) return;
-  message = message || compose(c, text);              // kept for the retries, so a repeat has the same Message-ID
+// Sends a finished message and tries again later if the mail server is down. A repeat has the same Message-ID.
+async function send(c, message, what = 'email', attempt = 0) {
   try { await smtp(c, message); }
   catch (e) {
     const again = !e.refused && RETRY[attempt];
-    console.error(`[ALERT] email failed${again ? `, trying again in ${again / 60000} min` : ''}: ${e.message}`);
-    if (again) setTimeout(() => email(text, attempt + 1, message), again).unref();
+    console.error(`[MAIL] ${what} failed${again ? `, trying again in ${again / 60000} min` : ''}: ${e.message}`);
+    if (again) setTimeout(() => send(c, message, what, attempt + 1), again).unref();
   }
+}
+
+async function email(text) {
+  const c = config();
+  if (c) await send(c, compose(c, text), 'alert');
 }
 
 /** Send an alert. Returns at once and never throws, so it can't hold up or fail an order. */
@@ -106,4 +114,4 @@ function ownerAlert(text) {
 // For what customers typed: one line, not too long
 const oneLine = (s, max = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-module.exports = { ownerAlert, oneLine, config, compose, smtp };
+module.exports = { ownerAlert, oneLine, config, compose, smtp, send, mime, esc, ADDRESS };

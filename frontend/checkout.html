@@ -131,7 +131,7 @@
         <div class="f"><label for="line1">House or flat, building</label><input id="line1" name="line1" autocomplete="address-line1" maxlength="200"></div>
         <div class="f"><label for="line2">Street, area, landmark <i>(optional)</i></label><input id="line2" name="line2" autocomplete="address-line2" maxlength="200"></div>
         <details class="f" id="more"><summary>Add an email or another mobile number</summary>
-        <div class="f"><label for="email">Email <i>(optional)</i></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200"></div>
+        <div class="f"><label for="email">Email <i>(optional)</i></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" aria-describedby="h-email"><p class="hint" id="h-email">We’ll email you your order details.</p></div>
         <div class="f"><label for="alt_phone">Another mobile number <i>(optional)</i></label><div class="tel"><input id="alt_phone" name="alt_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18"></div><p class="hint">We call this one if we can’t reach you on the first.</p></div>
         </details>
         <details class="f"><summary>Add a delivery note</summary><textarea id="notes" name="notes" rows="2" maxlength="500" aria-label="Delivery note"></textarea></details>

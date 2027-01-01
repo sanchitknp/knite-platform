@@ -9,6 +9,7 @@ const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
 const { ownerAlert } = require('../services/ownerAlert');
+const { orderEmail } = require('../services/orderEmail');
 const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
 const meta = require('../services/metaConversions');
@@ -160,6 +161,8 @@ async function markPaid(orderId, cfData, source) {
 
   const paid = r.rows[0];
   ownerAlert(`✅ *${paid.test ? 'TEST: ' : ''}Payment received — ${paid.order_number}*\n${paid.customer_name || 'Customer'} · +91${paid.customer_phone}\n₹${Number(paid.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
+
+  orderEmail(orderId, 'paid');
 
   // Fire WhatsApp confirmation + invoice (async, don't block)
   setImmediate(async () => {

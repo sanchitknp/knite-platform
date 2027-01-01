@@ -351,3 +351,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Admin: "Why orders did not go through" in Website Clicks, and the reason in Unfinished Checkouts ("Got as far as").
 - Validation: browser tests on a phone and a computer size with a temporary database, and a coupon with cash on delivery. A real online payment has not been tested.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/checkout-20270101/rollback.sh`.
+
+### 1 January 2027 — Buyers get an email about their order
+
+- `services/orderEmail.js` emails the buyer when they gave an email address: a cash on delivery order when it is placed (also when an unpaid online order is changed to cash), an online order when the payment has arrived. An unpaid online order gets no email.
+- Same mailbox as the owner's alerts (`MAIL_USER`, `MAIL_PASS`); replies go to support@knite.in. It never delays or fails an order, and tries again for about two and a half hours if the mail server is down. A Gmail mailbox can send about 500 emails a day.
+- Links in the name and address are taken out, because anyone can type somebody else's email at checkout. TEST orders get the email too, with "TEST:" in the subject.
+- Checkout: "We'll email you your order details." under the email box.
+- Validation: real server with a temporary database and a stand-in mail server.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/ordermail-20270101/rollback.sh`.

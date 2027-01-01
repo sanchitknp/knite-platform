@@ -8,6 +8,7 @@ const db = require('../db');
 const { normalizePhone } = require('./shopAuthController');
 const wa = require('../services/whatsappService');
 const { ownerAlert } = require('../services/ownerAlert');
+const { orderEmail } = require('../services/orderEmail');
 const invoiceGen = require('../services/invoiceGenerator');
 const insights = require('./insightsController');
 const leads = require('./checkoutLeadsController');
@@ -350,7 +351,7 @@ async function placeOrder(req, res) {
     leads.linkOrder(phone10, order.id);
     if (payment_method === 'cod') meta.purchase(order);   // counted when it is placed; an online order when it is paid (paymentController)
 
-    // For online orders the customer's WhatsApp confirmation goes out once the payment arrives.
+    // For online orders the customer's email and WhatsApp confirmation go out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
 
     ownerAlert(
@@ -361,6 +362,8 @@ async function placeOrder(req, res) {
       `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
       `Admin: https://knite.in/admin.html#shop-orders`
     );
+
+    if (payment_method === 'cod') orderEmail(order.id, 'placed');
 
     res.json({
       ok: true,
@@ -427,6 +430,7 @@ async function switchToCod(req, res) {
     meta.purchase(o);
     ownerAlert(
       `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
+    orderEmail(id, 'placed');
     res.json({ ok: true });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
