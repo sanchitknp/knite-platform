@@ -2,6 +2,7 @@
 const db = require('../db');
 const sfx = require('../services/shadowfaxService');
 const shop = require('./shopController');
+const { watch } = require('../services/owners');
 
 const CARRIER = 'Shadowfax';
 const EWAY_FROM = 50000;                       // from this value on, a parcel needs an e-way bill
@@ -247,7 +248,7 @@ async function followAll() {
   const open = (await db.query(`SELECT * FROM courier_bookings WHERE state = 'booked' AND mode = $1 AND NOT (COALESCE(status, 'new') = ANY($2)) AND created_at > NOW() - INTERVAL '60 days' ORDER BY updated_at LIMIT 200`, [sfx.MODE, ENDED])).rows;
   for (let i = 0; i < open.length; i += 50) {
     const part = open.slice(i, i + 50), got = await sfx.trackMany(part.map((b) => b.awb));
-    for (const d of got) { const b = part.find((x) => x.awb === d.awb_number); if (b) await follow(b, d).catch((e) => console.error('[COURIER] follow', b.awb, e.message)); }
+    for (const d of got) { const b = part.find((x) => x.awb === d.awb_number); if (b) await watch('order', b.order_id, CARRIER, () => follow(b, d)).catch((e) => console.error('[COURIER] follow', b.awb, e.message)); }
   }
 }
 // Shadowfax tells us that something happened to a parcel (Shadowfax 360 > Integrations > Webhooks). Anyone can send a message to this
@@ -263,7 +264,7 @@ async function news(awb) {
       const b = (await db.query(`SELECT * FROM courier_bookings WHERE awb = $1 AND state = 'booked' AND mode = $2 AND NOT (COALESCE(status, 'new') = ANY($3)) ORDER BY id DESC LIMIT 1`, [awb, sfx.MODE, ENDED])).rows[0];
       if (!b) return;
       const d = await sfx.track(awb);
-      if (d) { await follow(b, d); console.log(`[COURIER] news ${awb}: ${b.status} -> ${d.status}`); }
+      if (d) { await watch('order', b.order_id, CARRIER, () => follow(b, d)); console.log(`[COURIER] news ${awb}: ${b.status} -> ${d.status}`); }
       await new Promise((r) => setTimeout(r, GAP));   // one question per parcel at a time, and not more often than this
     }
   } finally { asking.delete(awb); }

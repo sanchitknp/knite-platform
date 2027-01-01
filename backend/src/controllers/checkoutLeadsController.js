@@ -48,9 +48,9 @@ async function ensureSchema() {
 
 // Once a minute: a checkout that has stopped gets its owner, and both are emailed. Most people finish, so nobody is given one before that.
 async function shareOut() {
-  const { rows } = await db.query(`SELECT l.id FROM checkout_leads l WHERE owner IS NULL AND status = 'new' AND updated_at < now() - ${IDLE} AND NOT ${ORDERED} ORDER BY updated_at LIMIT 50`);
-  for (const { id } of rows) {
-    const x = (await db.query('UPDATE checkout_leads SET owner = $2 WHERE id = $1 AND owner IS NULL RETURNING *', [id, await nextOwner()])).rows[0];
+  const { rows } = await db.query(`SELECT l.id, (SELECT o.owner FROM shop_orders o WHERE o.id = l.order_id) AS has FROM checkout_leads l WHERE owner IS NULL AND status = 'new' AND updated_at < now() - ${IDLE} AND NOT ${ORDERED} ORDER BY updated_at LIMIT 50`);
+  for (const { id, has } of rows) {
+    const x = (await db.query('UPDATE checkout_leads SET owner = $2 WHERE id = $1 AND owner IS NULL RETURNING *', [id, has || await nextOwner()])).rows[0];
     if (x) alertOwned('checkout', x, [
       `🛒 *${x.test ? 'TEST: ' : ''}Unfinished checkout* — ${oneLine(x.name)}`, `+91${x.phone}`,
       (x.cart || []).map((i) => `${i.name} × ${i.quantity}`).join('\n'), x.total && `Total: ₹${Number(x.total).toLocaleString('en-IN')}`,
@@ -89,8 +89,9 @@ const linkOrder = (phone, orderId) => db.query(
     WHERE id = (SELECT id FROM checkout_leads WHERE phone = $1 AND created_at > now() - interval '7 days' ORDER BY id DESC LIMIT 1)`, [phone, orderId])
   .catch((e) => console.error('[LEADS] linkOrder:', e.message));
 
-// The order is final (cash on delivery, or paid): tell the owner of the unfinished checkout that there is nobody left to call
-const ordered = (orderId) => db.query('SELECT l.id, o.order_number, o.payment_method FROM checkout_leads l JOIN shop_orders o ON o.id = l.order_id WHERE o.id = $1 AND l.owner IS NOT NULL', [orderId])
+// The order is final (cash on delivery, or paid): tell the owner of the unfinished checkout that there is nobody left to call.
+// Not when the order has the same owner, who gets the order's own email
+const ordered = (orderId) => db.query('SELECT l.id, o.order_number, o.payment_method FROM checkout_leads l JOIN shop_orders o ON o.id = l.order_id WHERE o.id = $1 AND l.owner IS NOT NULL AND l.owner IS DISTINCT FROM o.owner', [orderId])
   .then(({ rows }) => rows.forEach((l) => activity('checkout', l.id, `Customer has ordered: ${l.order_number}, ${l.payment_method === 'cod' ? 'cash on delivery' : 'paid online'}`)))
   .catch((e) => console.error('[LEADS] ordered:', e.message));
 

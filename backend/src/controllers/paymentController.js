@@ -8,9 +8,8 @@
 const { pool } = require('../db');
 const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
-const { ownerAlert } = require('../services/ownerAlert');
 const { orderEmail } = require('../services/orderEmail');
-const { activity } = require('../services/owners');
+const { activity, alertOwned } = require('../services/owners');
 const leads = require('./checkoutLeadsController');
 const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
@@ -126,6 +125,7 @@ async function verifyPayment(req, res) {
     } else if (cfData.order_status === 'EXPIRED') {
       newStatus = 'failed';
       await pool.query(`UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_method = 'online' AND payment_status <> 'paid'`, [order.id]);
+      if (order.payment_status !== 'failed') activity('order', order.id, 'Online payment not completed: the payment page has expired');
     }
 
     res.json({ ok: true, payment_status: newStatus, cashfree_status: cfData.order_status });
@@ -145,7 +145,7 @@ async function markPaid(orderId, cfData, source) {
          cashfree_payment_id = COALESCE(cashfree_payment_id, $2),
          status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END
      WHERE id = $1 AND payment_status != 'paid'
-     RETURNING id, order_number, customer_name, customer_email, customer_phone, total_amount, access_key, visit, test, ad_info`,
+     RETURNING id, order_number, customer_name, customer_email, customer_phone, total_amount, access_key, visit, test, ad_info, owner`,
     [orderId, cfData?.cf_order_id || cfData?.cf_payment_id || null]
   );
   if (!r.rows.length) return false; // already paid
@@ -162,7 +162,7 @@ async function markPaid(orderId, cfData, source) {
   meta.purchase(r.rows[0]);   // tells Meta which ad led to a paid order; does nothing until META_PIXEL_ID and META_CAPI_TOKEN are set
 
   const paid = r.rows[0];
-  ownerAlert(`✅ *${paid.test ? 'TEST: ' : ''}Payment received — ${paid.order_number}*\n${paid.customer_name || 'Customer'} · +91${paid.customer_phone}\n₹${Number(paid.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
+  alertOwned('order', paid, [`✅ *${paid.test ? 'TEST: ' : ''}Payment received — ${paid.order_number}*`, `${paid.customer_name || 'Customer'} · +91${paid.customer_phone}`, `₹${Number(paid.total_amount).toLocaleString('en-IN')}`]);
 
   orderEmail(orderId, 'paid');
   leads.ordered(orderId);
@@ -253,6 +253,7 @@ async function cashfreeWebhook(req, res) {
         `UPDATE shop_orders SET payment_status = 'failed' WHERE id = $1 AND payment_status != 'paid' AND payment_method = 'online' RETURNING visit, test`,
         [orderId]
       );
+      if (f.rows.length) activity('order', orderId, type === 'PAYMENT_FAILED_WEBHOOK' ? 'Online payment failed' : 'Customer left the payment page without paying');
       if (f.rows.length) insights.record(f.rows[0].visit, 'payment_result', { order_id: orderId, result: type === 'PAYMENT_FAILED_WEBHOOK' ? 'failed' : 'dropped' }, f.rows[0].test);
     } else if (type === 'REFUND_STATUS_WEBHOOK') {
       const refundAmount = Number(data.refund?.refund_amount || 0);
@@ -266,6 +267,7 @@ async function cashfreeWebhook(req, res) {
            WHERE id = $2`,
           [refundAmount, orderId]
         );
+        activity('order', orderId, `Refund of ₹${refundAmount.toLocaleString('en-IN')} done`);
       }
     }
 

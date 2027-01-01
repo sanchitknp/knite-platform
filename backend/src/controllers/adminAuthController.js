@@ -13,6 +13,7 @@
 // if the admin_users table is empty, it seeds `admin` / `knite-admin`.
 
 const bcrypt = require('bcryptjs');
+const { normOwner } = require('../services/owners');
 const db = require('../db');
 const { signAdminToken, markTeamDevice, COOKIE_NAME } = require('../middleware/adminAuth');
 
@@ -175,7 +176,7 @@ async function me(req, res) {
     }
     markTeamDevice(res);              // also covers devices that were signed in before this existed
     return res.json({
-      user: { id: user.id, username: user.username, is_superuser: user.is_superuser },
+      user: { id: user.id, username: user.username, is_superuser: user.is_superuser, owner: normOwner(user.username) },   // owner: the lists open on their own work
     });
   } catch (err) {
     return res.status(401).json({ error: 'invalid_token' });

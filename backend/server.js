@@ -1109,6 +1109,8 @@ async function start() {
   catch (err) { console.error('[SCHEMA_MIGRATE] shop_coupons:', err.message); }
 
   // Shadowfax bookings (Admin > Shop Orders)
+  try { await owners.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] shop_orders.owner:', err.message); }
   try { await courier.ensureSchema(); courier.start(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] courier_bookings:', err.message); }
 

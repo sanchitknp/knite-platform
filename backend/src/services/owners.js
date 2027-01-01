@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
-// Who looks after each website lead, unfinished checkout, installation and support ticket.
-// New ones go to Anmol and Sanchit one by one (one shared turn for all four lists). An admin can change the owner.
+// Who looks after each order, website lead, unfinished checkout, installation and support ticket.
+// New ones go to Anmol and Sanchit one by one (one shared turn for all five lists). An admin can change the owner.
+// Only an order and an unfinished checkout of the same customer stay with one owner.
 // Every new one and everything that happens to it is emailed to the alerts mailbox and to its owner, not to the other owner.
 //
 // Env var: OWNER_EMAILS   Anmol:<address>,Sanchit:<address>     (without it, only the alerts mailbox gets the emails)
@@ -34,6 +35,9 @@ const TYPES = {
     sql: `SELECT i.*, a.tech_name AS assigned_tech_name, a.tech_phone AS assigned_tech_phone FROM installation_requests i
             LEFT JOIN LATERAL (SELECT tech_name, tech_phone FROM installation_assignments WHERE installation_id = i.id ORDER BY assigned_at DESC LIMIT 1) a ON true WHERE i.id::text = $1` },
   ticket:   { path: 'tickets', label: (x) => `Support ticket ${x.ref}`, tab: 'tickets', sql: 'SELECT * FROM support_tickets WHERE id::text = $1' },
+  order:    { label: (x) => `Order ${x.order_number}`, tab: 'shop-orders',
+    sql: `SELECT o.*, o.customer_name AS name, o.customer_phone AS phone, c.state AS courier_state, c.status_text AS courier_text FROM shop_orders o
+            LEFT JOIN LATERAL (SELECT state, status_text FROM courier_bookings WHERE order_id = o.id ORDER BY id DESC LIMIT 1) c ON true WHERE o.id::text = $1` },
   website:  { path: 'website-leads', label: (x) => `Website lead ${x.id}`, tab: 'website-leads', sql: 'SELECT * FROM website_leads WHERE id::text = $1' },
   checkout: { path: 'checkout-leads', label: (x) => `Unfinished checkout ${x.id}`, tab: 'checkout-leads', sql: 'SELECT * FROM checkout_leads WHERE id::text = $1' },
 };
@@ -59,12 +63,41 @@ function activity(type, id, lines, by) {
   load(type, id).then((x) => x && activityMail(type, x, [].concat(lines), by)).catch((e) => console.error('[ACTIVITY]', type, id, e.message));
 }
 
+/** Runs fn, which changes a row in the background (courier news), and emails what it changed. An error in fn is passed on. */
+async function watch(type, id, by, fn) {
+  const get = () => load(type, id).catch((e) => console.error('[ACTIVITY]', type, id, e.message));
+  const a = await get();
+  await fn();
+  const b = a && await get();
+  if (b) activityMail(type, b, changes(a, b), by);
+}
+
+/**
+ * The owner of a new order. A customer who already has one, from an unfinished checkout or another order in the last 7 days,
+ * stays with that owner; everybody else is next in turn. Never throws.
+ */
+async function ownOrder(orderId, phone) {
+  try {
+    const had = (await db.query(`SELECT owner FROM (SELECT owner, created_at FROM checkout_leads WHERE phone = $1 UNION ALL SELECT owner, created_at FROM shop_orders WHERE customer_phone = $1 AND id <> $2) x
+      WHERE owner IS NOT NULL AND created_at > now() - interval '7 days' ORDER BY created_at DESC LIMIT 1`, [phone, orderId])).rows[0];
+    return (await db.query('UPDATE shop_orders SET owner = COALESCE(owner, $2) WHERE id = $1 RETURNING owner', [orderId, normOwner(had?.owner) || await nextOwner()])).rows[0]?.owner || null;
+  } catch (e) { console.error('[OWNERS] order:', e.message); return null; }
+}
+
+// Orders from before they had owners are shared out once, without emails
+async function ensureSchema() {
+  const had = (await db.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'shop_orders' AND column_name = 'owner'`)).rowCount;
+  await db.query('ALTER TABLE shop_orders ADD COLUMN IF NOT EXISTS owner TEXT');
+  if (!had) await db.query(`UPDATE shop_orders SET owner = ($1::text[])[nextval('owner_rr_seq') % ${OWNERS.length} + 1] WHERE owner IS NULL`, [OWNERS]);
+}
+
 // ── What changed between two versions of a row, in words ──
 const SHOW = {
-  status: ['Status', say], owner: ['Owner'], priority: ['Priority', say], product_name: ['Product'], assigned_tech_name: ['Technician'], assigned_tech_phone: ['Technician’s number'],
+  status: ['Status', say], payment_status: ['Payment', say], payment_method: ['Payment method', (v) => (v === 'cod' ? 'Cash on delivery' : say(v))], owner: ['Owner'], priority: ['Priority', say], product_name: ['Product'], assigned_tech_name: ['Technician'], assigned_tech_phone: ['Technician’s number'],
+  tracking_number: ['Tracking number'], shipping_carrier: ['Courier company'], courier_state: ['Courier booking', say], courier_text: ['Courier status'], refund_amount: ['Refunded', rupees],
   installation_charge: ['Installation charge', rupees], visit_charge: ['Visit charge', rupees], admin_notes: ['Note'], notes: ['Note'], tech_lang: ['Technician’s language'], cust_lang: ['Customer’s language'],
 };
-const MARK = { notified_at: 'Customer told about the technician on WhatsApp', status_asked_at: 'Customer asked for the status on WhatsApp', review_sent_at: 'Review request sent on WhatsApp', site_review_sent_at: 'knite.in review link sent on WhatsApp' };
+const MARK = { invoice_sent_at: 'Invoice sent to the customer', invoice_generated_at: 'Invoice made', notified_at: 'Customer told about the technician on WhatsApp', status_asked_at: 'Customer asked for the status on WhatsApp', review_sent_at: 'Review request sent on WhatsApp', site_review_sent_at: 'knite.in review link sent on WhatsApp' };
 const same = (a, b) => String(a ?? '') === String(b ?? '');
 function changes(a, b) {
   const out = [];
@@ -79,12 +112,13 @@ function changes(a, b) {
 }
 
 // ── Which lead or ticket an admin request is about ──
-const PATHS = Object.fromEntries(Object.entries(TYPES).map(([t, v]) => [v.path, t]));
+const PATHS = Object.fromEntries(Object.entries(TYPES).filter(([, v]) => v.path).map(([t, v]) => [v.path, t]));
 const entity = (t) => (['installation', 'ticket'].includes(t) ? t : 'installation');
 const one = async (sql, id) => (await db.query(sql, [String(id)])).rows[0];
 async function target(req) {
   const p = req.path.split('/').filter(Boolean), b = req.body || {}, M = req.method;
   if (PATHS[p[0]] && p[1]) return { type: PATHS[p[0]], id: p[1], action: p[2] || '' };
+  if (p[0] === 'shop' && p[1] === 'orders' && p[2]) return { type: 'order', id: p[2], action: p[3] || '' };
   const c = /^(website|checkout)-lead-comments$/.exec(p[0]);
   if (c && p[1]) { const r = await one(`SELECT lead_id, comment FROM ${c[1]}_lead_comments WHERE id::text = $1`, p[1]); return r && { type: c[1], id: r.lead_id, action: 'comment', old: r.comment }; }
   if (p[0] === 'payments') {
@@ -129,4 +163,4 @@ async function track(req, res, next) {
   next();
 }
 
-module.exports = { OWNERS, normOwner, nextOwner, mailTo, alertOwned, activity, track, testMark };
+module.exports = { OWNERS, normOwner, nextOwner, mailTo, alertOwned, activity, watch, ownOrder, ensureSchema, track, testMark };

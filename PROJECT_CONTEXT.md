@@ -371,3 +371,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Leads from before this change were shared out once, without emails.
 - Validation: API and browser tests on a temporary database with a stand-in mail server.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/owners-20270101/rollback.sh`.
+
+### 1 January 2027 — Orders have an owner too
+
+- Website orders take part in the same turn (`shop_orders.owner`, given by `ownOrder` in `services/owners.js` right after the order is saved). A customer who already has an owner from an unfinished checkout or another order in the last 7 days stays with that owner. Leads, installations and tickets of the same customer still simply go to the next in turn.
+- All order emails (new order, payment, change to cash on delivery) now go to the alerts mailbox and the owner only, and so does every change: status, owner, tracking, courier booking and courier news (`watch`, also from the 20-minute check and the Shadowfax webhook), payment failed, refund, invoice sent.
+- When an unfinished checkout becomes an order with the same owner, only the order email is sent.
+- In all five lists the owner filter starts on the person who is signed in (`owner` in `/api/admin/me`: the login name `anmol` or `sanchit`; `admin` sees all). "All owners" shows the rest; opening admin again goes back to one's own. The Overview tiles keep counting everybody's and say how many are yours.
+- Fixed: the owner change above broke the totals table on Overview (`/api/admin/metrics` answered 500).
+- Admin > Shop Orders: Owner box and owner filter. Customers never see the owner. Older orders were shared out once, without emails.
+- Validation: API and browser tests on a temporary database with stand-ins for the mail server, Cashfree and Shadowfax.
+- Undo on the server, before the undo of the change above: `sudo bash /home/sanchit.agrawal/knite-backups/orderowners-20270101/rollback.sh`.

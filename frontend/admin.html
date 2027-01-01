@@ -345,8 +345,8 @@
   .paid button { background: none; border: 0; padding: 0; cursor: pointer; }
   .lks { display: flex; gap: 12px; flex-wrap: wrap; }
   .own { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #90a4ae; }
-  .t2 .own .sel { padding: 3px 4px; background: none; border-color: transparent; color: #e0e0e0; }
-  .t2 .own .sel:hover, .t2 .own .sel:focus { border-color: #2a4a6a; background: #0d1f2d; }
+  .own .sel { padding: 3px 4px; background: none; border-color: transparent; color: #e0e0e0; }
+  .own .sel:hover, .own .sel:focus { border-color: #2a4a6a; background: #0d1f2d; }
   .rb { padding: 7px 11px; border-radius: 8px; border: 1px solid #2a4a6c; background: #1a3a5c; color: #e0e0e0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .rb:hover { background: #22486f; }
   .rb.pri { background: #00d4aa; border-color: #00d4aa; color: #0a1628; }
@@ -979,6 +979,11 @@
         <option value="delivered">Delivered</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      <select id="so-owner-filter" onchange="loadShopOrders()" class="sel" autocomplete="off" aria-label="Owner">
+        <option value="">All owners</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+      </select>
       <label class="wi-check"><input type="checkbox" id="so-test" autocomplete="off" onchange="loadShopOrders()"> Show tests</label>
     </div>
     <div class="card">
@@ -1250,7 +1255,9 @@ async function loadOverview() {
     get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=500'), get('/api/admin/jobs'),
   ]);
   const n = (rows, f) => rows.filter(f).length;
-  const tile = (section, label, rows, sub, warn) => `<button type="button" class="ob" onclick="showSection('${section}')"><span>${label}</span><strong>${rows ? rows.length.toLocaleString('en-IN') : '–'}</strong><small${rows && rows.length && warn ? ' class="warn"' : ''}>${rows ? sub : 'Could not load. Press Refresh.'}</small></button>`;
+  const mine = _currentUser && _currentUser.owner;
+  const yours = rows => mine && rows.some(x => x.owner) ? rows.filter(x => x.owner === mine).length + ' yours. ' : '';   // the lists open on these
+  const tile = (section, label, rows, sub, warn) => `<button type="button" class="ob" onclick="showSection('${section}')"><span>${label}</span><strong>${rows ? rows.length.toLocaleString('en-IN') : '–'}</strong><small${rows && rows.length && warn ? ' class="warn"' : ''}>${rows ? yours(rows) + sub : 'Could not load. Press Refresh.'}</small></button>`;
   const open = tkt && tkt.filter(t => ['open', 'in_progress', 'waiting'].includes(t.status));
   const noTech = inst ? n(inst, i => !i.assigned_tech_name) : 0, fresh = open ? n(open, t => t.status === 'open') : 0;
   const left = (claims || []).filter(c => !c.images_expired && c.image_count > 0).map(c => Math.ceil((new Date(c.expires_at) - Date.now()) / 864e5)).filter(isFinite).sort((a, b) => a - b)[0];
@@ -1569,6 +1576,9 @@ function whyRender() {
 // The Active view is empty: say so, and offer the full list in one tap
 const _noneActive = (text, filter, load, all) => `<div class="loading">${text}<br><button class="btn btn-secondary" style="margin-top:14px" onclick="document.getElementById('${filter}').value='';${load}()">${all}</button></div>`;
 
+// The same when only one owner's work is shown: the others may have some
+const _noneOwner = (owner, filter, load) => _noneActive(`Nothing for ${owner} with this filter.`, filter, load, 'Show all owners');
+
 // ── Unfinished Checkouts ──
 const CL_STATUS_COLORS = { new: '#f59e0b', called: '#60a5fa', not_interested: '#9aa7b4' };
 const CL_STEP = { phone_given: 'Gave their number', place_order: 'Tapped Pay', order_created: 'Order saved, not paid', payment_opened: 'Opened the payment page', payment_result: 'Payment did not go through' };
@@ -1580,7 +1590,7 @@ async function loadCheckoutLeads() {
     const rows = await r.json(), open = wcKeep(box), money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
     wcAdd('checkout', rows);
     document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
-    if (!rows.length) { box.innerHTML = `<div class="loading">${owner ? `Nothing for ${owner} here.` : show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
+    if (!rows.length) { box.innerHTML = owner ? _noneOwner(owner, 'cl-owner-filter', 'loadCheckoutLeads') : `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${rows.map(l => {
       const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || whyStep(l.last_step) || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
       return `<tr>
@@ -2316,6 +2326,7 @@ function showToast(msg) {
 
 // ── Admin Users ──
 let _currentUser = null;
+const OWNER_FILTERS = ['so-owner-filter', 'cl-owner-filter', 'wl-owner-filter', 'inst-owner-filter', 'tkt-owner-filter'];
 
 async function loadCurrentUser() {
   const r = await fetch('/api/admin/me');
@@ -2323,6 +2334,8 @@ async function loadCurrentUser() {
   const data = await r.json();
   _currentUser = data.user;
   document.getElementById('currentUsername').textContent = data.user.username;
+  // An owner's lists open on their own work. "All owners" shows the rest. A login that is not an owner, such as admin, sees all.
+  OWNER_FILTERS.forEach(id => { document.getElementById(id).value = data.user.owner || ''; });
   // Hide "+ Add User" button from non-superusers (server also enforces this).
   if (!data.user.is_superuser) {
     const addBtn = document.querySelector("#section-users .btn-primary");
@@ -2448,7 +2461,7 @@ async function loadWebsiteLeads() {
     const leads = await r.json(), open = wcKeep(box);
     wcAdd('website', leads);
     document.getElementById('wl-count').textContent = `${status === 'active' ? 'Active leads' : 'Website leads'} (${leads.length})`;
-    if (!leads.length) { box.innerHTML = status === 'active' && !owner ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
+    if (!leads.length) { box.innerHTML = owner ? _noneOwner(owner, 'wl-owner-filter', 'loadWebsiteLeads') : status === 'active' ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${leads.map(l => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
@@ -3258,6 +3271,7 @@ async function loadInstallations() {
       if (!window._catalog.some(p => p.slug === 'knite-aqua-flux')) window._catalog.unshift({ slug: 'knite-aqua-flux', name: 'Knite Aqua Flux' });
     }
     document.getElementById('inst-count').textContent = `Installation requests (${rows.length})`;
+    if (!rows.length && owner) { box.innerHTML = _noneOwner(owner, 'inst-owner-filter', 'loadInstallations'); return; }
     if (!rows.length) { box.innerHTML = '<div class="loading">No installation requests match these filters.</div>'; return; }
     const product = l => {
       const has = !!(l.product_slug || l.product_name), known = window._catalog.some(p => p.slug === l.product_slug);
@@ -3906,7 +3920,8 @@ async function loadTickets() {
     const rows = await r.json();
     window._ticketRows = rows;
     document.getElementById('tkt-count').textContent = `${status === 'active' ? 'Active tickets' : 'Support tickets'} (${rows.length})`;
-    if (!rows.length && status === 'active' && !owner) { box.innerHTML = _noneActive('Every ticket is resolved.', 'tkt-filter', 'loadTickets', 'Show all tickets'); return; }
+    if (!rows.length && owner) { box.innerHTML = _noneOwner(owner, 'tkt-owner-filter', 'loadTickets'); return; }
+    if (!rows.length && status === 'active') { box.innerHTML = _noneActive('Every ticket is resolved.', 'tkt-filter', 'loadTickets', 'Show all tickets'); return; }
     if (!rows.length) { box.innerHTML = '<div class="loading">No tickets match these filters.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Ticket</th><th>Customer</th><th>Problem</th><th>Address</th><th>Status and owner</th><th>Technician</th><th></th></tr></thead><tbody>${rows.map(l => `<tr data-id="${l.id}">
       <td><span class="ref">${_esc(l.ref)}</span><br><span class="mut" style="white-space:nowrap">${_when(l.created_at)}</span></td>
@@ -4498,15 +4513,15 @@ async function loadShopOrders(quiet) {
   const wrap = document.getElementById('shopOrdersTable'), turn = ++_soLoad;
   if (quiet !== true) wrap.innerHTML = '<div class="loading">Loading...</div>';
   try {
-    const status = document.getElementById('so-filter').value;
-    const url = `${API}/api/admin/shop/orders?limit=500${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}`;
+    const status = document.getElementById('so-filter').value, owner = document.getElementById('so-owner-filter').value;
+    const url = `${API}/api/admin/shop/orders?limit=500${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`;
     const r = await fetch(url, { credentials:'include' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const orders = await r.json();
     if (turn !== _soLoad || (quiet === true && _soBusy())) return;   // a newer request, or someone is choosing a status
     document.getElementById('so-count').textContent = `${status === 'active' ? 'Active orders' : 'Orders'} (${orders.length})`;
     if (!orders.length) {
-      wrap.innerHTML = status === 'active' ? _noneActive('Nothing to do. Every order is delivered or cancelled.', 'so-filter', 'loadShopOrders', 'Show all orders') : '<div class="loading">No orders match this filter.</div>';
+      wrap.innerHTML = owner ? _noneOwner(owner, 'so-owner-filter', 'loadShopOrders') : status === 'active' ? _noneActive('Nothing to do. Every order is delivered or cancelled.', 'so-filter', 'loadShopOrders', 'Show all orders') : '<div class="loading">No orders match this filter.</div>';
       return;
     }
     const FMT = n => '₹' + Number(n).toLocaleString('en-IN');
@@ -4523,7 +4538,7 @@ async function loadShopOrders(quiet) {
             <th style="padding:10px 8px">Customer</th>
             <th style="padding:10px 8px">Total</th>
             <th style="padding:10px 8px">Payment</th>
-            <th style="padding:10px 8px">Order status</th>
+            <th style="padding:10px 8px">Order status and owner</th>
             <th style="padding:10px 8px">Courier status</th>
             <th style="padding:10px 8px">Date</th>
             <th style="padding:10px 8px">Action</th>
@@ -4552,6 +4567,7 @@ async function loadShopOrders(quiet) {
                   <option value="delivered"  ${o.status==='delivered'?'selected':''}>Delivered</option>
                   <option value="cancelled"  ${o.status==='cancelled'?'selected':''}>Cancelled</option>
                 </select>
+                <label class="own">Owner <select class="sel" onchange="if(this.value)updateOrderStatus(${o.id},'owner',this.value)">${o.owner ? '' : '<option value="" selected>Nobody</option>'}${['Anmol', 'Sanchit'].map(w => `<option${o.owner === w ? ' selected' : ''}>${w}</option>`).join('')}</select></label>
               </td>
               <td style="padding:12px 8px;min-width:170px">${soCourierCell(o)}</td>
               <td style="padding:12px 8px;color:#90a4ae;font-size:11px">${new Date(o.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</td>
@@ -4581,7 +4597,7 @@ async function updateOrderStatus(id, field, value) {
       credentials:'include', body: JSON.stringify(body)
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
-    showToast('Order updated → ' + value);
+    showToast(field === 'owner' ? 'Owner: ' + value : 'Order updated → ' + value);
     loadShopOrders();
     // A cancelled order must not leave its parcel booked
     if (value === 'cancelled') courierCall(`orders/${id}/courier`).then(s => { if (s.booking && s.booking.state === 'booked' && !s.booking.ended) viewShopOrder(id); }).catch(() => {});
@@ -4637,6 +4653,7 @@ async function viewShopOrder(id) {
       ${line('Total', FMT(o.total_amount) + ` <i>includes ${FMT(o.tax_amount)} GST</i>`)}
       ${line('Payment', `<span id="soPayTxt">${_esc(soPay(o).join(', '))}</span>`)}
       ${line('Status', `<span id="soStatusTxt">${_esc(_cap(o.status))}</span>`)}
+      ${line('Owner', _esc(o.owner))}
       ${line('Ordered', new Date(o.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}
       ${line('Customer’s note', _esc(o.notes))}`);
     _sfx = { id, o, full }; courierLoad();

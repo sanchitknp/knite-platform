@@ -7,7 +7,7 @@ const path = require('path');
 const db = require('../db');
 const { normalizePhone } = require('./shopAuthController');
 const wa = require('../services/whatsappService');
-const { ownerAlert } = require('../services/ownerAlert');
+const { alertOwned, ownOrder, normOwner } = require('../services/owners');
 const { orderEmail } = require('../services/orderEmail');
 const invoiceGen = require('../services/invoiceGenerator');
 const insights = require('./insightsController');
@@ -348,20 +348,20 @@ async function placeOrder(req, res) {
 
     console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method}${test ? ' TEST' : ''}`);
     insights.record(visit, 'order_created', { order_id: order.id, method: payment_method }, test);
-    leads.linkOrder(phone10, order.id).then(() => payment_method === 'cod' && leads.ordered(order.id));
     if (payment_method === 'cod') meta.purchase(order);   // counted when it is placed; an online order when it is paid (paymentController)
 
     // For online orders the customer's email and WhatsApp confirmation go out once the payment arrives.
     const summary = orderItems.map(i => `• ${i.product_name} × ${i.quantity}`).join('\n');
 
-    ownerAlert(
-      `🛒 *${test ? 'TEST: ' : ''}${payment_method === 'cod' ? 'New cash on delivery order' : 'New order started, payment pending'} — ${order.order_number}*\n` +
-      `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}\n` +
-      `Total: ₹${total.toLocaleString('en-IN')}${coupon ? ` after ₹${coupon.off} off with ${coupon.code}` : ''} · ${payment_method.toUpperCase()}\n` +
-      `Items:\n${summary}\n` +
-      `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}\n\n` +
-      `Admin: https://knite.in/admin.html#shop-orders`
-    );
+    // In the background: the customer does not wait for it
+    const linked = leads.linkOrder(phone10, order.id);
+    ownOrder(order.id, phone10).then((owner) => alertOwned('order', { owner }, [
+      `🛒 *${test ? 'TEST: ' : ''}${payment_method === 'cod' ? 'New cash on delivery order' : 'New order started, payment pending'} — ${order.order_number}*`,
+      `${customer.name}${email ? ' · ' + email : ''} · +91${phone10}${altPhone ? ' · alternate +91' + altPhone : ''}`,
+      `Total: ₹${total.toLocaleString('en-IN')}${coupon ? ` after ₹${coupon.off} off with ${coupon.code}` : ''} · ${payment_method.toUpperCase()}`,
+      `Items:\n${summary}`,
+      `Address: ${shipping_address.line1}, ${shipping_address.city} ${shipping_address.pincode}`,
+    ])).then(() => linked).then(() => payment_method === 'cod' && leads.ordered(order.id)).catch((e) => console.error('[SHOP] owner:', e.message));
 
     if (payment_method === 'cod') orderEmail(order.id, 'placed');
 
@@ -428,8 +428,7 @@ async function switchToCod(req, res) {
     await client.query('COMMIT');
     insights.record(o.visit, 'order_created', { order_id: id, method: 'cod' }, o.test);
     meta.purchase(o);
-    ownerAlert(
-      `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
+    alertOwned('order', o, [`🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*`, `${o.customer_name} · +91${o.customer_phone}`, `Total: ₹${Number(o.total_amount).toLocaleString('en-IN')}`]);
     orderEmail(id, 'placed');
     leads.ordered(id);
     res.json({ ok: true });
@@ -550,17 +549,18 @@ async function adminUpdateProduct(req, res) {
 }
 
 async function adminListOrders(req, res) {
-  const { status, tests, limit = 100 } = req.query;
+  const { status, tests, limit = 100 } = req.query, owner = normOwner(req.query.owner);
   const params = [], conds = [];
   // 'active' = still needs something from us. An online order nobody paid for is left out after 2 days; it is in Unfinished Checkouts.
   if (status === 'active') conds.push(`status IN ('pending','confirmed','processing','shipped') AND (payment_method = 'cod' OR payment_status = 'paid' OR created_at > now() - interval '2 days')`);
   else if (status) { params.push(status); conds.push(`status = $${params.length}`); }
   if (tests === '0') conds.push('NOT COALESCE(test, false)');
+  if (owner) { params.push(owner); conds.push(`owner = $${params.length}`); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
     `SELECT id, order_number, customer_name, customer_email, customer_phone, alt_phone, test,
             subtotal, tax_amount, shipping_amount, total_amount, discount_amount, coupon_code,
-            status, payment_status, payment_method,
+            status, payment_status, payment_method, owner,
             tracking_number, shipping_carrier, created_at, courier
      FROM shop_orders
      LEFT JOIN LATERAL (SELECT json_build_object('state', b.state, 'awb', b.awb, 'status', b.status, 'text', b.status_text, 'expected_at', b.expected_at, 'checked_at', b.updated_at) AS courier
@@ -590,6 +590,8 @@ async function adminUpdateOrder(req, res) {
     for (const k of allowed) {
       if (req.body[k] !== undefined) { sets.push(`${k} = $${sets.length + 1}`); vals.push(req.body[k]); }
     }
+    const owner = normOwner(req.body.owner);
+    if (owner) { sets.push(`owner = $${sets.length + 1}`); vals.push(owner); }
     if (!sets.length) return res.status(400).json({ error: 'Nothing to update' });
 
     // Auto-stamp transition timestamps
