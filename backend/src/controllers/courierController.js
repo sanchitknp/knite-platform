@@ -91,7 +91,7 @@ const quote = wrap(async (req) => {
   const o = await getOrder(req.params.id), p = await getPickup(), pin = (o.shipping_address || {}).pincode;
   if (!p) throw fail(400, 'Add the pickup address first');
   const [service, price] = await Promise.all([sfx.serviceFor(pin), sfx.rate(p.pincode, pin).catch(() => null)]);
-  return { delivers: !!service, price };
+  return { delivers: !!service, price, kg: sfx.WEIGHT_KG };
 });
 
 const setOrder = (id, body) => new Promise((done) => {
@@ -148,8 +148,8 @@ const book = wrap(async (req) => {
 
   const mine = { name: p.name, contact: p.phone, address_line_1: p.address, city: p.city, pincode: Number(p.pincode) };
   const body = {
-    // No weight is sent
-    order_details: { client_order_id: b.ref, product_value: Number(o.total_amount), total_amount: Number(o.total_amount), payment_mode: cod ? 'cod' : 'prepaid', cod_amount: cod, order_service: service },
+    // actual_weight is in grams
+    order_details: { client_order_id: b.ref, product_value: Number(o.total_amount), total_amount: Number(o.total_amount), payment_mode: cod ? 'cod' : 'prepaid', cod_amount: cod, actual_weight: sfx.WEIGHT_KG * 1000, order_service: service },
     customer_details: {
       name: o.customer_name.slice(0, 100), contact: o.customer_phone, ...(o.alt_phone && { alternate_contact: o.alt_phone }),
       address_line_1: [a.line1, a.line2, a.city, a.state, 'PIN ' + a.pincode].filter(Boolean).join(', '), city: a.city.slice(0, 50), state: (a.state || '').slice(0, 40), pincode: Number(a.pincode),
