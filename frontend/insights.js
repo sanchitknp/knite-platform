@@ -64,7 +64,7 @@
     var sent = navigator.sendBeacon && navigator.sendBeacon('/api/insights', new Blob([body], { type: 'application/json' }));
     if (!sent) fetch('/api/insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
   }
-  function push(ev) { touch(); ev.page = page; ev.pv = pv; queue.push(ev); if (queue.length >= 15) flush(); else if (!timer) timer = setTimeout(flush, 4000); }
+  function push(ev) { touch(); ev.page = page; ev.pv = pv; queue.push(ev); if (queue.length >= 15 || ev.type === 'order_problem') flush(); else if (!timer) timer = setTimeout(flush, 4000); }
   function leaving() { try { leave(); } catch (e) {} flush(); }
   addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leaving(); });

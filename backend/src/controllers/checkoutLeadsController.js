@@ -71,8 +71,8 @@ async function adminList(req, res) {
   const { rows } = await db.query(
     `SELECT l.id, l.phone, l.name, l.cart, l.total, l.whatsapp_ok, l.test, l.status, l.created_at, l.updated_at,
             o.order_number, o.payment_status, o.payment_method, s.source, s.campaign, s.ad, s.placement, s.state, s.city, s.device,
-            (SELECT CASE WHEN type = 'field_done' THEN data->>'field' ELSE type END FROM site_events
-              WHERE visit = l.visit AND type IN ('phone_given','field_done','place_order','order_created','payment_opened','payment_result') ORDER BY id DESC LIMIT 1) AS last_step
+            (SELECT CASE WHEN type = 'field_done' THEN data->>'field' WHEN type = 'order_problem' THEN 'problem:' || (data->>'reason') || COALESCE(':' || (data->>'field'), '') ELSE type END FROM site_events
+              WHERE visit = l.visit AND type IN ('phone_given','field_done','place_order','order_problem','order_created','payment_opened','payment_result') ORDER BY id DESC LIMIT 1) AS last_step
        FROM checkout_leads l
        LEFT JOIN shop_orders o ON o.id = l.order_id
        LEFT JOIN LATERAL (SELECT source, campaign, ad, placement, state, city, device FROM site_events WHERE visit = l.visit ORDER BY id LIMIT 1) s ON true

@@ -93,6 +93,8 @@ const TYPES = {
   phone_given: {}, place_order: { method: oneOf('online', 'cod') }, payment_opened: {},
   field_done: { field: FIELDS, valid: (v) => v === true },
   field_error: { field: FIELDS },
+  // Why an order was not saved or not paid. box = a box was empty or wrong, and field says which one.
+  order_problem: { reason: oneOf('box', 'stock', 'limit', 'coupon', 'refused', 'server', 'connection', 'payment_page'), field: FIELDS, status: int(599) },
   poll_shown: {},
   poll_answer: { answer: oneOf('price', 'installation', 'warranty', 'trust', 'comparing', 'looking') },
   callback_request: { from: oneOf('question', 'link') },

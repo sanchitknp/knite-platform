@@ -24,7 +24,7 @@ async function behaviour(req, res) {
   const A = [p.from, p.to, p.staff, seg], B = [...A, product], C = [...A, part === '/product' ? product : null, part];
   const q = (sql, args = A) => db.query(BASE + sql, args).then((r) => r.rows);
 
-  const [steps, pages, sections, reading, last, fields, stopped, payments, ads, answers, asked, speed, problems, coverage, products, since] = await Promise.all([
+  const [steps, pages, sections, reading, last, fields, stopped, payments, ads, answers, asked, speed, problems, coverage, products, since, problemsAtOrder] = await Promise.all([
     // 1. From product page to paid
     q(`SELECT count(*)::int AS product, count(*) FILTER (WHERE l.secs >= 10)::int AS stayed, count(*) FILTER (WHERE l.price)::int AS price, count(*) FILTER (WHERE l.inst)::int AS installation,
          count(*) FILTER (WHERE x.tapped)::int AS tapped, count(*) FILTER (WHERE x.opened)::int AS checkout, count(*) FILTER (WHERE x.phone)::int AS phone,
@@ -51,8 +51,8 @@ async function behaviour(req, res) {
     // 3. Checkout: boxes filled in, and the last thing done by people who did not order
     q(`SELECT data->>'field' AS field, count(DISTINCT visit) FILTER (WHERE type = 'field_done' AND (data->>'valid')::boolean)::int AS done, count(DISTINCT visit) FILTER (WHERE type = 'field_error')::int AS errors
        FROM e WHERE type IN ('field_done','field_error') AND data ? 'field' GROUP BY 1`),
-    q(`SELECT step, count(*)::int AS n FROM (SELECT DISTINCT ON (visit) visit, CASE WHEN type = 'field_done' THEN data->>'field' WHEN type = 'view' THEN 'opened' ELSE type END AS step FROM e
-         WHERE (type IN ('field_done','phone_given','place_order') OR (type = 'view' AND page = '/checkout')) AND visit NOT IN (SELECT visit FROM e WHERE type = 'order_created')
+    q(`SELECT step, count(*)::int AS n FROM (SELECT DISTINCT ON (visit) visit, CASE WHEN type = 'field_done' THEN data->>'field' WHEN type = 'order_problem' THEN 'problem:' || (data->>'reason') || COALESCE(':' || (data->>'field'), '') WHEN type = 'view' THEN 'opened' ELSE type END AS step FROM e
+         WHERE (type IN ('field_done','phone_given','place_order','order_problem') OR (type = 'view' AND page = '/checkout')) AND visit NOT IN (SELECT visit FROM e WHERE type = 'order_created')
          ORDER BY visit, (type <> 'view') DESC, id DESC) z GROUP BY 1 ORDER BY 2 DESC`),
     q(`SELECT data->>'result' AS result, count(DISTINCT visit)::int AS n FROM e WHERE type = 'payment_result' GROUP BY 1
        UNION ALL SELECT 'cod', count(DISTINCT visit)::int FROM e WHERE type = 'order_created' AND data->>'method' = 'cod'`),
@@ -74,13 +74,17 @@ async function behaviour(req, res) {
          FROM e WHERE type = 'view' OR (type = 'click' AND kind IN ('amazon','whatsapp','call'))) z WHERE page = '/warranty' AND type = 'view' GROUP BY 1 ORDER BY 2 DESC LIMIT 8`),
     db.query('SELECT slug, name FROM products WHERE is_active ORDER BY sort_order, name').then((r) => r.rows),
     db.query('SELECT min(at) AS at FROM site_events WHERE pv IS NOT NULL').then((r) => r.rows[0].at),
+    // Every reason an order did not go through, and how many of those visitors ordered after all
+    q(`SELECT data->>'reason' AS reason, data->>'field' AS field, count(DISTINCT visit)::int AS n,
+         count(DISTINCT visit) FILTER (WHERE visit IN (SELECT visit FROM e WHERE type = 'order_created'))::int AS ordered
+       FROM e WHERE type = 'order_problem' AND data ? 'reason' GROUP BY 1, 2 ORDER BY 3 DESC`),
   ]);
   const by = Object.fromEntries(last.map((x) => [x.section, x.n]));
   // One line per answer, with the models those visitors were looking at (all colours of a purifier together)
   const model = (slug) => familyOf(slug)?.name || (products.find((x) => x.slug === slug)?.name || 'Other').replace(/^Knite /, '');
   const list = Object.values(answers.reduce((m, x) => { const a = (m[x.answer] ||= { answer: x.answer, n: 0, products: [] }); a.n += x.n; const k = model(x.product), had = a.products.find((y) => y.name === k); if (had) had.n += x.n; else a.products.push({ name: k, n: x.n }); return m; }, {})).sort((a, b) => b.n - a.n);
   list.forEach((a) => a.products.sort((x, y) => y.n - x.n));
-  res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads,
+  res.json({ days: p.days, since, steps: steps[0], pages, reading: reading[0], reasons: problemsAtOrder, sections: sections.map((x) => ({ ...x, last: by[x.section] || 0 })), fields, stopped, payments, ads,
     answers: { shown: asked[0].n, callbacks: asked[0].callbacks, fromLink: asked[0].from_link, list }, speed, problems, coverage, products });
 }
 

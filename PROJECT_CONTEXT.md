@@ -342,3 +342,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Bookings from Admin > Shop Orders now tell Shadowfax 8 kg (before: no weight), and the price shown next to the button is for 8 kg (before: 1 kg). To change it, edit `WEIGHT_KG` in `shadowfaxService.js`.
 - Parcels booked before this, or by hand on the Shadowfax website, keep their own weight.
 - Validation: quote and booking on a temporary database with a stand-in for Shadowfax. Undo on the server: `sudo bash /home/anmolkumar33/kn/backup-weight-20270101/rollback.sh`.
+
+### 1 January 2027 — Checkout: cash on delivery first, fewer boxes, and the reason an order fails
+
+- Cash on delivery is the first choice and is selected. Email and the second mobile number open with "Add an email or another mobile number". A saved coupon is checked again for cash on delivery when the page opens.
+- New visit event `order_problem` (insightsController.js) with a reason: `box` (and which one), `connection`, `server`, `refused`, `coupon`, `stock`, `limit` or `payment_page`. It is sent at once, without waiting for the next batch. No typed text is stored.
+- `place_order` now counts only after the address is complete. Before, it also counted people with an empty or wrong box.
+- Admin: "Why orders did not go through" in Website Clicks, and the reason in Unfinished Checkouts ("Got as far as").
+- Validation: browser tests on a phone and a computer size with a temporary database, and a coupon with cash on delivery. A real online payment has not been tested.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/checkout-20270101/rollback.sh`.

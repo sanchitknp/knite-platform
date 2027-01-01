@@ -1493,7 +1493,11 @@ const WHY_PART = { photos: 'Photos', price: 'Price', key_specs: 'Main numbers (T
   banner: 'Top banner', promises: 'Delivery and coverage promises', purifiers: 'Purifiers', water_source: 'Start with your water', how_it_works: 'You order, we do the rest', spares: 'Filters and spares', help_links: 'Help links',
   phone_check: 'Check by phone number', covered: 'What is covered', technician_charges: 'Technician visits are chargeable', filters: 'Filters are not covered' };
 const WHY_FIELD = { phone: 'Mobile number', name: 'Name', line1: 'House or flat', line2: 'Street, area, landmark', pincode: 'Pincode', city: 'City', state: 'State', email: 'Email', alt_phone: 'Another mobile number', notes: 'Delivery note' };
-const WHY_STOP = { opened: 'Opened checkout, filled in nothing', phone_given: 'Tapped Continue, then stopped at the address', place_order: 'Tapped Pay, but the order was not saved', phone: 'Filled in the mobile number, did not continue', name: 'Filled in the name, did not continue' };
+const WHY_STOP = { opened: 'Opened checkout, filled in nothing', phone_given: 'Tapped Continue, then stopped at the address', place_order: 'Tapped Pay, no order saved (reason not known)', phone: 'Filled in the mobile number, did not continue', name: 'Filled in the name, did not continue' };
+// Why an order did not go through
+const WHY_PROBLEM = { box: 'A box was empty or wrong', stock: 'Out of stock', limit: 'Too many unpaid or cash orders for this number', coupon: 'The coupon stopped working', refused: 'The website refused the order', server: 'Website error', connection: 'No internet connection', payment_page: 'The payment page did not open' };
+const whyProblem = (reason, field) => reason === 'box' && WHY_FIELD[field] ? WHY_FIELD[field] + ' was empty or wrong' : WHY_PROBLEM[reason] || 'Another problem';
+const whyStep = s => String(s || '').startsWith('problem:') ? whyProblem(...s.split(':').slice(1)) : '';
 // The three models with the most answers, then the rest in one number, so the line stays short
 const whyModels = l => { const top = l.slice(0, 3), rest = l.slice(top.length).reduce((n, p) => n + p.n, 0); return [...top.map(p => [_esc(p.name), p.n]), ...(rest ? [[l.length - 3 === 1 ? '1 other' : `${l.length - 3} others`, rest]] : [])].map(([k, n]) => `<span>${k} <b>${wiN(n)}</b></span>`).join(' · '); };
 const WHY_ASK = { price: 'Price', installation: 'Installation cost', warranty: 'Coverage or service', trust: 'Not sure about the brand', comparing: 'Comparing others', looking: 'Just looking' };
@@ -1519,7 +1523,7 @@ function whyRender() {
   const card = (title, body, note, extra) => `<div class="card"><div class="card-header"><span class="title">${title}</span>${extra || ''}</div>${body}${note ? `<div class="wi-note">${note}</div>` : ''}</div>`;
   const num = t => `<td class="n">${t}</td>`;
   const parts = Object.keys(WHY_PART).map(k => d.sections.find(x => x.section === k)).filter(Boolean), V = d.reading.visits;
-  const stops = d.stopped.map(x => ({ n: x.n, label: WHY_STOP[x.step] || 'Address: last filled in ' + (WHY_FIELD[x.step] || x.step).toLowerCase() })), stopT = stops.reduce((a, x) => a + x.n, 0);
+  const stops = d.stopped.map(x => ({ n: x.n, label: WHY_STOP[x.step] || (whyStep(x.step) && 'Tapped Pay: ' + whyStep(x.step).replace(/^./, c => c.toLowerCase())) || 'Address: last filled in ' + (WHY_FIELD[x.step] || x.step).toLowerCase() })), stopT = stops.reduce((a, x) => a + x.n, 0);
   const fields = Object.keys(WHY_FIELD).map(k => d.fields.find(x => x.field === k)).filter(Boolean);
   const pay = Object.fromEntries(d.payments.map(x => [x.result, x.n]));
   const answered = d.answers.list.reduce((a, x) => a + x.n, 0);
@@ -1533,6 +1537,7 @@ function whyRender() {
     </div>
     ${card('What they read', `<div class="card-body">${table(parts, ['Part of the page', 'Saw it', 'Typical time on it', 'Last thing on screen'], x => `<td><b>${_esc(WHY_PART[x.section])}</b></td>${num(whyPct(x.seen, V))}${num(whySec(x.seconds))}${num(whyPct(x.last, V))}`, 'No reading time for this page in this period.', 30)}</div>`,
       V ? `${wiN(V)} visit${V === 1 ? '' : 's'}. Typical time on the whole page: ${whySec(d.reading.seconds)}, and they scrolled ${d.reading.scroll}% of it. “Last thing on screen” is the part they were looking at when they left.` : '', `<div class="wi-filters"><select id="why-page" aria-label="Page">${opts([['/product', 'Product pages'], ['/', 'Home page'], ['/warranty', 'Coverage page']], WHY.page)}</select></div>`)}
+    ${card('Why orders did not go through', `<div class="card-body">${table(d.reasons || [], ['Reason', 'Visits', 'Ordered after all'], x => `<td>${_esc(whyProblem(x.reason, x.field))}</td>${wiCell(x.n)}${wiCell(x.ordered)}`, 'No problems recorded in this period.')}</div>`, 'Counted from the day this was added. Someone who met two problems is counted in both.')}
     <div class="wi-two">
       ${card('Time on each page', `<div class="card-body">${table(d.pages, ['Page', 'Visits', 'Typical time', 'Scrolled', 'Left from here'], x => `<td>${_esc(wiPage(x.page))}</td>${wiCell(x.visits)}${num(whySec(x.seconds))}${num(x.scroll + '%')}${num(whyPct(x.left_here, x.visits))}`, 'No visits in this period.')}</div>`)}
       ${card('Boxes in checkout', `<div class="card-body">${table(fields, ['Box', 'Filled in', 'Got an error'], x => `<td>${WHY_FIELD[x.field]}</td>${wiCell(x.done)}${wiCell(x.errors)}`, 'Nobody typed in checkout in this period.')}</div>`, 'We only count that a box was filled in. What was typed is never recorded here.')}
@@ -1567,7 +1572,7 @@ async function loadCheckoutLeads() {
     document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
     if (!rows.length) { box.innerHTML = `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Comments</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
-      const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
+      const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || whyStep(l.last_step) || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
       return `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.updated_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}<div class="mut">${l.whatsapp_ok ? 'WhatsApp offers: yes' : 'WhatsApp offers: no, call only'}</div></td>

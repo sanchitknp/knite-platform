@@ -198,9 +198,9 @@ async function placeOrder(req, res) {
     if (!Array.isArray(items) || items.length > 30) return res.status(400).json({ error: 'Too many items' });
     const recent = await client.query(
       `SELECT COUNT(*)::int AS c FROM shop_orders WHERE customer_phone = $1 AND payment_status <> 'paid' AND created_at > NOW() - INTERVAL '1 hour'`, [phone10]);
-    if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or call us on +91 91960 68335.' });
+    if (recent.rows[0].c >= UNPAID_PER_HOUR) return res.status(429).json({ error: 'Too many unpaid orders for this number. Please try again in an hour or call us on +91 91960 68335.', reason: 'limit' });
 
-    if (payment_method === 'cod' && await openCod(client, phone10) >= COD_OPEN) return res.status(429).json({ error: COD_BUSY });
+    if (payment_method === 'cod' && await openCod(client, phone10) >= COD_OPEN) return res.status(429).json({ error: COD_BUSY, reason: 'limit' });
 
     // Re-validate cart server-side (don't trust client prices)
     const slugs = items.map(i => i.slug);
@@ -232,12 +232,12 @@ async function placeOrder(req, res) {
       const p = bySlug[item.slug];
       if (!p) {
         await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Product not available: ${item.slug}` });
+        return res.status(400).json({ error: `Product not available: ${item.slug}`, reason: 'stock' });
       }
       const qty = Math.max(1, Math.min(parseInt(item.quantity) || 1, 5));
       if (p.stock < qty) {
         await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Only ${p.stock} units in stock for ${p.name}` });
+        return res.status(400).json({ error: `Only ${p.stock} units in stock for ${p.name}`, reason: 'stock' });
       }
       const lineOff  = coupon ? coupon.each[n] : 0;
       const lineNet  = +(p.selling_price * qty - lineOff).toFixed(2);
@@ -340,7 +340,7 @@ async function placeOrder(req, res) {
     // A cash on delivery order is final as soon as it is placed, so it takes its stock now
     if (payment_method === 'cod' && !await takeStock(client, order.id)) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Sorry, this just went out of stock' });
+      return res.status(400).json({ error: 'Sorry, this just went out of stock', reason: 'stock' });
     }
 
     await client.query('COMMIT');
