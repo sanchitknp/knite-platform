@@ -11,7 +11,8 @@ const db = require('../db');
 const zoneService = require('../services/zoneService');
 const { findPincode } = require('../data/indiaPincodes');
 const wa = require('../services/whatsappService');
-const { ownerAlert, oneLine } = require('../services/ownerAlert');
+const { oneLine } = require('../services/ownerAlert');
+const { nextOwner, normOwner, alertOwned, activity, testMark } = require('../services/owners');
 const geocoder = require('../services/geocoder');
 const translator = require('../services/translateService');
 const water = require('./waterController');
@@ -32,41 +33,22 @@ const INSTALL_FEE = { online: 600, cod: 600 }; // ₹600 online / ₹600 cash-on
 const clean = (v) => (typeof v === 'string' ? v.trim() : v) || null;
 const normPhone = (p) => (p || '').replace(/[^0-9]/g, '');
 
-// Internal owners who handle installations/tickets. Each new record is assigned
-// the next owner in strict round-robin (alternating one-by-one across ALL new
-// installations AND tickets); admins can reassign later.
-const OWNERS = ['Anmol', 'Sanchit'];
-// Round-robin via a shared DB sequence — atomic & concurrency-safe, survives
-// restarts. Falls back to random only if the sequence read ever fails.
-async function nextOwner() {
-  try {
-    const r = await db.query(`SELECT nextval('owner_rr_seq') AS n`);
-    return OWNERS[Number(r.rows[0].n) % OWNERS.length];
-  } catch (e) {
-    console.error('[OWNER_RR]', e.message);
-    return OWNERS[Math.floor(Math.random() * OWNERS.length)];
-  }
-}
-const normOwner = (v) => { const o = clean(v); return OWNERS.find((x) => x.toLowerCase() === String(o).toLowerCase()) || null; };
-
 // Emails the owner about a new installation request or support ticket, from the website or a voice call. Never throws, and nobody waits for it.
 async function alertNew(type, id) {
   try {
     const inst = type === 'installation';
     const x = (await db.query(`SELECT * FROM ${inst ? 'installation_requests' : 'support_tickets'} WHERE id = $1`, [id])).rows[0];
     const row = (label, ...v) => { const s = v.map((y) => oneLine(y, 300)).filter(Boolean).join(', '); return s && `${label}: ${s}`; };
-    ownerAlert([
-      `${inst ? '🔧 *New installation request' : '🛠️ *New support ticket'}* — ${x.ref}`,
+    alertOwned(type, x, [
+      `${testMark(x)}${inst ? '🔧 *New installation request' : '🛠️ *New support ticket'}* — ${x.ref}`,
       `${oneLine(x.name)} · +91${String(x.phone).slice(-10)}${x.email ? ' · ' + oneLine(x.email) : ''}`,
       row('Product', x.product_name),
       row('Address', x.address, x.city, x.pincode),
       inst && row('Wants it on', x.preferred_date?.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), x.preferred_slot),
       inst && x.payment_method && `Installation fee: ₹${Number(x.payment_amount).toLocaleString('en-IN')}, ${x.payment_method === 'cod' ? 'cash at the visit' : 'online, not paid yet'}`,
       inst && row('Notes', x.notes),
-      row('Assigned to', x.owner),
       !inst && `\n${oneLine(x.subject, 200)}\n${String(x.description || '').trim().slice(0, 3000)}`,
-      `\nAdmin: https://knite.in/admin.html#${inst ? 'installations' : 'tickets'}`,
-    ].filter(Boolean).join('\n'));
+    ]);
   } catch (e) { console.error('[SUPPORT] alert:', e.message); }
 }
 
@@ -277,13 +259,14 @@ async function installationVerify(req, res) {
 
 // Idempotently mark an installation paid (used by verify + the Cashfree webhook).
 async function markInstallationPaid(id, cfData, source) {
-  await db.query(
+  const r = await db.query(
     `UPDATE installation_requests
         SET payment_status = 'paid', paid_at = COALESCE(paid_at, now()),
             cashfree_payment_id = COALESCE(cashfree_payment_id, $2), updated_at = now()
       WHERE id = $1 AND payment_status <> 'paid'`,
     [id, (cfData && (cfData.cf_order_id || cfData.cf_payment_id)) || null]
   );
+  if (r.rowCount) activity('installation', id, 'Customer paid the installation fee online');
   console.log(`[INSTALL PAY] marked paid id=${id} via ${source}`);
 }
 
@@ -326,6 +309,7 @@ async function uploadInstallationInvoice(req, res) {
       WHERE id = $4`,
     [up.name, up.gsUri, (filename || 'invoice.pdf').toString().slice(0, 200), I.id]
   );
+  activity('installation', I.id, 'Customer added their invoice');
   console.log(`[INSTALL INVOICE] ${I.ref} stored ${up.gsUri} (${buf.length} bytes)`);
   res.json({ ok: true, ref: I.ref });
 }

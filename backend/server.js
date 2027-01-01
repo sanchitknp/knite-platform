@@ -33,7 +33,8 @@ const homesBadge    = require('./src/data/homesBadge');
 const { adminAuth: requireAdmin } = require('./src/middleware/adminAuth');
 const { securityHeaders, rateLimit, verifyMetaWebhook } = require('./src/middleware/security');
 const wa = require('./src/services/whatsappService');
-const { ownerAlert, oneLine } = require('./src/services/ownerAlert');
+const { oneLine } = require('./src/services/ownerAlert');
+const owners = require('./src/services/owners');
 const crons = require('./src/jobs/cronJobs');
 const { handleFlowExchange } = require('./src/services/flowExchangeService');
 
@@ -308,10 +309,11 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
   // Normalise phone — strip spaces/dashes/+
   const normPhone = phone.replace(/[^0-9]/g, '');
 
+  const owner = await owners.nextOwner();
   const result = await db.query(
-    `INSERT INTO website_leads (name, phone, email, enquiry_type, city, rating, message, source)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'website')
-     RETURNING id, created_at`,
+    `INSERT INTO website_leads (name, phone, email, enquiry_type, city, rating, message, source, owner)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'website', $8)
+     RETURNING id, name, owner, created_at`,
     [
       name.trim(),
       normPhone,
@@ -320,12 +322,16 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
       city?.trim() || null,
       rating ? parseInt(rating) : null,
       message.trim(),
+      owner,
     ]
   );
 
   const lead = result.rows[0];
   console.log(`[WEBSITE LEAD] id=${lead.id} name=${name} phone=${normPhone} type=${enquiry_type || '–'}`);
-  ownerAlert(`✉️ *New message from the website* — ${oneLine(name)}\n+91${normPhone.slice(-10)}${email ? ' · ' + oneLine(email) : ''}${city ? ' · ' + oneLine(city) : ''}\n${enquiry_type ? 'About: ' + oneLine(enquiry_type) + '\n' : ''}\n${message.trim().slice(0, 3000)}\n\nAdmin: https://knite.in/admin.html#website-leads`);
+  owners.alertOwned('website', lead, [
+    `✉️ *${owners.testMark(lead)}New message from the website* — ${oneLine(name)}`,
+    `+91${normPhone.slice(-10)}${email ? ' · ' + oneLine(email) : ''}${city ? ' · ' + oneLine(city) : ''}`,
+    enquiry_type && 'About: ' + oneLine(enquiry_type), `\n${message.trim().slice(0, 3000)}`]);
 
   res.json({ ok: true, id: lead.id });
 });
@@ -411,10 +417,11 @@ app.delete('/api/shop/my-addresses/:id', shopAuth.requireShopCustomer, shopAuth.
 /**
  * GET /api/admin/website-leads — View all website enquiries (admin only)
  */
+app.use('/api/admin', owners.track);   // emails every change to a lead, checkout, installation or ticket to its owner. Before all the admin routes
 app.get('/api/admin/website-leads', requireAdmin, async (req, res) => {
-  const { status, tests, limit = 100 } = req.query;
+  const { status, tests, limit = 100 } = req.query, owner = owners.normOwner(req.query.owner);
   const params = status && status !== 'active' ? [status] : [];
-  const conds = [status === 'active' ? `status IN ('new','contacted')` : status && 'status = $1', tests === '0' && 'NOT COALESCE(test, false)'].filter(Boolean);
+  const conds = [status === 'active' ? `status IN ('new','contacted')` : status && 'status = $1', tests === '0' && 'NOT COALESCE(test, false)', owner && `owner = '${owner}'`].filter(Boolean);
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const r = await db.query(
     `SELECT * FROM website_leads ${where} ORDER BY created_at DESC LIMIT ${parseInt(limit) || 100}`,
@@ -430,10 +437,10 @@ app.delete('/api/admin/website-lead-comments/:id', requireAdmin, wlComments.remo
  * PATCH /api/admin/website-leads/:id — Update lead status (new → contacted → converted)
  */
 app.patch('/api/admin/website-leads/:id', requireAdmin, async (req, res) => {
-  const { status, notes } = req.body;
+  const { status, notes, owner } = req.body;
   await db.query(
-    `UPDATE website_leads SET status = COALESCE($1, status), notes = COALESCE($2, notes) WHERE id = $3`,
-    [status || null, notes || null, req.params.id]
+    `UPDATE website_leads SET status = COALESCE($1, status), notes = COALESCE($2, notes), owner = COALESCE($4, owner) WHERE id = $3`,
+    [status || null, notes || null, req.params.id, owners.normOwner(owner)]
   );
   res.json({ ok: true });
 });
@@ -1077,6 +1084,8 @@ async function start() {
         created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
     await db.query(`CREATE INDEX IF NOT EXISTS website_leads_created_idx ON website_leads (created_at DESC)`);
+    await db.query('ALTER TABLE website_leads ADD COLUMN IF NOT EXISTS owner TEXT');
+    await db.query(`UPDATE website_leads SET owner = ($1::text[])[nextval('owner_rr_seq') % ${owners.OWNERS.length} + 1] WHERE owner IS NULL`, [owners.OWNERS]);   // from before leads had owners
     await callback.ensureSchema();
     await wlComments.ensureSchema();
   } catch (err) {

@@ -642,6 +642,11 @@
         <option value="converted">Converted</option>
         <option value="closed">Closed</option>
       </select>
+      <select id="wl-owner-filter" onchange="loadWebsiteLeads()" class="sel" autocomplete="off" aria-label="Owner">
+        <option value="">All owners</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+      </select>
       <label class="wi-check"><input type="checkbox" id="wl-test" autocomplete="off" onchange="loadWebsiteLeads()"> Show tests</label>
     </div>
     <div class="card">
@@ -659,6 +664,11 @@
       <select id="cl-filter" onchange="loadCheckoutLeads()" class="sel" aria-label="Show">
         <option value="open">To call</option>
         <option value="all">Everyone, also called and ordered</option>
+      </select>
+      <select id="cl-owner-filter" onchange="loadCheckoutLeads()" class="sel" autocomplete="off" aria-label="Owner">
+        <option value="">All owners</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
       </select>
       <label class="wi-check"><input type="checkbox" id="cl-test" onchange="loadCheckoutLeads()"> Show tests</label>
     </div>
@@ -1563,15 +1573,15 @@ const _noneActive = (text, filter, load, all) => `<div class="loading">${text}<b
 const CL_STATUS_COLORS = { new: '#f59e0b', called: '#60a5fa', not_interested: '#9aa7b4' };
 const CL_STEP = { phone_given: 'Gave their number', place_order: 'Tapped Pay', order_created: 'Order saved, not paid', payment_opened: 'Opened the payment page', payment_result: 'Payment did not go through' };
 async function loadCheckoutLeads() {
-  const box = document.getElementById('checkoutLeadsTable'), show = document.getElementById('cl-filter').value;
+  const box = document.getElementById('checkoutLeadsTable'), show = document.getElementById('cl-filter').value, owner = document.getElementById('cl-owner-filter').value;
   try {
-    const r = await fetch(`${API}/api/admin/checkout-leads?show=${show}&test=${document.getElementById('cl-test').checked ? 1 : 0}`);
+    const r = await fetch(`${API}/api/admin/checkout-leads?show=${show}&test=${document.getElementById('cl-test').checked ? 1 : 0}&owner=${owner}`);
     if (!r.ok) throw new Error('error ' + r.status);
     const rows = await r.json(), open = wcKeep(box), money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
     wcAdd('checkout', rows);
     document.getElementById('cl-count').textContent = (show === 'open' ? 'To call' : 'Everyone who gave their number') + ` (${rows.length})`;
-    if (!rows.length) { box.innerHTML = `<div class="loading">${show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
-    box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Comments</th><th>Status</th></tr></thead><tbody>${rows.map(l => {
+    if (!rows.length) { box.innerHTML = `<div class="loading">${owner ? `Nothing for ${owner} here.` : show === 'open' ? 'Nobody to call right now.' : 'Nobody has given their number at checkout yet.'}</div>`; return; }
+    box.innerHTML = `<table class="t2"><thead><tr><th>When</th><th>Customer</th><th>Wanted to buy</th><th>Got as far as</th><th>Came from</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${rows.map(l => {
       const cod = l.payment_method === 'cod', paid = cod || l.payment_status === 'paid', step = paid ? 'Paid' : CL_STEP[l.last_step] || whyStep(l.last_step) || (l.last_step && WHY_FIELD[l.last_step] ? 'Address: ' + WHY_FIELD[l.last_step].toLowerCase() : l.order_number ? CL_STEP.order_created : CL_STEP.phone_given);
       return `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.updated_at)}</td>
@@ -1580,10 +1590,21 @@ async function loadCheckoutLeads() {
       <td>${paid ? `<span class="badge badge-green">${cod ? 'Cash on delivery order' : 'Paid'}</span>` : _esc(step)}${l.order_number ? `<div class="mut">${_esc(l.order_number)}</div>` : ''}</td>
       <td>${_esc(l.source ? l.source.replace(/^./, c => c.toUpperCase()) : 'Unknown')}<div class="mut">${[...[l.ad || l.campaign, l.placement].filter(Boolean).map(whyTitle), _esc([l.city, l.state].filter(Boolean).join(', '))].filter(Boolean).join('<br>')}</div></td>
       ${wcTd('checkout-' + l.id)}
-      ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS)}</tr>${wcRow('checkout-' + l.id)}`; }).join('')}</tbody></table>`;
+      ${paid ? '<td class="mut">–</td>' : _statusCell(l, 'updateCheckoutLead', ['new', 'called', 'not_interested'], CL_STATUS_COLORS, 'setCheckoutOwner')}</tr>${wcRow('checkout-' + l.id)}`; }).join('')}</tbody></table>`;
     wcBack(open);
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
 }
+// A lead's new owner, unless that would take a half-written comment off the screen
+async function setLeadOwner(kind, id, owner, filter, load) {
+  if (!owner) return;
+  const f = document.getElementById(filter).value;
+  if (f && f !== owner && wcUnsaved(kind + '-' + id)) return load();
+  const r = await fetch(`${API}/api/admin/${kind}-leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner }) }).catch(() => ({}));
+  showToast(r.ok ? 'Owner: ' + owner : 'Not saved. Please try again.');
+  load();
+}
+const setCheckoutOwner = (id, owner) => setLeadOwner('checkout', id, owner, 'cl-owner-filter', loadCheckoutLeads);
+const setWebsiteLeadOwner = (id, owner) => setLeadOwner('website', id, owner, 'wl-owner-filter', loadWebsiteLeads);
 async function updateCheckoutLead(id, status) {
   if (!status) return;
   if (document.getElementById('cl-filter').value === 'open' && status !== 'new' && wcUnsaved('checkout-' + id)) return loadCheckoutLeads();
@@ -2420,21 +2441,21 @@ async function resetUserPassword(id, username) {
 const WL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', converted: '#34d399', closed: '#9aa7b4' };
 
 async function loadWebsiteLeads() {
-  const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable');
+  const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable'), owner = document.getElementById('wl-owner-filter').value;
   try {
-    const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}`);
+    const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`);
     if (!r.ok) throw new Error('error ' + r.status);
     const leads = await r.json(), open = wcKeep(box);
     wcAdd('website', leads);
     document.getElementById('wl-count').textContent = `${status === 'active' ? 'Active leads' : 'Website leads'} (${leads.length})`;
-    if (!leads.length) { box.innerHTML = status === 'active' ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
-    box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Comments</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr>
+    if (!leads.length) { box.innerHTML = status === 'active' && !owner ? _noneActive('Nobody is waiting for a call.', 'wl-filter', 'loadWebsiteLeads', 'Show all leads') : '<div class="loading">No messages match this filter.</div>'; return; }
+    box.innerHTML = `<table class="t2"><thead><tr><th>Received</th><th>Customer</th><th>About</th><th>Message</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${leads.map(l => `<tr>
       <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
       <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name)}</span><br>${_tel(l.phone)}${l.email ? `<br><a class="lk" href="mailto:${_esc(l.email)}">${_esc(l.email)}</a>` : ''}</td>
       <td>${_esc(l.enquiry_type || 'General')}<div class="mut">${[_esc(l.city || ''), l.rating ? 'Rated us ' + Number(l.rating) + ' out of 5' : ''].filter(Boolean).join(', ')}</div></td>
       <td style="max-width:480px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')" data-full="${_esc(l.message)}">${_esc(l.message)}</div></td>
       ${wcTd('website-' + l.id)}
-      ${_statusCell(l, 'updateWebsiteLead', ['new', 'contacted', 'converted', 'closed'], WL_STATUS_COLORS)}
+      ${_statusCell(l, 'updateWebsiteLead', ['new', 'contacted', 'converted', 'closed'], WL_STATUS_COLORS, 'setWebsiteLeadOwner')}
     </tr>
     ${wcRow('website-' + l.id)}`).join('')}</tbody></table>`;
     wcBack(open);

@@ -99,14 +99,23 @@ async function send(c, message, what = 'email', attempt = 0) {
   }
 }
 
-async function email(text) {
+// mailTo ({ add, skip } from services/owners.js): also send it to the owner of the ticket, and not to the other owner
+async function email(text, mailTo) {
   const c = config();
-  if (c) await send(c, compose(c, text), 'alert');
+  if (!c) return;
+  if (mailTo) {
+    const low = (s) => s.toLowerCase(), skip = mailTo.skip.map(low);
+    c.to = [...new Map([c.user, ...c.to.filter((a) => !skip.includes(low(a))), ...mailTo.add].map((a) => [low(a), a])).values()];
+  }
+  await send(c, compose(c, text), 'alert');
 }
 
+/** Email only, no WhatsApp. Returns at once and never throws. */
+const alertEmail = (text, mailTo) => { email(text, mailTo).catch((e) => console.error('[ALERT] email:', e.message)); };
+
 /** Send an alert. Returns at once and never throws, so it can't hold up or fail an order. */
-function ownerAlert(text) {
-  email(text).catch((e) => console.error('[ALERT] email:', e.message));
+function ownerAlert(text, mailTo) {
+  alertEmail(text, mailTo);
   Promise.resolve().then(() => wa.sendText(process.env.ADMIN_NOTIFY_PHONE || '919196068335', text, { line: 'service' }))
     .catch((e) => console.error('[ALERT] WhatsApp:', e.message));
 }
@@ -114,4 +123,4 @@ function ownerAlert(text) {
 // For what customers typed: one line, not too long
 const oneLine = (s, max = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-module.exports = { ownerAlert, oneLine, config, compose, smtp, send, mime, esc, ADDRESS };
+module.exports = { ownerAlert, alertEmail, oneLine, config, compose, smtp, send, mime, esc, ADDRESS };

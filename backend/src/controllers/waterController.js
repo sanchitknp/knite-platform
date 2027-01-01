@@ -17,6 +17,7 @@
 // ============================================================
 const crypto = require('crypto');
 const db = require('../db');
+const { activity } = require('../services/owners');
 const model = require('../services/waterModel');
 const geocoder = require('../services/geocoder');
 const { JWT_SECRET } = require('../middleware/adminAuth');
@@ -227,6 +228,7 @@ async function saveJob(req, res) {
   const q = await openLink(req, res); if (!q) return;
   if (locked(await readingFor(q))) return res.status(409).json({ ok: false, code: 'locked' });
   const out = await record(q, req.body || {}, { via: 'link', by: q.tech_name });
+  if (out.status === 200) activity(q.type, q.id, `Water reading: TDS ${out.body.reading.tds_in} in${out.body.reading.tds_out === null ? '' : `, ${out.body.reading.tds_out} out`}`, q.tech_name || 'Technician');
   res.status(out.status).json(out.body);
 }
 

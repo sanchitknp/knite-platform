@@ -10,6 +10,8 @@ const cf       = require('../services/cashfreeService');
 const wa       = require('../services/whatsappService');
 const { ownerAlert } = require('../services/ownerAlert');
 const { orderEmail } = require('../services/orderEmail');
+const { activity } = require('../services/owners');
+const leads = require('./checkoutLeadsController');
 const { ownsOrder, takeStock } = require('./shopController');
 const insights = require('./insightsController');
 const meta = require('../services/metaConversions');
@@ -163,6 +165,7 @@ async function markPaid(orderId, cfData, source) {
   ownerAlert(`✅ *${paid.test ? 'TEST: ' : ''}Payment received — ${paid.order_number}*\n${paid.customer_name || 'Customer'} · +91${paid.customer_phone}\n₹${Number(paid.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
 
   orderEmail(orderId, 'paid');
+  leads.ordered(orderId);
 
   // Fire WhatsApp confirmation + invoice (async, don't block)
   setImmediate(async () => {
@@ -226,13 +229,14 @@ async function cashfreeWebhook(req, res) {
       );
       if (iR.rows.length) {
         if (type === 'PAYMENT_SUCCESS_WEBHOOK' || type === 'PAYMENT_SUCCESS') {
-          await pool.query(
+          const done = await pool.query(
             `UPDATE installation_requests
                 SET payment_status = 'paid', paid_at = COALESCE(paid_at, now()),
                     cashfree_payment_id = COALESCE(cashfree_payment_id, $2), updated_at = now()
               WHERE id = $1 AND payment_status <> 'paid'`,
             [iR.rows[0].id, cfPaymentId]
           );
+          if (done.rowCount) activity('installation', iR.rows[0].id, 'Customer paid the installation fee online');
           console.log('[CASHFREE WEBHOOK] installation paid', cfOrderId);
         }
         return res.status(200).json({ received: true });

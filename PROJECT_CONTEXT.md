@@ -360,3 +360,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Checkout: "We'll email you your order details." under the email box.
 - Validation: real server with a temporary database and a stand-in mail server.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/ordermail-20270101/rollback.sh`.
+
+### 1 January 2027 — Every lead and ticket has an owner, and the owner gets the emails
+
+- Website leads, unfinished checkouts, installations and support tickets go to Anmol and Sanchit one by one: one shared turn for all four lists (`services/owners.js`, sequence `owner_rr_seq`). An unfinished checkout gets its owner 10 minutes after the customer stops, checked once a minute, because most people finish by themselves.
+- Admin > Website Leads and Unfinished Checkouts have an Owner box and an owner filter, like Installations and Support Tickets.
+- Emails about these four go to the alerts mailbox and to the owner, not to the other owner: when one comes in, and for every change after that (status, owner, note, comment, technician, charge, payment, water reading, WhatsApp messages marked as sent, deletion), also what the customer or technician does (pays, adds an invoice, comes back to checkout, orders). When the owner changes, both get the email. Saving without a change sends nothing. Order alerts are as before.
+- `owners.track` runs before all admin routes: it compares the row before and after. A new admin action on these rows is covered by itself when it changes a column listed in `SHOW`.
+- The owners' addresses are in the server's `.env`, not in the code, because this repository is public: `OWNER_EMAILS=Anmol:<address>,Sanchit:<address>`. Restart the site after changing it.
+- Leads from before this change were shared out once, without emails.
+- Validation: API and browser tests on a temporary database with a stand-in mail server.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/owners-20270101/rollback.sh`.

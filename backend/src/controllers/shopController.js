@@ -348,7 +348,7 @@ async function placeOrder(req, res) {
 
     console.log(`[SHOP] order placed ${order.order_number} total=₹${total} method=${payment_method}${test ? ' TEST' : ''}`);
     insights.record(visit, 'order_created', { order_id: order.id, method: payment_method }, test);
-    leads.linkOrder(phone10, order.id);
+    leads.linkOrder(phone10, order.id).then(() => payment_method === 'cod' && leads.ordered(order.id));
     if (payment_method === 'cod') meta.purchase(order);   // counted when it is placed; an online order when it is paid (paymentController)
 
     // For online orders the customer's email and WhatsApp confirmation go out once the payment arrives.
@@ -431,6 +431,7 @@ async function switchToCod(req, res) {
     ownerAlert(
       `🛒 *${o.test ? 'TEST: ' : ''}Changed to cash on delivery — ${o.order_number}*\n${o.customer_name} · +91${o.customer_phone}\nTotal: ₹${Number(o.total_amount).toLocaleString('en-IN')}\nAdmin: https://knite.in/admin.html#shop-orders`);
     orderEmail(id, 'placed');
+    leads.ordered(id);
     res.json({ ok: true });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

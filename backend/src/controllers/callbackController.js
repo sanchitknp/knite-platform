@@ -1,7 +1,7 @@
 // Call-back requests: the number a visitor can leave after answering "What's stopping you from buying today?" on a product page.
 // Saved in website_leads with source 'callback' and shown in Admin > Website Leads.
 const db = require('../db');
-const { ownerAlert } = require('../services/ownerAlert');
+const { nextOwner, alertOwned, activity } = require('../services/owners');
 const { normalizePhone } = require('./shopAuthController');
 const { visitId } = require('./insightsController');
 const { isTest } = require('./checkoutLeadsController');
@@ -29,11 +29,13 @@ async function request(req, res) {
     // The same number asking again before we have called is still one call
     const again = await db.query(
       `UPDATE website_leads SET message = $2, visit = COALESCE($3, visit), test = $4
-        WHERE id = (SELECT id FROM website_leads WHERE phone = $1 AND source = 'callback' AND status = 'new' AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT 1)`,
+        WHERE id = (SELECT id FROM website_leads WHERE phone = $1 AND source = 'callback' AND status = 'new' AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT 1) RETURNING id`,
       [phone, message, visitId(b.visit), test]);
-    if (!again.rowCount) {
-      await db.query(`INSERT INTO website_leads (name, phone, enquiry_type, message, source, visit, test) VALUES ('No name given', $1, 'Call back', $2, 'callback', $3, $4)`, [phone, message, visitId(b.visit), test]);
-      ownerAlert(`📞 *${test ? 'TEST: ' : ''}Call back requested* — +91${phone}\n${message}\n\nAdmin: https://knite.in/admin.html#website-leads`);
+    if (again.rowCount) activity('website', again.rows[0].id, ['Asked for the call back again', message]);
+    else {
+      const x = { owner: await nextOwner() };
+      await db.query(`INSERT INTO website_leads (name, phone, enquiry_type, message, source, visit, test, owner) VALUES ('No name given', $1, 'Call back', $2, 'callback', $3, $4, $5)`, [phone, message, visitId(b.visit), test, x.owner]);
+      alertOwned('website', x, [`📞 *${test ? 'TEST: ' : ''}Call back requested* — +91${phone}`, message]);
     }
     res.json({ ok: true });
   } catch (e) {
