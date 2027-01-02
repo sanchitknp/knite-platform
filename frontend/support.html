@@ -16,7 +16,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://knite.in/support">
   <meta property="og:title" content="Knite Support Center — Installation & Service">
-  <meta property="og:description" content="Book an RO installation or raise a support ticket. We install it. We service it. Free installation with Edge, Edge Max and Aqua Flux.">
+  <meta property="og:description" content="Book an RO installation or raise a support ticket. We install it. We service it. Free installation with every purifier you order from us.">
   <meta property="og:image" content="https://knite.in/og-knite.jpg">
   <meta property="og:site_name" content="Knite">
 
@@ -197,7 +197,7 @@
 <section class="sup-hero">
   <span class="eyebrow">Knite Support Center</span>
   <h1>How can we help?</h1>
-  <p>Installation and service visits are free with Edge and Edge Max. Installation is also free with Aqua Flux when you order from us. For other models it is ₹500–700 by area, and visits are chargeable.</p>
+  <p>Installation is free with every purifier you order from us. Service visits are free with Edge and Edge Max, and chargeable for other models.</p>
   <div class="sup-contacts">
     <a href="tel:+919196068335">+91 91960 68335</a>
     <a href="/contact.html" data-callback data-wa="WhatsApp" data-wa-text="Hi Knite, I need support">Request a call back</a>
@@ -226,7 +226,7 @@
   <div class="panel" id="panel-install">
     <div class="panel-head">
       <h2>🔧 Book an Installation</h2>
-      <p>Installation at home by a technician. Free with Edge and Edge Max, and with Aqua Flux when you order from us. ₹500–700 by area for other models. We'll call you to confirm your slot.</p>
+      <p>Installation at home by a technician. Free with every purifier you order from us. If you bought on Amazon or Flipkart, it is free with Edge and Edge Max, and ₹600 for other models. We'll call you to confirm your slot.</p>
     </div>
     <form id="installForm" onsubmit="submitInstall(event)">
       <div class="form-row">
@@ -599,10 +599,10 @@
   }
 
   // ── Submit: installation ──
-  // Free with this product? Aqua Flux bought on Amazon or Flipkart is not, as their pages say. The server decides the same way (installFree).
+  // Free with this product? Bought on Amazon or Flipkart, only Edge and Edge Max are, as the pages there say. The server decides the same way (installFree).
   function installIsFree() {
     var o = document.getElementById('inst-product').selectedOptions[0], from = document.getElementById('inst-purchased').value;
-    return !!(o && o.dataset.free) && !(o.value === 'knite-aqua-flux' && (!from || from === 'amazon' || from === 'flipkart'));
+    return !!(o && o.dataset.free) && !(!/^knite-edge/.test(o.value) && (!from || from === 'amazon' || from === 'flipkart'));
   }
   function installBtnLabel() {
     if (installIsFree()) return 'Book Free Installation →';

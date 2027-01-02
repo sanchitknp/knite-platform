@@ -647,7 +647,7 @@ async function adminUpdateOrder(req, res) {
         '91' + o.customer_phone,
         `✅ *Order ${o.order_number} delivered!*\n\n` +
         `Hope you love your new Knite purifier. Need it installed? Book a visit: https://knite.in/support\n` +
-        `Installation is free with Edge, Edge Max and Aqua Flux, and ₹500–700 by area for other models.\n\n` +
+        `Installation is free with every purifier you order from us.\n\n` +
         `— Team Knite`,
         { line: 'service' }
       ).catch(() => {});

@@ -85,7 +85,7 @@
       ? [s.max_input_tds ? s.max_input_tds.replace('Up to ', '').replace(' ppm', ' TDS') : 'Universal fit']
       : [s.total_stages, s.storage_tank ? s.storage_tank + ' Tank' : '', s.max_input_tds ? s.max_input_tds.replace('Up to ', '').replace(' ppm', ' TDS') : '', s.uv_sterilisation === 'In-tank UV' ? 'In-tank UV' : ''];
     var perk = isSpare(p) ? 'Ships from New Delhi'
-      : freeInstall(p) ? 'Free installation + service'
+      : freeInstall(p) ? (/^knite-edge/.test(p.slug) ? 'Free installation + service' : 'Free installation')
       : (s.filter_life ? s.filter_life + ' filter life' : 'Free pre-filter set');
     var rating = (p.review_count > 0 && p.rating_avg > 0)
       ? '<div class="product-rating"><span class="rating-num">★ ' + Number(p.rating_avg).toFixed(1) + ' (' + p.review_count + ')</span></div>' : '';

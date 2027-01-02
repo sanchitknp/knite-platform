@@ -242,7 +242,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 ### 28 December 2026 — No "Install app" message, and free installation only for Edge and Edge Max
 
 - `site.webmanifest` now has `"display": "browser"`, so Chrome no longer offers "Install app" to shoppers. Don't set it back to `standalone`.
-- Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. (Since 2 January 2027 also Aqua Flux, see below.) Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
+- Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. (Replaced on 2 January 2027: free with every purifier ordered from us, see the last entry. Before that also Aqua Flux, see below.) Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
 - Deployment: live on knite.in since 28 December 2026, evening (2 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/install-20261228/rollback.sh`.
 
 ### 28 December 2026 — Copy buttons and Shadowfax booking in Shop Orders
@@ -462,3 +462,11 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Shop Orders > View > "Edit delivery details": name, mobile numbers, house and street, area, pincode, city and state (`PATCH /api/admin/shop/orders/:id/delivery`). For customers who send a new address after ordering.
 - Not possible once a courier is booked, a tracking number is saved, or the order is shipped, delivered, cancelled or refunded: the parcel would still go to the old address. Cancel the booking first.
 - The customer is not told. The owner and the alerts mailbox get an email with the old and the new details. An invoice that already exists is not changed.
+
+### 2 January 2027 — Free installation with every purifier
+
+- Every purifier ordered from us (knite.in, phone, WhatsApp) has free installation: `products.specs.installation = 'Free'` on all 12. Service visits stay chargeable except for Edge and Edge Max.
+- Bought on Amazon or Flipkart, only Edge and Edge Max are free; the others stay ₹600 in the booking form, as the pages there say it is chargeable. `installFree` in `supportController.js` and `installIsFree` in `support.html` decide this the same way: change them together.
+- Product pictures: the "Need installation support?" picture said Rs. 500-700. Ours now say Free and have a QR code that works (it opens /support?flow=install): `https://knite.in/products/install/free-installation.webp` (Core, Flux, Prime, Shield) and `free-installation-aqua-flux.webp`. Amazon's own pictures were not changed. The site needs full links (`imagesOf` in `seoPages.js` skips others). If product pictures are ever copied from Amazon again, keep these two.
+- The "Free installation" filter on /shop was removed, because every purifier now has it.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/freeall-20270102/rollback.sh`.

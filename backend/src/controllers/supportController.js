@@ -28,9 +28,9 @@ const crypto = require('crypto');
 
 // Installation fee: ₹600 — same whether prepaid online via Cashfree or cash-on-delivery.
 const INSTALL_FEE = { online: 600, cod: 600 }; // ₹600 online / ₹600 cash-on-delivery
-// Free when the product says so (specs.installation = 'Free'). Aqua Flux from Amazon or Flipkart is not: their pages say it is chargeable.
+// Free when the product says so (specs.installation = 'Free'), which is every purifier. Bought on Amazon or Flipkart, only Edge and Edge Max are free: the other pages there say it is chargeable.
 async function installFree(slug, from) {
-  if (!slug || (slug === 'knite-aqua-flux' && ['', 'amazon', 'flipkart'].includes(String(from || '').toLowerCase()))) return false;
+  if (!slug || (!/^knite-edge/.test(slug) && ['', 'amazon', 'flipkart'].includes(String(from || '').toLowerCase()))) return false;
   return (await db.query(`SELECT specs->>'installation' = 'Free' AS free FROM products WHERE slug = $1`, [slug])).rows[0]?.free === true;
 }
 
