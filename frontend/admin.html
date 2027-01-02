@@ -376,6 +376,7 @@
   .rb:disabled, .btn:disabled { opacity: .65; cursor: default; }
   .modal-overlay { z-index: 1100; }
   .modal { width: min(660px, calc(100vw - 24px)); max-height: 86vh; }
+  #section-fast-leads .stc { flex-wrap: wrap; } .fl-x { flex: 0 0 100%; margin-top: 8px; font-size: 12px; }
   .de-f { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 6px 0; font-size: 14px; color: #9aa7b4; } .de-f .sel { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; } @media (max-width: 600px) { .de-f { grid-template-columns: 1fr; } }
   .so-all { width: 100%; padding: 13px 18px; font-size: 15px; margin-bottom: 10px; }
   .so-r { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; min-height: 48px; padding: 7px 0; border-top: 1px solid #1a3148; font-size: 14px; }
@@ -538,6 +539,7 @@
     <button class="nav-item" data-s="installations"><svg><use href="#i-tool"/></svg>Installations</button>
     <button class="nav-item" data-s="tickets"><svg><use href="#i-ticket"/></svg>Support Tickets</button>
     <button class="nav-item" data-s="nearest"><svg><use href="#i-pin"/></svg>Nearest Technicians</button>
+    <button class="nav-item" data-s="fast-leads"><svg><use href="#i-clock"/></svg>RO in 24 Hours</button>
     <button class="nav-item" data-s="partner-apps" data-g="technicians"><svg><use href="#i-people"/></svg>Technicians</button>
     <button class="nav-item" data-s="safety-claims"><svg><use href="#i-shield"/></svg>Safety Claims</button>
     <div class="nav-h">Website</div>
@@ -560,6 +562,7 @@
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></symbol>
   <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-3.9l-2.3 2.3 1.9 1.9 2.3-2.3a4 4 0 0 1-5.3 4.9L8 17.5A2.1 2.1 0 1 1 5 14.500l8.100-8z"/></symbol>
   <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17H4v-3a1.800 1.800 0 0 0 0-3.500zM14 7v10"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c4.500-4.700 6.800-8.300 6.800-11.200a6.800 6.800 0 0 0-13.600 0C5.200 12.700 7.500 16.300 12 21z"/><circle cx="12" cy="9.800" r="2.400"/></symbol>
@@ -682,6 +685,40 @@
     <div class="card">
       <div class="card-header"><span class="title" id="wl-count">Website Leads</span></div>
       <div class="card-body" id="websiteLeadsTable"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- RO IN 24 HOURS -->
+  <div class="section" id="section-fast-leads">
+    <div class="page-title">RO in 24 Hours</div>
+    <div class="page-subtitle">Customers from the 24-hour ad who wrote to us on WhatsApp. Region now: Mumbai. Take a customer with “Assign to me”.</div>
+    <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="flForm()">Add customer</button>
+      <button class="btn btn-secondary" onclick="loadFastLeads()">Refresh</button>
+      <select id="fl-region" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Region">
+        <option value="">All regions</option>
+        <option>Mumbai</option>
+      </select>
+      <select id="fl-filter" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Status">
+        <option value="active" selected>Active (new, contacted, confirmed)</option>
+        <option value="all">All statuses</option>
+        <option value="new">New</option>
+        <option value="contacted">Contacted</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="installed">Installed</option>
+        <option value="not_interested">Not interested</option>
+      </select>
+      <select id="fl-owner-filter" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Owner">
+        <option value="">All owners</option>
+        <option value="none">Nobody yet</option>
+        <option value="Anmol">Anmol</option>
+        <option value="Sanchit">Sanchit</option>
+      </select>
+      <label class="wi-check"><input type="checkbox" id="fl-test" autocomplete="off" onchange="loadFastLeads()"> Show tests</label>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="title" id="fl-count">Customers</span></div>
+      <div class="card-body" id="fastLeadsTable"><div class="loading">Loading...</div></div>
     </div>
   </div>
 
@@ -1198,6 +1235,7 @@ function renderSection(name) {
     reviews: loadReviews,
     'website-clicks': loadWebsiteClicks,
     'checkout-leads': loadCheckoutLeads,
+    'fast-leads': loadFastLeads,
     installations: loadInstallations,
     communications: loadCommunications,
     water: loadWater,
@@ -1342,9 +1380,9 @@ async function loadOverview() {
   const box = document.getElementById('ovTiles');
   if (!box.children.length) box.innerHTML = '<div class="loading">Loading...</div>';
   loadMetrics();
-  const [inst, tkt, claims, apps, leads, orders, jobs] = await Promise.all([
+  const [inst, tkt, claims, apps, leads, orders, jobs, fast] = await Promise.all([
     get('/api/admin/installations?status=active'), get('/api/admin/tickets?status=active'), get('/api/admin/safety-claims?status=pending'),
-    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=2000'), get('/api/admin/jobs'),
+    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=2000'), get('/api/admin/jobs'), get('/api/admin/fast-leads'),
   ]);
   const n = (rows, f) => rows.filter(f).length;
   const mine = _currentUser && _currentUser.owner;
@@ -1358,6 +1396,7 @@ async function loadOverview() {
   box.innerHTML =
     tile('installations', 'Open installations', inst, !inst || !inst.length ? 'All done' : noTech ? noTech + ' without a technician' : 'All have a technician', noTech) +
     tile('tickets', 'Open support tickets', open, !open || !open.length ? 'All done' : fresh ? fresh + ' not started' : 'All in progress', fresh) +
+    tile('fast-leads', 'RO in 24 hours', fast, !fast || !fast.length ? 'None waiting' : n(fast, x => !x.owner) ? n(fast, x => !x.owner) + ' not taken yet' : 'All taken', fast && n(fast, x => !x.owner)) +
     tile('safety-claims', 'Amazon claims to file', claims, !claims || !claims.length ? 'All filed' : left == null ? 'Photos have expired' : left <= 0 ? 'Photos expire today' : 'Photos expire in ' + left + (left === 1 ? ' day' : ' days'), left == null || left <= 7) +
     tile('partner-apps', 'New partner applications', apps, apps && apps.length ? 'Waiting for your approval' : 'None waiting', true) +
     tile('website-leads', 'New website leads', real, real && real.length ? 'Not contacted yet' : 'None waiting', true) +
@@ -1712,6 +1751,85 @@ async function updateCheckoutLead(id, status) {
   const r = await fetch(`${API}/api/admin/checkout-leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => ({}));
   showToast(r.ok ? 'Saved: ' + status.replace('_', ' ') : 'Not saved. Please try again.');
   loadCheckoutLeads();
+}
+
+// ── RO in 24 Hours ──
+const FL_REGIONS = ['Mumbai'];   // the same list as in fastLeadsController.js
+const FL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', confirmed: '#a78bfa', installed: '#34d399', not_interested: '#9aa7b4' };
+let _fl = [];
+async function loadFastLeads() {
+  const v = id => document.getElementById(id).value, box = document.getElementById('fastLeadsTable'), show = v('fl-filter'), owner = v('fl-owner-filter'), me = _currentUser && _currentUser.owner;
+  try {
+    const r = await fetch(`${API}/api/admin/fast-leads?show=${show}&region=${v('fl-region')}&owner=${owner}&test=${document.getElementById('fl-test').checked ? 1 : 0}`);
+    if (!r.ok) throw new Error('error ' + r.status);
+    const rows = _fl = await r.json(), open = wcKeep(box);
+    wcAdd('fast', rows);
+    document.getElementById('fl-count').textContent = `${show === 'active' ? 'Active customers' : 'Customers'} (${rows.length})`;
+    if (!rows.length) { box.innerHTML = owner === 'none' ? _noneActive('Every customer here has been taken.', 'fl-owner-filter', 'loadFastLeads', 'Show all owners') : owner ? _noneOwner(owner, 'fl-owner-filter', 'loadFastLeads') : '<div class="loading">No customers with this filter. Use “Add customer” when someone writes on WhatsApp.</div>'; return; }
+    box.innerHTML = `<table class="t2"><thead><tr><th>Added</th><th>Customer</th><th>Address</th><th>What they asked</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${rows.map(l => `<tr>
+      <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
+      <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name || 'No name yet')}</span><br>${_tel(l.phone)}<div class="lks" style="margin-top:4px"><a class="lk" href="https://wa.me/${_num91(l.phone)}" target="_blank" rel="noopener">WhatsApp</a><button class="lk" onclick="flForm('${l.id}')">Edit details</button></div></td>
+      <td style="max-width:280px">${_esc(l.place || 'No address yet')}<div class="mut">${_esc([l.region, l.pin].filter(Boolean).join(' '))}</div></td>
+      <td style="max-width:360px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')">${_esc(l.message || '–')}</div></td>
+      ${wcTd('fast-' + l.id)}
+      ${_statusCell(l, 'setFastStatus', Object.keys(FL_STATUS_COLORS), FL_STATUS_COLORS, 'setFastOwner').replace(/<\/td>$/, '')}${!l.owner && me ? `<div class="fl-x"><button class="rb pri" onclick="flSave('${l.id}', { take: true }, 'Assigned to you')">Assign to me</button></div>` : ''}${flDue(l)}</td>
+    </tr>
+    ${wcRow('fast-' + l.id)}`).join('')}</tbody></table>`;
+    wcBack(open);
+  } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
+}
+// The promise: installed within 24 hours of the customer saying yes
+function flDue(l) {
+  if (l.status !== 'confirmed' || !l.confirmed_at) return '';
+  const end = new Date(l.confirmed_at).getTime() + 864e5, late = Date.now() > end;
+  return `<div class="fl-x" style="color:${late ? '#ffb3bb' : '#ffcc80'}">${late ? 'Late. Was due' : 'Install by'} ${_when(end)}</div>`;
+}
+async function flSave(id, body, done) {
+  const r = await fetch(`${API}/api/admin/fast-leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null), d = r ? await r.json().catch(() => ({})) : {};
+  showToast(r && r.ok ? done : d.error || 'Not saved. Please try again.');
+  loadFastLeads();
+}
+function setFastStatus(id, status) {
+  if (!status) return;
+  const show = document.getElementById('fl-filter').value, stays = show === 'all' || (show === 'active' ? ['new', 'contacted', 'confirmed'].includes(status) : show === status);
+  if (!stays && wcUnsaved('fast-' + id)) return loadFastLeads();
+  flSave(id, { status }, 'Saved: ' + status.replace('_', ' '));
+}
+function setFastOwner(id, owner) {
+  const f = document.getElementById('fl-owner-filter').value;
+  if (!owner || (f && f !== owner && wcUnsaved('fast-' + id))) return loadFastLeads();
+  flSave(id, { owner }, 'Owner: ' + owner);
+}
+// Add a customer, or change the details of one
+function flForm(id) {
+  const l = id ? _fl.find(x => x.id === id) : {};
+  if (!l) return;
+  const f = (k, label, more = '') => `<label class="de-f"><span>${label}</span><input class="sel" name="${k}" autocomplete="off" value="${_esc(l[k] || '')}" ${more}></label>`;
+  const area = (k, label, rows, max) => `<label class="de-f"><span>${label}</span><textarea class="sel" name="${k}" rows="${rows}" maxlength="${max}">${_esc(l[k] || '')}</textarea></label>`;
+  showModal(id ? 'Customer details' : 'Add a customer from WhatsApp', `<form id="flForm" novalidate>
+      ${f('phone', 'Mobile number', 'inputmode="tel" maxlength="20"')}
+      ${f('name', 'Name (optional)', 'maxlength="100"')}
+      ${area('place', 'Area or full address (optional)', 2, 400)}
+      ${f('pin', 'Pincode (optional)', 'inputmode="numeric" maxlength="6"')}
+      <label class="de-f"><span>Region</span><select class="sel" name="region" autocomplete="off">${FL_REGIONS.map(r => `<option${r === l.region ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+      ${area('message', 'What they asked (optional)', 3, 1000)}
+      <div id="flMsg" role="status"></div>
+      <div class="so-act"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button" onclick="hideModal()">Cancel</button></div>
+    </form>`);
+  const form = document.getElementById('flForm');
+  if (!id) form.elements.phone.focus();
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = form.querySelector('[type=submit]'), m = document.getElementById('flMsg');
+    b.disabled = true; b.textContent = 'Saving...';
+    try {
+      const r = await fetch(`${API}/api/admin/fast-leads${id ? '/' + id : ''}`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Not saved. Please try again.');
+      showToast(id ? 'Details saved' : 'Customer added');
+      if (form.isConnected) hideModal();
+      loadFastLeads();
+    } catch (err) { m.className = 'so-note bad'; m.textContent = err.message; b.disabled = false; b.textContent = 'Save'; }
+  });
 }
 
 // ── Partner Applications (technician onboarding review) ──

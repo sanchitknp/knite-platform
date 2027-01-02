@@ -337,6 +337,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
 
+### 2 January 2027 — RO in 24 Hours (admin page)
+
+- Admin > RO in 24 Hours lists the customers who wrote on WhatsApp after the 24-hour ad: number, address, what they asked, comments, status, owner. Table `fast_leads`, code `fastLeadsController.js`. Region is Mumbai only for now: a new one goes in `REGIONS` there, in `FL_REGIONS` and in the filter in `admin.html`.
+- Admins add the customers ("Add customer"). The WhatsApp number runs in the WhatsApp Business app and is not connected to the site, so nothing arrives by itself.
+- A new customer belongs to nobody: both owners get the email, and one takes it with "Assign to me" (the second one is told who has it). "Confirmed" starts the 24 hours and shows "Install by".
+- Customers' details are entered in the admin, never in this public repository.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/fastleads-20270102/rollback.sh`. The table stays.
+
 ### 2 January 2027 — Aqua Flux is rated up to 3000 TDS
 
 - Changed from 2000 on the owner's word, to match the Mumbai ad: product text and `specs.max_input_tds`, the model line, FAQ, /find, five blog posts and the limit used for technicians' readings (`limitFor`). /find still suggests Core or Flux first for water above 2000 TDS.

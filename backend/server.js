@@ -26,6 +26,7 @@ const insights = require('./src/controllers/insightsController');
 const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
 const courier = require('./src/controllers/courierController');
+const fastLeads = require('./src/controllers/fastLeadsController');
 const callback      = require('./src/controllers/callbackController');
 const leadComments  = require('./src/controllers/leadCommentsController');
 const wlComments    = leadComments('website_leads');
@@ -559,6 +560,13 @@ app.get('/api/admin/insights/landing', insightsReports.landing);
 app.get('/api/admin/reviews', reviews.adminList);
 app.patch('/api/admin/reviews/:id', reviews.adminUpdate);
 app.post('/api/admin/installations/:id/review-link', reviews.adminLink);
+// RO in 24 hours (Admin > RO in 24 Hours)
+app.get   ('/api/admin/fast-leads',              fastLeads.list);
+app.post  ('/api/admin/fast-leads',              fastLeads.add);
+app.patch ('/api/admin/fast-leads/:id',          fastLeads.update);
+app.post  ('/api/admin/fast-leads/:id/comments', fastLeads.comments.add);
+app.patch ('/api/admin/fast-lead-comments/:id',  fastLeads.comments.edit);
+app.delete('/api/admin/fast-lead-comments/:id',  fastLeads.comments.remove);
 app.get('/api/admin/checkout-leads', checkoutLeads.adminList);
 app.patch('/api/admin/checkout-leads/:id', checkoutLeads.adminUpdate);
 app.post('/api/admin/checkout-leads/:id/comments', requireAdmin, checkoutLeads.comments.add);
@@ -1114,6 +1122,10 @@ async function start() {
   catch (err) { console.error('[SCHEMA_MIGRATE] shop_orders.owner:', err.message); }
   try { await courier.ensureSchema(); courier.start(); }
   catch (err) { console.error('[SCHEMA_MIGRATE] courier_bookings:', err.message); }
+
+  // RO in 24 hours (Admin > RO in 24 Hours)
+  try { await fastLeads.ensureSchema(); }
+  catch (err) { console.error('[SCHEMA_MIGRATE] fast_leads:', err.message); }
 
   // Unfinished checkouts (Admin > Unfinished Checkouts)
   try { await checkoutLeads.ensureSchema(); }

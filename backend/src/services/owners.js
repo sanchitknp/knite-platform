@@ -39,16 +39,18 @@ const TYPES = {
     sql: `SELECT o.*, o.customer_name AS name, o.customer_phone AS phone, c.state AS courier_state, c.status_text AS courier_text FROM shop_orders o
             LEFT JOIN LATERAL (SELECT state, status_text FROM courier_bookings WHERE order_id = o.id ORDER BY id DESC LIMIT 1) c ON true WHERE o.id::text = $1` },
   website:  { path: 'website-leads', label: (x) => `Website lead ${x.id}`, tab: 'website-leads', sql: 'SELECT * FROM website_leads WHERE id::text = $1' },
+  fast:     { path: 'fast-leads', label: (x) => `RO in 24 hours lead ${x.id}`, tab: 'fast-leads', sql: 'SELECT * FROM fast_leads WHERE id::text = $1' },
   checkout: { path: 'checkout-leads', label: (x) => `Unfinished checkout ${x.id}`, tab: 'checkout-leads', sql: 'SELECT * FROM checkout_leads WHERE id::text = $1' },
 };
 const load = async (type, id) => (await db.query(TYPES[type].sql, [String(id)])).rows[0] || null;
 const testMark = (x) => (x.test || /^\s*test\b/i.test(x.name || '') ? 'TEST: ' : '');
 const footer = (type) => `\nAdmin: https://knite.in/admin.html#${TYPES[type].tab}`;
-const who = (x) => `${oneLine(x.name)} · +91${String(x.phone || '').replace(/\D/g, '').slice(-10)}`;
+const who = (x) => `${oneLine(x.name) || 'No name yet'} · +91${String(x.phone || '').replace(/\D/g, '').slice(-10)}`;
 
 /** Emails about a new lead, checkout, installation or ticket. `lines`: first the title, then the details. Returns at once and never throws. */
 function alertOwned(type, x, [title, ...lines]) {
-  ownerAlert([title, `For ${x.owner || 'nobody yet'}`, ...lines.filter(Boolean), footer(type)].join('\n'), mailTo(x.owner));
+  // Nobody's yet: every owner gets it, so that one of them can take it
+  ownerAlert([title, `For ${x.owner || 'nobody yet'}`, ...lines.filter(Boolean), footer(type)].join('\n'), x.owner ? mailTo(x.owner) : mailTo(...OWNERS));
 }
 
 // Email only: these are many, and WhatsApp is for new things
@@ -95,7 +97,7 @@ async function ensureSchema() {
 const SHOW = {
   status: ['Status', say], payment_status: ['Payment', say], payment_method: ['Payment method', (v) => (v === 'cod' ? 'Cash on delivery' : say(v))], owner: ['Owner'], priority: ['Priority', say], product_name: ['Product'], assigned_tech_name: ['Technician'], assigned_tech_phone: ['Technician’s number'],
   tracking_number: ['Tracking number'], shipping_carrier: ['Courier company'], courier_state: ['Courier booking', say], courier_text: ['Courier status'], refund_amount: ['Refunded', rupees],
-  installation_charge: ['Installation charge', rupees], visit_charge: ['Visit charge', rupees], admin_notes: ['Note'], notes: ['Note'], tech_lang: ['Technician’s language'], cust_lang: ['Customer’s language'],
+  installation_charge: ['Installation charge', rupees], visit_charge: ['Visit charge', rupees], admin_notes: ['Note'], notes: ['Note'], region: ['Region'], place: ['Address'], pin: ['Pincode'], message: ['Request'], tech_lang: ['Technician’s language'], cust_lang: ['Customer’s language'],
 };
 const MARK = { invoice_sent_at: 'Invoice sent to the customer', invoice_generated_at: 'Invoice made', notified_at: 'Customer told about the technician on WhatsApp', status_asked_at: 'Customer asked for the status on WhatsApp', review_sent_at: 'Review request sent on WhatsApp', site_review_sent_at: 'knite.in review link sent on WhatsApp' };
 const same = (a, b) => String(a ?? '') === String(b ?? '');
@@ -123,7 +125,7 @@ async function target(req) {
   const p = req.path.split('/').filter(Boolean), b = req.body || {}, M = req.method;
   if (PATHS[p[0]] && p[1]) return { type: PATHS[p[0]], id: p[1], action: p[2] || '' };
   if (p[0] === 'shop' && p[1] === 'orders' && p[2]) return { type: 'order', id: p[2], action: p[3] || '' };
-  const c = /^(website|checkout)-lead-comments$/.exec(p[0]);
+  const c = /^(website|checkout|fast)-lead-comments$/.exec(p[0]);
   if (c && p[1]) { const r = await one(`SELECT lead_id, comment FROM ${c[1]}_lead_comments WHERE id::text = $1`, p[1]); return r && { type: c[1], id: r.lead_id, action: 'comment', old: r.comment }; }
   if (p[0] === 'payments') {
     if (M === 'POST') return b.entity_id && { type: entity(b.entity_type), id: b.entity_id, action: 'payment' };
