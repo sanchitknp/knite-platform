@@ -7,9 +7,6 @@ const DEV = process.env.NODE_ENV === 'development';
 const TOKEN = (process.env.SHADOWFAX_TOKEN || '').trim();
 const BASE = (DEV && process.env.SHADOWFAX_BASE) || (MODE === 'production' ? 'https://dale.shadowfax.in/api' : 'https://dale.staging.shadowfax.in/api');
 
-// Every parcel is booked and priced with this weight
-const WEIGHT_KG = 8;
-
 const connected = () => !!TOKEN && (MODE === 'production' || DEV);
 
 // "errors" comes as text, a list, or an object of lists
@@ -45,9 +42,9 @@ async function serviceFor(pincode) {
   return s.includes('Regular') ? 'Regular' : s.includes('Surface') ? 'Surface' : null;
 }
 
-// Price in rupees with GST, for WEIGHT_KG (this address takes kg). null when Shadowfax gives none.
-async function rate(from, to) {
-  const j = await call('POST', '/v1/clients/rate_calculator/', { origin_pincode: Number(from), destination_pincode: Number(to), weight: WEIGHT_KG, service: 'forward' });
+// Price in rupees with GST, for a parcel of kg (this address takes kg). null when Shadowfax gives none.
+async function rate(from, to, kg) {
+  const j = await call('POST', '/v1/clients/rate_calculator/', { origin_pincode: Number(from), destination_pincode: Number(to), weight: kg, service: 'forward' });
   return j.shipping_rate == null ? null : Math.round((Number(j.shipping_rate) + Number(j.gst || 0)) * 100) / 100;
 }
 
@@ -73,4 +70,4 @@ async function labelUrl(awb) {
   return u;
 }
 
-module.exports = { MODE, WEIGHT_KG, connected, serviceFor, rate, placeOrder, track, trackMany, cancel, labelUrl };
+module.exports = { MODE, connected, serviceFor, rate, placeOrder, track, trackMany, cancel, labelUrl };

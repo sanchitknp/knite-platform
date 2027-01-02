@@ -104,7 +104,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 
 - Admin > Shop Orders > View > Courier: book, open the label, refresh, cancel. Code: `courierController.js`, `shadowfaxService.js`. Tables: `courier_bookings`, `courier_pickup` (the pickup address, entered in the admin panel).
 - Server `.env`: `SHADOWFAX_TOKEN` (production token from Shadowfax 360 > Integrations) and `SHADOWFAX_MODE=production`. Without both the live site shows "not connected". The testing system is only used with `NODE_ENV=development`, so real customers' details never go there. On a Mac, `run-local.js` reads the testing token from `~/.knite-local/shadowfax-testing-token.txt`.
-- Every parcel is booked as 8 kg, whatever is in it: `WEIGHT_KG` in `shadowfaxService.js`. The booking takes grams (`actual_weight: 8000`), the price check takes kg (`weight: 8`). The full address with the pincode goes in the address line, because Shadowfax has changed a pincode by itself before; the panel warns when its pincode differs.
+- The admin types the weight of the packed parcel for every booking (0.1 to 50 kg). There is no default: without a weight the booking is refused. It is kept in `courier_bookings.weight_kg` and shown in the order window. Shadowfax's booking takes grams (`actual_weight`), its price check takes kg (`weight`). The full address with the pincode goes in the address line, because Shadowfax has changed a pincode by itself before; the panel warns when its pincode differs.
 - Double bookings: a unique index allows one open booking per order. Shadowfax only recognises a repeated reference for 5 minutes, so a booking without a clear answer stays "unsure" until an admin has looked on their website.
 - A parcel booked by hand on the Shadowfax website is linked with its tracking number ("Already booked" or "Get parcel details from Shadowfax"). If its order ID there doesn't start with our order number, the admin has to confirm it; another order's number is refused.
 - Shadowfax also sends statuses that its documentation leaves out, such as `cancelled_by_seller`. Any status starting with `cancel` ends the booking and frees the order.
@@ -336,6 +336,11 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Google Cloud > Monitoring > Uptime checks: "knite.in website" opens `https://knite.in/api/health` (website and database) every 5 minutes from several continents. The alert policy "knite.in is down" emails axios.enterprise26@gmail.com when it fails for 5 minutes, and again when it works.
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
+
+### 2 January 2027 — The weight is asked for every Shadowfax parcel
+
+- Replaces the fixed 8 kg below. Admin > Shop Orders > View > Courier has an empty weight box; the price appears for the typed weight, and "Book Shadowfax" needs it. `WEIGHT_KG` is gone.
+- Validation: on a temporary database with a stand-in for Shadowfax, on computer and mobile. Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/weight-20270102/rollback.sh`.
 
 ### 1 January 2027 — Shadowfax parcels are booked as 8 kg
 

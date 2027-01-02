@@ -19,6 +19,7 @@ async function ensureSchema() {
     cod_amount NUMERIC(10,2) NOT NULL, pincode TEXT, courier_pincode TEXT, courier_city TEXT,
     status TEXT, status_text TEXT, expected_at TIMESTAMPTZ, error TEXT, booked_by TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  await db.query('ALTER TABLE courier_bookings ADD COLUMN IF NOT EXISTS weight_kg NUMERIC(6,2)');   // empty: linked by hand, or booked before we asked
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_courier_open ON courier_bookings (order_id) WHERE state IN ${OPEN}`);
   await db.query(`CREATE TABLE IF NOT EXISTS courier_pickup (id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1), name TEXT NOT NULL, phone TEXT NOT NULL,
     address TEXT NOT NULL, city TEXT NOT NULL, pincode TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
@@ -27,6 +28,10 @@ async function ensureSchema() {
 
 // Our own address, as saved in the Shadowfax account under "Axios Enterprise LLP". Used until someone changes it in the panel.
 const HOME = { name: 'Axios Enterprise LLP', phone: '9196068335', address: 'J R ROYAL Public School, 34/3 Police Station Road, Jaunapur', city: 'New Delhi', pincode: '110047' };
+
+const MAX_KG = 50;
+// The weight the admin typed, in kg with up to 2 decimals, or null. There is no usual weight: every booking has to say it.
+const weight = (v) => { const t = String(v ?? '').trim(), n = /^\d{1,3}(\.\d{1,2})?$/.test(t) ? Number(t) : 0; return n >= 0.1 && n <= MAX_KG ? n : null; };
 
 const fail = (code, error) => Object.assign(new Error(error), { code });
 // Every handler answers errors as { error }, in words the admin panel can show
@@ -51,7 +56,7 @@ const lastBooking = async (id) => {
 };
 const isOpen = (b) => !!b && ['booking', 'booked', 'unsure'].includes(b.state);
 const show = (b) => b && {
-  awb: b.awb, ref: b.ref, state: b.state, status: b.status, status_text: b.status_text, expected_at: b.expected_at, error: b.error, created_at: b.created_at, booked_by: b.booked_by, cod_amount: Number(b.cod_amount),
+  awb: b.awb, ref: b.ref, state: b.state, status: b.status, status_text: b.status_text, expected_at: b.expected_at, error: b.error, created_at: b.created_at, booked_by: b.booked_by, weight_kg: b.weight_kg == null ? null : Number(b.weight_kg), cod_amount: Number(b.cod_amount),
   pincode: b.pincode, courier_pincode: b.courier_pincode, courier_city: b.courier_city, pincode_changed: !!b.courier_pincode && b.courier_pincode !== b.pincode,
   before_pickup: b.state === 'booked' && BEFORE_PICKUP.includes(b.status || 'new'), ended: ENDED.includes(b.status) || isCancelled(b.status),
 };
@@ -109,12 +114,12 @@ const saveDelivery = wrap(async (req) => {
   return { ok: true, invoice: !!o.invoice_number };
 });
 
-// Shown before booking. Nothing is booked or charged here.
+// Shown before booking: does Shadowfax go there and, once a weight is typed (?kg=), the price. Nothing is booked or charged here.
 const quote = wrap(async (req) => {
-  const o = await getOrder(req.params.id), p = await getPickup(), pin = (o.shipping_address || {}).pincode;
+  const o = await getOrder(req.params.id), p = await getPickup(), pin = (o.shipping_address || {}).pincode, kg = weight(req.query.kg);
   if (!p) throw fail(400, 'Add the pickup address first');
-  const [service, price] = await Promise.all([sfx.serviceFor(pin), sfx.rate(p.pincode, pin).catch(() => null)]);
-  return { delivers: !!service, price, kg: sfx.WEIGHT_KG };
+  const [service, price] = await Promise.all([sfx.serviceFor(pin), kg && sfx.rate(p.pincode, pin, kg).catch(() => null)]);
+  return { delivers: !!service, price, kg };
 });
 
 const setOrder = (id, body) => new Promise((done) => {
@@ -153,6 +158,8 @@ async function accept(b, d) {
 
 const book = wrap(async (req) => {
   if (!sfx.connected()) throw fail(400, 'Shadowfax is not connected');
+  const kg = weight(req.body?.weight_kg);
+  if (!kg) throw fail(400, `Enter the weight of the packed parcel, from 0.1 to ${MAX_KG} kg`);
   const o = await getOrder(req.params.id), p = await getPickup();
   if (!p) throw fail(400, 'Add the pickup address first');
   const why = blocked(o, await lastBooking(o.id));
@@ -164,15 +171,15 @@ const book = wrap(async (req) => {
 
   // Shadowfax makes a second parcel for a repeated reference after 5 minutes, so the row below is what stops a double booking
   const n = (await db.query('SELECT COUNT(*)::int AS n FROM courier_bookings WHERE order_id = $1', [o.id])).rows[0].n;
-  const ins = await db.query(`INSERT INTO courier_bookings (order_id, mode, ref, state, cod_amount, pincode, booked_by) VALUES ($1, $2, $3, 'booking', $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *`,
-    [o.id, sfx.MODE, o.order_number + (n ? '-' + (n + 1) : ''), cod, a.pincode, req.adminUser?.username || null]);
+  const ins = await db.query(`INSERT INTO courier_bookings (order_id, mode, ref, state, cod_amount, pincode, booked_by, weight_kg) VALUES ($1, $2, $3, 'booking', $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING *`,
+    [o.id, sfx.MODE, o.order_number + (n ? '-' + (n + 1) : ''), cod, a.pincode, req.adminUser?.username || null, kg]);
   if (!ins.rowCount) throw fail(409, 'This order is already being booked');
   const b = ins.rows[0];
 
   const mine = { name: p.name, contact: p.phone, address_line_1: p.address, city: p.city, pincode: Number(p.pincode) };
   const body = {
     // actual_weight is in grams
-    order_details: { client_order_id: b.ref, product_value: Number(o.total_amount), total_amount: Number(o.total_amount), payment_mode: cod ? 'cod' : 'prepaid', cod_amount: cod, actual_weight: sfx.WEIGHT_KG * 1000, order_service: service },
+    order_details: { client_order_id: b.ref, product_value: Number(o.total_amount), total_amount: Number(o.total_amount), payment_mode: cod ? 'cod' : 'prepaid', cod_amount: cod, actual_weight: Math.round(kg * 1000), order_service: service },
     customer_details: {
       name: o.customer_name.slice(0, 100), contact: o.customer_phone, ...(o.alt_phone && { alternate_contact: o.alt_phone }),
       address_line_1: [a.line1, a.line2, a.city, a.state, 'PIN ' + a.pincode].filter(Boolean).join(', '), city: a.city.slice(0, 50), state: (a.state || '').slice(0, 40), pincode: Number(a.pincode),

@@ -4900,6 +4900,7 @@ function courierDraw() {
       ${copy('Tracking number', b.awb, _esc(b.awb) + ' <i>Shadowfax</i>')}
       ${line('Parcel', _esc(courierWords(b.status, b.status_text)[0]))}
       ${b.ended ? '' : line('Expected delivery', date)}
+      ${line('Weight', b.weight_kg && b.weight_kg + ' kg')}
       ${line('Cash to collect', (b.cod_amount ? _rs(b.cod_amount) : 'None') + (b.cod_amount === s.collect ? '' : ` <span class="so-bad">The order says ${s.collect ? _rs(s.collect) : 'paid online'}</span>`))}
       <div class="so-act">${b.before_pickup ? `<a class="btn btn-primary" href="${API}/api/admin/shop/orders/${id}/courier/label" target="_blank" rel="noopener">Open label</a>` : ''}
         ${b.ended ? '' : `<button class="btn btn-secondary" onclick="courierDo(this, 'refresh', null, 'Checking…')">Refresh</button>`}
@@ -4915,15 +4916,29 @@ function courierDraw() {
   if (s.blocked) return _sfxBox(last + (manual || `<div class="so-note">${_esc(s.blocked)}.</div>`)
     + (s.connected && /^SF/i.test(o.tracking_number || '') && o.status !== 'cancelled' ? `<div class="so-act"><button class="btn btn-secondary" onclick="courierDo(this, 'link', { awb: _sfx.o.tracking_number }, 'Checking…', s => s.booking.state === 'booked' ? 'Parcel details added' : 'That parcel is cancelled')">Get parcel details from Shadowfax</button></div>${msg}` : ''));
   if (!s.connected) return _sfxBox('<div class="so-note">Shadowfax is not connected yet.</div>');
-  // One click books it: the customer's details come from the order, and the pickup address is always ours
+  // The customer's details come from the order and the pickup address is always ours. Only the weight is asked, for every parcel.
   const p = s.pickup;
   if (!p) return courierPickup();
-  _sfxBox(`${test}${last}<div class="so-act"><button class="btn btn-primary" id="sfxGo" onclick="courierDo(this, 'book', {}, 'Booking…', s => s.booking.state === 'booked' ? 'Booked: ' + s.booking.awb : s.booking.state === 'failed' ? 'Not booked' : 'No clear answer from Shadowfax')">Book Shadowfax</button>
+  _sfxBox(`${test}${last}<div class="so-f"><label class="w" style="max-width:320px">Weight of the packed parcel, in kg<input id="sfxKg" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="For example 7.5" value="${_esc(_sfx.kg || '')}" oninput="courierKg(this)" onkeydown="if (event.key === 'Enter') document.getElementById('sfxGo').click()"></label></div>
+    <div class="so-act"><button class="btn btn-primary" id="sfxGo" onclick="courierBook(this)">Book Shadowfax</button>
     <button class="btn btn-secondary" onclick="courierHand()">Already booked</button></div>${msg}
     ${line('Cash to collect', s.collect ? _rs(s.collect) + ' <i>Call the customer to confirm first</i>' : 'None, paid online')}
     ${line('Courier charge', '<span id="sfxRate">Checking…</span>')}
     <div class="so-r"><span>Pick up from</span><b>${_esc(p.name)}, ${_esc(p.phone)}<br>${_esc(p.address)}, ${_esc(p.city)} - ${_esc(p.pincode)}</b><button class="rb" onclick="courierPickup()">Change</button></div>`);
   courierPrice();
+}
+// Typed weight in kg, or 0 when it can't be right
+const _sfxKg = () => { const t = String(_sfx.kg || '').trim().replace(',', '.'), n = /^\d{1,3}(\.\d{1,2})?$/.test(t) ? Number(t) : 0; return n >= 0.1 && n <= 50 ? n : 0; };
+let _sfxWait;
+function courierKg(el) {
+  _sfx.kg = el.value; const n = document.getElementById('sfxMsg'); if (n) { n.className = ''; n.textContent = ''; }
+  clearTimeout(_sfxWait); _sfxWait = setTimeout(courierPrice, 500);
+}
+function courierBook(btn) {
+  const kg = _sfxKg();
+  if (!kg) { const n = document.getElementById('sfxMsg'); n.className = 'so-note bad'; n.textContent = 'Enter the weight of the packed parcel, from 0.1 to 50 kg.'; return document.getElementById('sfxKg').focus(); }
+  const me = _sfx;   // a booked parcel's weight is not used again
+  courierDo(btn, 'book', { weight_kg: kg }, 'Booking…', s => s.booking.state === 'booked' ? (me.kg = '', 'Booked: ' + s.booking.awb) : s.booking.state === 'failed' ? 'Not booked' : 'No clear answer from Shadowfax');
 }
 function courierPickup() {
   const p = _sfx.s.pickup || {}, f = (k, l, extra = '') => `<label>${l}<input id="pk-${k}" value="${_esc(p[k] || '')}" ${extra}></label>`;
@@ -4941,11 +4956,14 @@ async function courierSavePickup(btn) {
 }
 // The charge, shown under the button. Booking doesn't wait for it.
 async function courierPrice() {
-  const me = _sfx, put = (html, stop) => { const r = document.getElementById('sfxRate'), g = document.getElementById('sfxGo'); if (_sfx !== me || !r || !g) return; r.innerHTML = html; if (stop) g.disabled = true; };
+  const me = _sfx; if (!me || !document.getElementById('sfxRate')) return;
+  const kg = _sfxKg(), put = (html, stop) => { const r = document.getElementById('sfxRate'), g = document.getElementById('sfxGo'); if (_sfx !== me || _sfxKg() !== kg || !r || !g) return; r.innerHTML = html; if (stop) g.disabled = true; };
   try {
-    const q = me.q || (me.q = await courierCall(`orders/${me.id}/courier/quote`));
+    put('Checking…');
+    const all = me.q || (me.q = {}), q = all[kg] || (all[kg] = await courierCall(`orders/${me.id}/courier/quote${kg ? '?kg=' + kg : ''}`));
     if (!q.delivers) return put('<span class="so-bad">Shadowfax does not deliver to this pincode</span>', true);
-    put(q.price == null ? 'Shadowfax gave no price' : `About ${_rs(q.price)} <i>for ${q.kg || 1} kg. It can change after they weigh the parcel.</i>`);
+    if (!kg) return put('Enter the weight to see it');
+    put(q.price == null ? 'Shadowfax gave no price' : `About ${_rs(q.price)} <i>for ${kg} kg. It can change after they weigh the parcel.</i>`);
   } catch (e) { put('Could not check: ' + _esc(e.message)); }
 }
 // Booked on the Shadowfax website: only the tracking number is needed
