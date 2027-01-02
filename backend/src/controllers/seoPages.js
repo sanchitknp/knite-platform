@@ -87,7 +87,7 @@ const FAMILIES = [
     v: [['knite-core', 'Black', '#1c1e21']] },
   { key: 'flux', name: 'Flux', line: 'Set the taste with a TDS controller', best: 'Choosing your own taste', photo: 'kitchen-flux',
     v: [['knite-flux', 'Black', '#1c1e21'], ['knite-flux-white', 'White', '#ffffff']] },
-  { key: 'aqua-flux', name: 'Aqua Flux', line: 'Largest tank, for up to 2000 TDS', best: 'Lowest price, largest tank', photo: 'kitchen-aqua-flux',
+  { key: 'aqua-flux', name: 'Aqua Flux', line: 'Largest tank, for up to 3000 TDS', best: 'Lowest price, largest tank', photo: 'kitchen-aqua-flux',
     v: [['knite-aqua-flux', 'White', '#ffffff']] },
 ];
 // Colour pairs share a specification, so each colour needs its own wording or Google treats the two pages as duplicates.

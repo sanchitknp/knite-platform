@@ -337,6 +337,12 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
 
+### 2 January 2027 — Aqua Flux is rated up to 3000 TDS
+
+- Changed from 2000 on the owner's word, to match the Mumbai ad: product text and `specs.max_input_tds`, the model line, FAQ, /find, five blog posts and the limit used for technicians' readings (`limitFor`). /find still suggests Core or Flux first for water above 2000 TDS.
+- The 80 GPD service kit still says up to 2000 TDS, and so did the Amazon listing on this day.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/tds3000-20270102/rollback.sh`.
+
 ### 2 January 2027 — Free installation with Aqua Flux
 
 - Aqua Flux ordered from us (knite.in, phone, WhatsApp) has free installation. Service visits stay chargeable. Bought on Amazon or Flipkart it is not free, as their pages say: change `installFree` in `supportController.js` and `installIsFree` in `support.html` together if that changes.

@@ -160,7 +160,7 @@ const placeOfRequest = async q => {
   const la = num(q.latitude), lo = num(q.longitude);
   return la && lo && la > 6 && la < 38 && lo > 68 && lo < 98 ? { lat: la, lng: lo, approx: false } : placeOf(q.pincode);
 };
-const limitFor = product => /aqua\s*flux/i.test(product || '') ? 2000 : 3000;     // highest TDS each purifier is rated for
+const limitFor = () => 3000;     // highest TDS the purifiers are rated for: the same for every model
 
 // What the numbers mean for the technician. level: ok | look | stop
 function advice(tdsIn, tdsOut, product) {
