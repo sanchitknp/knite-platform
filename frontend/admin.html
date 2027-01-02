@@ -385,6 +385,15 @@
   .so-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .so-f label { font-size: 13px; color: #9aa7b4; display: grid; gap: 5px; } .so-f .w { grid-column: 1 / -1; }
   .so-f input, .so-f textarea { background: #0a1e30; border: 1px solid #2a4a6c; border-radius: 8px; color: #fff; font: inherit; font-size: 16px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
   .so-r .rb { min-width: 74px; } .so-h { font-size: 15px; color: #fff; margin: 20px 0 8px; }
+  /* The height is kept free while it loads, so that the courier buttons under it don't move */
+  .so-nt { min-height: 110px; align-items: start; align-content: start; padding-top: 12px; } .so-nt b { line-height: 1.55; } .so-nt i, .so-tn i { margin-left: 0; }
+  .so-nt .clamp, .so-tn .clamp { display: block; max-width: 100%; }
+  .so-tl { background: #0a1e30; border-radius: 8px; padding: 2px 14px 12px; margin: 0 0 12px; }
+  .so-tn { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 2px 14px; padding: 11px 0; border-top: 1px solid #1a3148; font-size: 14px; line-height: 1.5; color: #fff; }
+  .so-tn:first-child { border-top: 0; } .so-tn > strong { font-variant-numeric: tabular-nums; white-space: nowrap; } .so-tn i { font-style: normal; font-size: 13px; color: #9aa7b4; } .so-tn i.as-ok, .so-nt i.nr-ok { color: #4dd0a6; } .so-nt i { display: block; }
+  .so-nb { display: grid; gap: 8px; } .so-nb .rb { min-width: 128px; } .so-tn > div { min-width: 0; overflow-wrap: anywhere; }
+  .so-tn .so-tp { text-align: right; }
+  @media (max-width: 600px) { .so-nt { min-height: 192px; } .so-r .so-nb { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; margin-top: 8px; } .so-r .so-nb .rb { grid-column: auto; grid-row: auto; } .so-tn { grid-template-columns: 62px minmax(0, 1fr); } .so-tn .so-tp { grid-column: 2; text-align: left; } .so-tp br { display: none; } .so-tp .lk { margin-left: 12px; } }
   @media (max-width: 600px) { .so-r { grid-template-columns: minmax(0, 1fr) auto; } .so-r > span { grid-column: 1; font-size: 12px; } .so-r b { grid-column: 1; } .so-r .rb { grid-column: 2; grid-row: 1 / span 2; } }
 
   @media (min-width: 821px) and (max-width: 1400px) {
@@ -3852,7 +3861,7 @@ const COV_STEPS = [15, 40];
 let _covBusy = '', _covText = ''; const _covDone = {};
 function covSay(text) {
   _covText = text;
-  for (const [m, b] of [['asCovMsg', 'asCovBtn'], ['nearCovMsg', 'nearCovBtn']]) {
+  for (const [m, b] of [['asCovMsg', 'asCovBtn'], ['nearCovMsg', 'nearCovBtn'], ['soCovMsg', 'soCovBtn']]) {
     const msg = document.getElementById(m), btn = document.getElementById(b);
     if (!msg || msg.dataset.k !== _covBusy) continue;   // only the window or place this search belongs to
     msg.textContent = text; if (btn) { btn.disabled = true; btn.textContent = 'Searching...'; }
@@ -3860,9 +3869,10 @@ function covSay(text) {
 }
 async function expandCoverage(type, id) {
   if (_covBusy) { showToast('A search is already running. Please wait a few seconds.'); return; }
+  const order = type === 'order'; if (order) type = '';   // the order window: its address is already on the map
   const l = type && ((type === 'ticket' ? window._ticketRows : window._installRows) || []).find(r => String(r.id) === String(id));
   if (type && !l) { showToast('Could not find this request. Press Refresh.'); return; }
-  const spot = l ? null : _near; if (!l && !spot) return;
+  const spot = l ? null : order ? _sfx && _sfx.near && _sfx.near.p : _near; if (!l && !spot) return;
   let lat = parseFloat(l ? l.latitude : spot.lat), lng = parseFloat(l ? l.longitude : spot.lng);
   const pin = l ? String(l.pincode || '').replace(/\D/g, '') : '', key = l ? type + l.id : _nearKey(spot);
   const post = async (u, body) => {
@@ -3903,6 +3913,10 @@ async function expandCoverage(type, id) {
   if (open && !failed) { await openAssign(type, id, fresh); document.getElementById('asCovMsg').scrollIntoView({ block: 'center' }); }
   else if (open) { document.getElementById('asCovMsg').textContent = text; const b = document.getElementById('asCovBtn'); if (b) { b.disabled = false; b.textContent = 'Try again'; } }
   else if (l) showToast(`${l.ref}: ${text}`);
+  else if (document.getElementById('soCovMsg')?.dataset.k === key && document.getElementById('modalOverlay').classList.contains('show')) {
+    if (!failed) return soNearLoad(fresh);
+    document.getElementById('soCovMsg').textContent = text; const b = document.getElementById('soCovBtn'); if (b) { b.disabled = false; b.textContent = 'Try again'; }
+  }
   else if (spot !== _near || !document.getElementById('section-nearest').classList.contains('active')) showToast(`${spot.label}: ${text}`);
   else if (!failed) await findNearestTechs({ keep: true, fresh });
   else { document.getElementById('nearCovMsg').textContent = text; const b = document.getElementById('nearCovBtn'); if (b) { b.disabled = false; b.textContent = 'Try again'; } }
@@ -4646,6 +4660,7 @@ async function viewShopOrder(id) {
       ${row('Pincode', addr.pincode)}
       ${line('City and state', _esc(place))}
       ${row('Full address', full)}
+      <div id="soNear"><div class="so-r so-nt"><span>Nearest technician</span><b role="status">Checking…</b></div></div>
       <div id="soCourier"><h4 class="so-h">Courier</h4><div class="so-note">Loading…</div></div>
       <h4 class="so-h">Order</h4>
       ${line('Items', (o.items || []).map(i => `${_esc(i.product_name)} × ${Number(i.quantity)} <i>${FMT(i.line_total)}</i>`).join('<br>'))}
@@ -4656,10 +4671,67 @@ async function viewShopOrder(id) {
       ${line('Owner', _esc(o.owner))}
       ${line('Ordered', new Date(o.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}
       ${line('Customer’s note', _esc(o.notes))}`);
-    _sfx = { id, o, full }; courierLoad();
+    _sfx = { id, o, full }; courierLoad(); soNearLoad();
   } catch (e) {
     showToast('Failed: ' + e.message);
   }
+}
+
+// ── Technicians near the delivery address, inside the order window ──
+const _soPlaces = new Map();   // address → its point on the map, so that opening an order again doesn't ask Google again
+function soPlace(full, pin) {
+  if (!_soPlaces.has(full)) {
+    const at = q => _nearGet('/api/admin/locate?q=' + encodeURIComponent(q));
+    _soPlaces.set(full, Promise.allSettled([at(full), /^[1-9]\d{5}$/.test(pin) ? at(pin) : Promise.reject(new Error('No pincode'))]).then(([a, m]) => {
+      // Google can take a village or street for one of the same name far away: the address counts only when it lies at the customer's pincode
+      const spot = a.value, mid = m.value;
+      if (spot && (!mid || spot.pincode === pin || _kmBetween(spot.lat, spot.lng, mid.lat, mid.lng) <= 10)) return { ...spot, by: spot.approx ? 'area' : 'address' };
+      if (mid) return { ...mid, by: 'pincode' };
+      throw a.reason;
+    }).catch(e => { _soPlaces.delete(full); throw e; }));
+  }
+  return _soPlaces.get(full);
+}
+// fresh: place_ids that "Expand coverage" has just found
+async function soNearLoad(fresh) {
+  const me = _sfx, a = me.o.shipping_address || {}, pin = String(a.pincode || '').replace(/\D/g, ''), was = document.getElementById('soNearList'), open = !!was && !was.hidden;
+  const put = (html, btns) => { const el = document.getElementById('soNear'); if (_sfx !== me || !el) return false; el.innerHTML = `<div class="so-r so-nt"><span>Nearest technician</span><b>${html}</b><div class="so-nb">${btns}</div></div><div id="soNearList" class="so-tl" hidden></div>`; return true; };
+  try {
+    const p = await soPlace(me.full, pin), key = _nearKey(p);
+    const [leads, partners] = await Promise.all([_nearGet(`/api/admin/nearest-leads?lat=${p.lat}&lng=${p.lng}&limit=100`), approvedPartners().catch(() => [])]);
+    const used = new Set(), rows = [], add = r => { const n = _num91(r.phone); if (n && used.has(n)) return; used.add(n); rows.push(r); };
+    // Approved partners who cover this place first, then everyone else, closest first
+    partners.map(x => ({ x, f: partnerFit(x, { pincode: pin, city: a.city, address: a.state || '', latitude: p.lat, longitude: p.lng }) })).filter(o => o.f && o.f.rank < 4).sort((x, y) => x.f.rank - y.f.rank || (x.f.km ?? 1e9) - (y.f.km ?? 1e9)).slice(0, 5)
+      .forEach(({ x, f }) => add({ partner: true, covers: f.rank < 2, name: x.name, phone: x.phone, km: f.km, about: !x.latitude, info: ['Approved partner', f.why && f.why[0].toLowerCase() + f.why.slice(1)] }));
+    leads.filter(s => s.business_status !== 'CLOSED_PERMANENTLY').forEach(s => { const jobs = +s.install_count || 0, isNew = !!fresh && fresh.has(s.place_id);
+      add({ name: s.business_name, phone: s.intl_phone || s.phone, km: +s.distance_km, jobs, isNew, shut: s.business_status === 'CLOSED_TEMPORARILY', note: _nearNote(s), info: [isNew && 'Just found', s.rating && `${s.rating} ★ (${s.total_ratings || 0})`, jobs && `${jobs} KNITE ${jobs === 1 ? 'job' : 'jobs'} before`, s.business_status === 'CLOSED_TEMPORARILY' && 'closed for now'] }); });
+    me.near = { p, rows };
+    const far = COV_STEPS[0], can = rows.filter(r => r.km != null && !r.shut && _num91(r.phone)), best = can.reduce((x, r) => !x || r.km < x.km ? r : x, null), close = !!best && best.km <= far, done = _covDone[key];
+    const last = leads.length >= 100 ? +leads[leads.length - 1].distance_km : Infinity, n = can.filter(r => r.km <= far).length, cover = rows.filter(r => r.covers).length;
+    const ok = put((best ? `<span${close ? '' : ' style="color:#ffb3bb"'}>${best.about ? 'About ' : ''}${_km(best.km)} km away: ${_esc(best.name || 'no name')}</span><br>${_tel(best.phone)}` : rows.length ? 'Distance not known' : 'Nobody in your list yet')
+      + `<i>${n ? `${n}${last < far ? '+' : ''} ${n === 1 ? 'technician' : 'technicians'} within ${far} km` : `Nobody within ${far} km`}${cover ? `, ${cover} approved ${cover === 1 ? 'partner covers' : 'partners cover'} this area` : ''}</i>`
+      + `<i id="soCovMsg" data-k="${key}" role="status"${fresh && fresh.size ? ' class="nr-ok"' : ''}>${done ? _esc(done) : ''}</i>`,
+      (rows.length ? '<button type="button" class="rb" id="soNearBtn" aria-expanded="false" aria-controls="soNearList" onclick="soNearList(this)">Show list</button>' : '')
+      + (done ? '' : `<button type="button" id="soCovBtn" class="rb${close ? '' : ' pri'}" onclick="expandCoverage('order')" title="Search Google for more technicians around here and add them to your list">Expand coverage</button>`));
+    if (ok && open && rows.length) soNearList(document.getElementById('soNearBtn'));
+    if (ok && _covBusy === key) covSay(_covText);
+  } catch (e) { put(`<i>Could not check: ${_esc(e.message)}</i>`, `<button type="button" class="rb" onclick="soNearLoad()">Try again</button>`); }
+}
+// The closest eight, the ones just found, and everyone within 40 km who has worked for KNITE before
+function soNearList(btn) {
+  const box = document.getElementById('soNearList'), open = box.hidden, { p, rows } = _sfx.near; let k = 0, j = 0;
+  const shown = rows.filter(r => r.partner || k++ < 8 || (r.isNew && j++ < 8) || (r.jobs && r.km <= COV_STEPS[1]));
+  const from = p.by === 'address' ? 'the customer’s address' : p.by === 'pincode' ? 'the middle of pincode ' + p.pincode + ', because Google could not find the exact address' : 'the middle of ' + p.label;
+  box.innerHTML = shown.map(r => { const n = _num91(r.phone);
+    return `<div class="so-tn"><strong>${r.km == null ? '–' : (r.about ? '~' : '') + _km(r.km) + ' km'}</strong><div>${_esc(r.name || 'No name')}<br><i${r.partner || r.jobs || r.isNew ? ' class="as-ok"' : ''}>${r.info.filter(Boolean).map(_esc).join(', ')}</i>${r.note ? `<br><i class="clamp one" onclick="this.classList.toggle('open')">${r.note}</i>` : ''}</div>
+      <div class="so-tp">${n ? _tel(r.phone) + (/^91[6-9]\d{9}$/.test(n) ? `<br><a class="lk" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>` : '') : '<i>No number</i>'}</div></div>`; }).join('')
+    + `<div class="so-note">Straight-line distance from ${_esc(from)}. <a class="lk" href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">Open map</a></div><button class="rb" onclick="soNearAll()">See all in Nearest Technicians</button>`;
+  box.hidden = !open; btn.textContent = open ? 'Hide list' : 'Show list'; btn.setAttribute('aria-expanded', open);
+}
+function soNearAll() {
+  const p = _sfx.near.p; hideModal(); window._assignTarget = null;
+  _near = Object.assign(p, { q: p.by === 'pincode' ? p.pincode : p.lat + ', ' + p.lng });
+  showSection('nearest'); document.getElementById('nearUrl').value = _near.q; findNearestTechs();
 }
 
 // ── Shadowfax booking, inside the order window ──
