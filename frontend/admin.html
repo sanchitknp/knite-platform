@@ -691,16 +691,18 @@
   <!-- RO IN 24 HOURS -->
   <div class="section" id="section-fast-leads">
     <div class="page-title">RO in 24 Hours</div>
-    <div class="page-subtitle">Customers from the 24-hour ad who wrote to us on WhatsApp. Region now: Mumbai. Take a customer with “Assign to me”.</div>
+    <div class="page-subtitle">Customers from the 24-hour ad, from WhatsApp and from the booking form on knite.in/mumbai. Take a customer with “Assign to me”.</div>
     <div class="refresh-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-primary" onclick="flForm()">Add customer</button>
       <button class="btn btn-secondary" onclick="loadFastLeads()">Refresh</button>
+      <button class="btn btn-secondary" onclick="flCopyForm()">Copy form link</button>
       <select id="fl-region" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Region">
         <option value="">All regions</option>
         <option>Mumbai</option>
       </select>
       <select id="fl-filter" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Status">
         <option value="active" selected>Active (new, contacted, confirmed)</option>
+        <option value="booked">Booking requests</option>
         <option value="all">All statuses</option>
         <option value="new">New</option>
         <option value="contacted">Contacted</option>
@@ -1764,19 +1766,23 @@ async function loadFastLeads() {
     if (!r.ok) throw new Error('error ' + r.status);
     const rows = _fl = await r.json(), open = wcKeep(box);
     wcAdd('fast', rows);
-    document.getElementById('fl-count').textContent = `${show === 'active' ? 'Active customers' : 'Customers'} (${rows.length})`;
+    document.getElementById('fl-count').textContent = `${show === 'active' ? 'Active customers' : show === 'booked' ? 'Booking requests' : 'Customers'} (${rows.length})`;
     if (!rows.length) { box.innerHTML = owner === 'none' ? _noneActive('Every customer here has been taken.', 'fl-owner-filter', 'loadFastLeads', 'Show all owners') : owner ? _noneOwner(owner, 'fl-owner-filter', 'loadFastLeads') : '<div class="loading">No customers with this filter. Use “Add customer” when someone writes on WhatsApp.</div>'; return; }
     box.innerHTML = `<table class="t2"><thead><tr><th>Added</th><th>Customer</th><th>Address</th><th>What they asked</th><th>Comments</th><th>Status and owner</th></tr></thead><tbody>${rows.map(l => `<tr>
-      <td class="mut" style="white-space:nowrap">${_when(l.created_at)}</td>
-      <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}<span class="nm">${_esc(l.name || 'No name yet')}</span><br>${_tel(l.phone)}<div class="lks" style="margin-top:4px"><a class="lk" href="https://wa.me/${_num91(l.phone)}" target="_blank" rel="noopener">WhatsApp</a><button class="lk" onclick="flForm('${l.id}')">Edit details</button></div></td>
-      <td style="max-width:280px">${_esc(l.place || 'No address yet')}<div class="mut">${_esc([l.region, l.pin].filter(Boolean).join(' '))}</div></td>
-      <td style="max-width:360px"><div class="clamp" style="-webkit-line-clamp:3" onclick="this.classList.toggle('open')">${_esc(l.message || '–')}</div></td>
+      <td class="mut" style="white-space:nowrap">${_when(l.booked_at || l.created_at)}<br>${l.source === 'form' ? 'Website form' : 'WhatsApp'}</td>
+      <td>${l.test ? '<span class="badge badge-red">TEST</span> ' : ''}${l.booked_at ? '<span class="badge badge-green">Booking request</span><br>' : ''}<span class="nm">${_esc(l.name || 'No name yet')}</span><br>${_tel(l.phone)}<div class="lks" style="margin-top:4px"><a class="lk" href="https://wa.me/${_num91(l.phone)}" target="_blank" rel="noopener">WhatsApp</a><button class="lk" onclick="flForm('${l.id}')">Edit details</button></div></td>
+      <td style="max-width:280px">${_esc(l.place || 'No address yet')}<div class="mut">${_esc([l.region, l.pin].filter(Boolean).join(' '))}</div>${l.fast === false ? '<div style="font-size:12px;color:#ffcc80">Not in the 24-hour area</div>' : ''}</td>
+      <td style="max-width:360px"><div class="clamp" style="-webkit-line-clamp:3;white-space:pre-line" onclick="this.classList.toggle('open')">${_esc(l.message || '–')}</div></td>
       ${wcTd('fast-' + l.id)}
       ${_statusCell(l, 'setFastStatus', Object.keys(FL_STATUS_COLORS), FL_STATUS_COLORS, 'setFastOwner').replace(/<\/td>$/, '')}${!l.owner && me ? `<div class="fl-x"><button class="rb pri" onclick="flSave('${l.id}', { take: true }, 'Assigned to you')">Assign to me</button></div>` : ''}${flDue(l)}</td>
     </tr>
     ${wcRow('fast-' + l.id)}`).join('')}</tbody></table>`;
     wcBack(open);
   } catch (err) { box.innerHTML = `<div class="loading">Could not load the list (${_esc(err.message)}). Press Refresh to try again.</div>`; }
+}
+function flCopyForm() {
+  const u = 'https://knite.in/mumbai';
+  navigator.clipboard.writeText(u).then(() => showToast('Link copied: ' + u), () => prompt('Copy this link', u));
 }
 // The promise: installed within 24 hours of the customer saying yes
 function flDue(l) {
@@ -1791,7 +1797,7 @@ async function flSave(id, body, done) {
 }
 function setFastStatus(id, status) {
   if (!status) return;
-  const show = document.getElementById('fl-filter').value, stays = show === 'all' || (show === 'active' ? ['new', 'contacted', 'confirmed'].includes(status) : show === status);
+  const show = document.getElementById('fl-filter').value, stays = show === 'all' || (['active', 'booked'].includes(show) ? ['new', 'contacted', 'confirmed'].includes(status) : show === status);
   if (!stays && wcUnsaved('fast-' + id)) return loadFastLeads();
   flSave(id, { status }, 'Saved: ' + status.replace('_', ' '));
 }
@@ -1812,7 +1818,7 @@ function flForm(id) {
       ${area('place', 'Area or full address (optional)', 2, 400)}
       ${f('pin', 'Pincode (optional)', 'inputmode="numeric" maxlength="6"')}
       <label class="de-f"><span>Region</span><select class="sel" name="region" autocomplete="off">${FL_REGIONS.map(r => `<option${r === l.region ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
-      ${area('message', 'What they asked (optional)', 3, 1000)}
+      ${area('message', 'What they asked (optional)', 3, 2000)}
       <div id="flMsg" role="status"></div>
       <div class="so-act"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button" onclick="hideModal()">Cancel</button></div>
     </form>`);

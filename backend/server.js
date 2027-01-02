@@ -338,6 +338,10 @@ app.post('/api/website/lead', formLimit, async (req, res) => {
 });
 
 // "Call me back" on product pages (see ask() in frontend/insights.js)
+// Booking form on /mumbai (Admin > RO in 24 Hours)
+app.get ('/api/fast/pin/:pin', fastLeads.pin);
+app.post('/api/fast/request', rateLimit({ max: 20, minutes: 10 }), fastLeads.request);
+
 app.post('/api/website/callback', rateLimit({ max: 40, minutes: 10 }), callback.request);
 
 // ─────────────────────────────────────────────

@@ -355,8 +355,8 @@ var k=setInterval(t,1000);t();d.addEventListener('visibilitychange',function(){i
     send(res, fill(html, list, isTest(req), deals).replace('<!--SSR:hero-below-->', '').replace('<!--SSR:offer-->', () => bar).replace('<!--SSR:schema-->', () => ld(org) + '\n' + ld(itemList)));
   }
 
-  // GET /shop, /find, /about, /contact, /faq, /review
-  const PAGES = ['shop', 'find', 'about', 'contact', 'faq', 'review'];
+  // GET /shop, /find, /about, /contact, /faq, /review, /mumbai (booking form of the 24-hour ad; kept out of Google)
+  const PAGES = ['shop', 'find', 'about', 'contact', 'faq', 'review', 'mumbai'];
   async function page(req, res) {
     const name = String(req.path || '').replace(/^\//, '').replace(/\.html$/, '');
     if (!PAGES.includes(name)) return notFound(res);

@@ -337,6 +337,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
 
+### 2 January 2027 — Booking form for Mumbai (/mumbai)
+
+- knite.in/mumbai takes booking requests for the 24-hour offer: name, mobile, address, pincode, note. They are saved in `fast_leads` (`source = 'form'`, `booked_at`) and show in Admin > RO in 24 Hours with a "Booking request" badge. No order is made and no stock is taken: we call to confirm.
+- A number that is already open in the list keeps its one entry, and the form is added to it. After "Confirmed", the form no longer changes the address.
+- 24 hours is promised only for the pincodes in `backend/src/data/fastPins.js`, the same as the ad. Others can send the form, and admin shows "Not in the 24-hour area".
+- The page is `noindex` and is not linked from the site: share the link ("Copy form link" in admin). Test with `?test=1` or a name that starts with TEST.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mumbaiform-20270102/rollback.sh`.
+
 ### 2 January 2027 — RO in 24 Hours (admin page)
 
 - Admin > RO in 24 Hours lists the customers who wrote on WhatsApp after the 24-hour ad: number, address, what they asked, comments, status, owner. Table `fast_leads`, code `fastLeadsController.js`. Region is Mumbai only for now: a new one goes in `REGIONS` there, in `FL_REGIONS` and in the filter in `admin.html`.
