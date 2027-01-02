@@ -173,7 +173,7 @@ async function adminList(req, res) {
       WHERE ${where}
       GROUP BY a.id
       ORDER BY (a.status = 'pending') DESC, a.created_at DESC
-      LIMIT 500`,
+      LIMIT 2000`,
     params
   );
   if (status === 'approved') await addBasePoints(r.rows);

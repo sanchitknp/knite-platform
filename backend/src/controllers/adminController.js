@@ -75,7 +75,7 @@ async function getJobs(req, res) {
      LEFT JOIN technicians t ON t.id = j.technician_id
      LEFT JOIN zones z ON z.id = j.zone_id
      ORDER BY j.created_at DESC
-     LIMIT 100`
+     LIMIT 2000`
   );
   res.json(result.rows);
 }
@@ -267,7 +267,7 @@ async function getLedger(req, res) {
      FROM ledger_entries le
      JOIN jobs j ON j.id = le.job_id
      LEFT JOIN technicians t ON t.id = le.technician_id
-     ORDER BY le.created_at DESC LIMIT 100`
+     ORDER BY le.created_at DESC LIMIT 2000`
   );
 
   const summary = await db.query(

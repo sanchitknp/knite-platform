@@ -656,6 +656,7 @@ app.post  ('/api/admin/shop/coupons',     coupons.adminCreate);
 app.patch ('/api/admin/shop/coupons/:id', coupons.adminUpdate);
 app.delete('/api/admin/shop/coupons/:id', coupons.adminDelete);
 
+app.patch('/api/admin/shop/orders/:id/delivery', courier.saveDelivery);
 // Shadowfax courier
 app.get ('/api/admin/shop/orders/:id/courier',         courier.get);
 app.get ('/api/admin/shop/orders/:id/courier/quote',   courier.quote);

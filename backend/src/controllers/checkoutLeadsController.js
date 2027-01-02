@@ -110,7 +110,7 @@ async function adminList(req, res) {
         AND ($2::boolean OR NOT l.test)
         AND ($3::text IS NULL OR l.owner = $3)
         AND l.updated_at < now() - interval '10 minutes' * CASE WHEN $1::boolean OR $2::boolean THEN 0 ELSE 1 END
-      ORDER BY l.updated_at DESC LIMIT 300`, [req.query.show === 'all', req.query.test === '1', normOwner(req.query.owner)]);
+      ORDER BY l.updated_at DESC LIMIT 2000`, [req.query.show === 'all', req.query.test === '1', normOwner(req.query.owner)]);
   res.json(await comments.attach(rows));
 }
 

@@ -106,6 +106,10 @@ function changes(a, b) {
     const old = ['', null, undefined].includes(a[k]) || k.endsWith('notes') ? '' : ` (was ${f(a[k])})`;
     out.push(`${label}: ${['', null].includes(b[k]) ? 'removed' : f(b[k])}${old}`);
   }
+  if (b.shipping_address) {      // an order's delivery details
+    const d = (x) => { const s = x.shipping_address || {}; return oneLine([x.name, '+91' + String(x.phone || '').slice(-10), x.alt_phone && '+91' + x.alt_phone, s.line1, s.line2, s.city, s.state, s.pincode].filter(Boolean).join(', '), 800); };
+    if (d(a) !== d(b)) out.push(`Delivery details changed to: ${d(b)}`, `Before: ${d(a)}`);
+  }
   for (const [k, text] of Object.entries(MARK)) if (k in b && !same(a[k], b[k]) && b[k]) out.push(text);
   if (b.latitude && !same(a.latitude, b.latitude)) out.push('Location found on the map');
   return out;

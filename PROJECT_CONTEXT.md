@@ -390,3 +390,17 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Only `frontend/admin.html` changed (`soPlace`, `soNearLoad`, `soNearList`, `soNearAll`); it uses the existing `/api/admin/locate` and `/api/admin/nearest-leads`.
 - The typed address counts only when Google finds it at the customer's pincode (same pincode, or within 10 km of its middle); otherwise the middle of the pincode is used, and the list says so. Distances are in a straight line.
 - Validation: 92 browser checks on a temporary database with made-up technicians and a stand-in for Google, at computer and phone width.
+### 1 January 2027 — Pages in every admin list
+
+- One pager in `admin.html` (`pgDraw`) works by itself on every table and on the Team Board columns: 25, 50 or 100 rows a page (remembered per browser), 10 in the Website Clicks reports, 15 cards per board column. A new table gets it without extra code. It only hides rows; the browser still loads the whole list. Left out: the totals on Overview, and Invite Technicians, which already had pages from the server.
+- The page stays after Refresh or a status change and goes back to 1 after a filter. Open comments stay with their lead (`wc-row`).
+- Lists used to stop without saying so (200 installations or tickets, 300 checkouts, 100 jobs and ledger entries, 500 for the rest, 12 to 20 in the reports). They now load up to 2,000. Near that, move the pages to the server.
+- Nearest Technicians: "Show more" is now "Look for more, further away" and only appears when there can be more.
+- Validation: browser tests on a phone and a computer size with a few hundred rows per list.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/pages-20270101/rollback.sh`.
+
+### 2 January 2027 — An order's delivery details can be changed
+
+- Shop Orders > View > "Edit delivery details": name, mobile numbers, house and street, area, pincode, city and state (`PATCH /api/admin/shop/orders/:id/delivery`). For customers who send a new address after ordering.
+- Not possible once a courier is booked, a tracking number is saved, or the order is shipped, delivered, cancelled or refunded: the parcel would still go to the old address. Cancel the booking first.
+- The customer is not told. The owner and the alerts mailbox get an email with the old and the new details. An invoice that already exists is not changed.

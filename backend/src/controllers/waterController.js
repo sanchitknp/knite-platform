@@ -238,7 +238,7 @@ async function adminReadings(req, res) {
     `SELECT w.*, COALESCE(i.name, t.name) AS customer_name FROM water_readings w
        LEFT JOIN installation_requests i ON w.entity_type = 'installation' AND i.id = w.entity_id
        LEFT JOIN support_tickets t ON w.entity_type = 'ticket' AND t.id = w.entity_id
-      ORDER BY COALESCE(w.updated_at, w.created_at) DESC LIMIT 500`)).rows;
+      ORDER BY COALESCE(w.updated_at, w.created_at) DESC LIMIT 2000`)).rows;
   const c = (await db.query(
     `SELECT (SELECT count(*) FROM water_readings)::int AS total,
             (SELECT count(*) FROM water_readings WHERE created_at > now() - interval '30 days')::int AS month,

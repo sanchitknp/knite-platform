@@ -376,6 +376,7 @@
   .rb:disabled, .btn:disabled { opacity: .65; cursor: default; }
   .modal-overlay { z-index: 1100; }
   .modal { width: min(660px, calc(100vw - 24px)); max-height: 86vh; }
+  .de-f { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 6px 0; font-size: 14px; color: #9aa7b4; } .de-f .sel { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; } @media (max-width: 600px) { .de-f { grid-template-columns: 1fr; } }
   .so-all { width: 100%; padding: 13px 18px; font-size: 15px; margin-bottom: 10px; }
   .so-r { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; min-height: 48px; padding: 7px 0; border-top: 1px solid #1a3148; font-size: 14px; }
   .so-r > span { color: #9aa7b4; } .so-r b { font-weight: 500; color: #fff; overflow-wrap: anywhere; user-select: text; } .so-r i { font-style: normal; color: #9aa7b4; margin-left: 6px; }
@@ -395,6 +396,26 @@
   .so-tn .so-tp { text-align: right; }
   @media (max-width: 600px) { .so-nt { min-height: 192px; } .so-r .so-nb { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; margin-top: 8px; } .so-r .so-nb .rb { grid-column: auto; grid-row: auto; } .so-tn { grid-template-columns: 62px minmax(0, 1fr); } .so-tn .so-tp { grid-column: 2; text-align: left; } .so-tp br { display: none; } .so-tp .lk { margin-left: 12px; } }
   @media (max-width: 600px) { .so-r { grid-template-columns: minmax(0, 1fr) auto; } .so-r > span { grid-column: 1; font-size: 12px; } .so-r b { grid-column: 1; } .so-r .rb { grid-column: 2; grid-row: 1 / span 2; } }
+
+  /* ── Pages under a long list ── */
+  .pg-off { display: none !important; }
+  .card, .kb-col { scroll-margin-top: 12px; }
+  .pg { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; border-top: 1px solid #1e3a55; font-size: 13px; color: #b0bec5; }
+  .pg-n { display: flex; align-items: center; gap: 4px; }
+  .pg-n button { min-width: 36px; min-height: 36px; padding: 0 10px; background: none; border: 1px solid transparent; border-radius: 8px; color: #e0e0e0; font: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .pg-n button:hover:not(:disabled) { background: #1a3a5c; }
+  .pg-n button:focus-visible { outline: 2px solid #00d4aa; outline-offset: -2px; }
+  .pg-n button[aria-current] { background: #00d4aa; color: #0a1628; font-weight: 600; }
+  .pg-n button:disabled { color: #55708a; cursor: default; }
+  .pg label { display: flex; align-items: center; gap: 8px; }
+  .pg .sel { padding: 6px 8px; }
+  .pg-m { display: none; }
+  .pg.small { padding: 8px; justify-content: center; border-top: 0; }
+  @media (max-width: 820px) {
+    .card, .kb-col { scroll-margin-top: 60px; }
+    .pg { justify-content: center; } .pg-n { width: 100%; justify-content: space-between; } .pg-n .pg-p { display: none; } .pg-m { display: inline; }
+    .pg-n button { min-height: 44px; padding: 0 14px; border-color: #2a4a6a; }
+  }
 
   @media (min-width: 821px) and (max-width: 1400px) {
     .sidebar { width: 200px; } .main { margin-left: 200px; padding: 20px; }
@@ -1142,6 +1163,7 @@ Object.keys(GROUPS).forEach(g => Object.keys(GROUPS[g].tabs).forEach(s => docume
 
 // Render a section (toggle divs + load its data). No history changes happen here.
 function renderSection(name) {
+  pgReset(document.getElementById('section-' + name));
   name = MOVED[name] || name;
   if (!document.getElementById('section-' + name)) name = 'overview';  // unknown hash → home
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -1223,6 +1245,67 @@ function _tel(p) {
   return (d.length === 20 ? [d.slice(0, 10), d.slice(10)] : [d]).map(_num91).map(n => `<a class="tel" href="tel:+${n}">${_phoneText(n)}</a>`).join('<br>');
 }
 
+// ── Pages under every long list ──
+// Works by itself on every table in the admin and on the board's columns: whenever one is drawn, only the rows of one page show,
+// with the page buttons under it. The page stays when a list is drawn again (Refresh, a status changed) and goes back to 1 after a filter.
+// Left out: the totals on Overview, and Invite Technicians, whose pages come from the server.
+const _pg = {}, PG_SIZES = [25, 50, 100];
+let _pgSize = 25; try { _pgSize = PG_SIZES.find(n => n === +localStorage.getItem('pgSize')) || 25; } catch (e) {}
+function pgReset(sec) { if (sec) Object.keys(_pg).forEach(k => { if (k.startsWith(sec.id + '/')) _pg[k] = 1; }); }
+// A row and the rows that belong to it: open comments stay with their lead, a heading with the row after it
+function pgItems(list) {
+  const out = []; let head = [];
+  for (const r of list.children) {
+    if (r.matches('.wc-row, .nr-x') && out.length) out[out.length - 1].push(r);
+    else if (r.matches('.nr-g, .nr-e')) head.push(r);
+    else { out.push([...head, r]); head = []; }
+  }
+  if (head.length && out.length) out[out.length - 1].push(...head);
+  return out;
+}
+function pgDraw() {
+  const seen = new Set(), count = {};
+  document.querySelectorAll('.section table:not(.om) > tbody, .kb-col-body').forEach(list => {
+    const sec = list.closest('.section'); if (!sec || sec.id === 'section-invite-techs') return;
+    const box = list.parentElement.closest('[id]').id, n = count[box] = (count[box] || 0) + 1, key = `${sec.id}/${box}/${n}`;
+    const board = list.matches('.kb-col-body'), report = list.parentElement.matches('.wi-t'), size = board ? 15 : report ? 10 : _pgSize;
+    const items = pgItems(list), pages = Math.max(1, Math.ceil(items.length / size)), page = _pg[key] = Math.min(_pg[key] || 1, pages);
+    items.forEach((rows, i) => { const off = Math.floor(i / size) !== page - 1; rows.forEach(r => { if (r.classList.contains('pg-off') !== off) r.classList.toggle('pg-off', off); }); });
+    if (items.length <= (board || report ? size : PG_SIZES[0])) return;
+    seen.add(key);
+    const host = board ? list : list.closest('.card-body, [style*="overflow"]') || list.parentElement;     // below the part that scrolls sideways
+    let nav = document.querySelector(`.pg[data-k="${key}"]`);
+    if (!nav) { nav = document.createElement('nav'); nav.className = 'pg' + (board || report ? ' small' : ''); nav.dataset.k = key; nav.setAttribute('aria-label', 'Pages'); }
+    if (host.nextElementSibling !== nav && !(host.nextElementSibling?.matches('.pg') && nav.isConnected && nav.previousElementSibling?.matches('.pg'))) host.after(nav);
+    const sig = [items.length, size, page].join(); if (nav.dataset.sig === sig) return; nav.dataset.sig = sig;
+    const near = [...new Set([1, page - 1, page, page + 1, pages])].filter(p => p >= 1 && p <= pages), b = (p, label, more = '') => `<button type="button" data-p="${p}"${more}>${label}</button>`;
+    const from = (page - 1) * size + 1, to = Math.min(page * size, items.length);
+    nav.innerHTML = `${board ? '' : `<span>${from}–${to} of ${items.length.toLocaleString('en-IN')}</span>`}
+      ${pages > 1 ? `<div class="pg-n">${b(page - 1, '‹<span class="pg-m"> Previous</span>', ` aria-label="Previous page" data-d="-1"${page === 1 ? ' disabled' : ''}`)}
+        ${near.map((p, i) => (i && p - near[i - 1] > 1 ? '<span class="pg-p">…</span>' : '') + b(p, p, ` class="pg-p" aria-label="Page ${p}"${p === page ? ' aria-current="page"' : ''}`)).join('')}
+        <span class="pg-m">Page ${page} of ${pages}</span>
+        ${b(page + 1, '<span class="pg-m">Next </span>›', ` aria-label="Next page" data-d="1"${page === pages ? ' disabled' : ''}`)}</div>` : ''}
+      ${board || report ? '' : `<label>Rows per page <select class="sel" autocomplete="off">${PG_SIZES.map(x => `<option${x === size ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`}`;
+  });
+  document.querySelectorAll('.pg').forEach(x => { if (!seen.has(x.dataset.k)) x.remove(); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pg button'); if (!b) return;
+  const nav = b.closest('.pg'), d = b.dataset.d; _pg[nav.dataset.k] = +b.dataset.p; pgDraw();
+  const again = d && nav.querySelector(`[data-d="${d}"]:not(:disabled)`); (again || nav.querySelector('[aria-current]')).focus({ preventScroll: true });
+  const list = nav.closest('.card, .kb-col') || nav.parentElement; if (list.getBoundingClientRect().top < 0) list.scrollIntoView({ block: 'start' });
+});
+// Before the list's own handler loads it again
+const pgFilter = e => {
+  const t = e.target, sec = t.closest?.('.section');
+  if (t.closest?.('.pg')) { if (e.type === 'change') { _pgSize = +t.value; try { localStorage.setItem('pgSize', _pgSize); } catch (x) {} pgReset(sec); pgDraw(); } return; }
+  if (sec && !t.closest('table, .wc, .kb-col')) pgReset(sec);
+};
+document.addEventListener('change', pgFilter, true);
+document.addEventListener('input', pgFilter, true);
+// Runs before the browser paints, so the full list never flashes
+new MutationObserver(pgDraw).observe(document.querySelector('.main'), { childList: true, subtree: true });
+
 // ── "More" menu on a row ──
 let _menu = null;
 function closeMenu() { if (_menu) { const b = _menu._btn; _menu.remove(); _menu = null; b.setAttribute('aria-expanded', 'false'); } }
@@ -1261,7 +1344,7 @@ async function loadOverview() {
   loadMetrics();
   const [inst, tkt, claims, apps, leads, orders, jobs] = await Promise.all([
     get('/api/admin/installations?status=active'), get('/api/admin/tickets?status=active'), get('/api/admin/safety-claims?status=pending'),
-    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=500'), get('/api/admin/jobs'),
+    get('/api/admin/partner-applications?status=pending'), get('/api/admin/website-leads?status=new'), get('/api/admin/shop/orders?status=active&tests=0&limit=2000'), get('/api/admin/jobs'),
   ]);
   const n = (rows, f) => rows.filter(f).length;
   const mine = _currentUser && _currentUser.owner;
@@ -1346,7 +1429,7 @@ async function loadWebsiteClicks() {
     const r = await fetch('/api/admin/insights' + wiQuery());
     if (!r.ok) throw new Error('Could not load the numbers (error ' + r.status + ')');
     const got = await r.json(); if (WI.tab !== 'clicks') return;
-    WI.data = got; WI.product = WI.page = ''; WI.all = false; WI.links = WI.data.links;
+    WI.data = got; WI.product = WI.page = ''; WI.links = WI.data.links;
     wiRender();
   } catch (e) { box.innerHTML = '<div class="card"><div class="wi-note">' + _esc(e.message) + '. Press Refresh to try again.</div></div>'; }
 }
@@ -1402,7 +1485,7 @@ function wiOwn(n) {
 }
 function wiList(rows, head, cell, none) {
   if (!rows.length) return `<div class="wi-note">${none}</div>`;
-  return `<table class="wi-t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${cell(r)}</tr>`).join('')}</tbody></table>`;
+  return `<table class="wi-t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cell(r)}</tr>`).join('')}</tbody></table>`;
 }
 function wiDevices(list) {
   const t = list.reduce((n, x) => n + x.visits, 0); if (!t) return '';
@@ -1483,7 +1566,7 @@ function wiChart() {
 
 let wiSeq = 0;
 async function wiFetchLinks() {
-  const n = ++wiSeq; WI.all = false;
+  const n = ++wiSeq;
   try {
     const r = await fetch('/api/admin/insights/links' + wiQuery('&product=' + encodeURIComponent(WI.product) + '&page=' + encodeURIComponent(WI.page)));
     const j = await r.json(); if (n !== wiSeq) return;
@@ -1495,13 +1578,12 @@ function wiShown() {
   return q ? WI.links.filter(l => [l.label, l.area, l.target, WI_KIND[l.kind]].join(' ').toLowerCase().includes(q)) : WI.links;
 }
 function wiLinks() {
-  const rows = wiShown(), show = WI.all ? rows : rows.slice(0, 20), box = document.getElementById('wi-links');
+  const rows = wiShown(), box = document.getElementById('wi-links');
   const p = WI.product && WI.data.products.find(x => x.slug === WI.product);
   document.getElementById('wi-lt').textContent = 'Links and buttons' + (p ? ': ' + wiName(p) : '');
   if (!rows.length) { box.innerHTML = '<div class="wi-note">No clicks match in this period.</div>'; return; }
-  box.innerHTML = `<div class="card-body"><table class="wi-t"><thead><tr><th>Link or button</th><th class="n">Clicks</th><th class="n">Visits</th><th>Where on the site</th><th>What it does</th></tr></thead><tbody>${show.map(l =>
-    `<tr><td><b>${_esc(l.label)}</b></td>${wiCell(l.clicks)}${wiCell(l.visits)}<td>${_esc(l.area)}</td><td>${_esc(l.kind === 'page' ? 'Opens ' + wiPage((l.target || '/').split(/[ #]/)[0]) : (WI_KIND[l.kind] || l.kind))}${l.kind === 'page' && /[ #]/.test(l.target || '') ? `<small>${_esc(l.target)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>${rows.length > show.length ? `<div class="wi-more"><button class="btn btn-secondary" id="wi-all">Show all ${rows.length}</button></div>` : ''}`;
-  const b = document.getElementById('wi-all'); if (b) b.addEventListener('click', () => { WI.all = true; wiLinks(); });
+  box.innerHTML = `<div class="card-body"><table class="wi-t"><thead><tr><th>Link or button</th><th class="n">Clicks</th><th class="n">Visits</th><th>Where on the site</th><th>What it does</th></tr></thead><tbody>${rows.map(l =>
+    `<tr><td><b>${_esc(l.label)}</b></td>${wiCell(l.clicks)}${wiCell(l.visits)}<td>${_esc(l.area)}</td><td>${_esc(l.kind === 'page' ? 'Opens ' + wiPage((l.target || '/').split(/[ #]/)[0]) : (WI_KIND[l.kind] || l.kind))}${l.kind === 'page' && /[ #]/.test(l.target || '') ? `<small>${_esc(l.target)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function wiCsv(what) {
   const rows = what === 'places' ? [['Country', 'State', 'City', 'People', 'Buy now or cart', 'Ordered'], ...(WI.data.places || []).filter(x => !x.whole).map(x => [x.country, x.state, x.city, x.people, x.cart, x.ordered])] : what === 'products'
@@ -1545,7 +1627,7 @@ function whyRender() {
   const d = WHY.data, box = document.getElementById('wi-body'), s = d.steps, base = s.product;
   if (!d.since) { box.innerHTML = '<div class="card"><div class="wi-note">Nothing measured yet. Reading time and checkout steps appear here after the first visit.</div></div>'; return; }
   const bar = (label, n, of, note) => `<div class="wi-step"><div><span>${label}</span><b>${wiN(n)}<small>${note === undefined ? whyPct(n, of) : note}</small></b></div><u><i style="width:${of ? Math.min(100, n / of * 100) : 0}%"></i></u></div>`;
-  const table = (rows, head, cell, none, max) => rows.length ? `<table class="wi-t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, max || 15).map(r => `<tr>${cell(r)}</tr>`).join('')}</tbody></table>` : `<div class="wi-note">${none}</div>`;
+  const table = (rows, head, cell, none) => rows.length ? `<table class="wi-t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cell(r)}</tr>`).join('')}</tbody></table>` : `<div class="wi-note">${none}</div>`;
   const card = (title, body, note, extra) => `<div class="card"><div class="card-header"><span class="title">${title}</span>${extra || ''}</div>${body}${note ? `<div class="wi-note">${note}</div>` : ''}</div>`;
   const num = t => `<td class="n">${t}</td>`;
   const parts = Object.keys(WHY_PART).map(k => d.sections.find(x => x.section === k)).filter(Boolean), V = d.reading.visits;
@@ -1561,20 +1643,20 @@ function whyRender() {
       ${card('From product page to paid order', `<div class="wi-steps">${bar('Opened a product page', base, base, 'visits')}${bar('Stayed 10 seconds or more', s.stayed, base)}${bar('Saw the price', s.price, base)}${bar('Saw the installation cost', s.installation, base)}${bar('Tapped Buy now or Add to cart', s.tapped, base)}${bar('Opened checkout', s.checkout, base)}${bar('Gave their mobile number', s.phone, base)}${bar('Placed an order', s.ordered, base)}${bar('Paid', s.paid, base)}</div>`, `${wiN(s.amazon)} visit${s.amazon === 1 ? '' : 's'} (${whyPct(s.amazon, base)}) went on to Amazon.`)}
       ${card('Where people stop in checkout', stops.length ? `<div class="wi-steps">${stops.map(x => bar(_esc(x.label), x.n, stopT)).join('')}</div>` : '<div class="wi-note">Nobody left checkout without ordering in this period.</div>', `Payments: ${wiN(pay.paid)} paid, ${wiN(pay.cod)} chose cash on delivery, ${wiN(pay.failed)} failed, ${wiN(pay.dropped)} closed the payment page.`)}
     </div>
-    ${card('What they read', `<div class="card-body">${table(parts, ['Part of the page', 'Saw it', 'Typical time on it', 'Last thing on screen'], x => `<td><b>${_esc(WHY_PART[x.section])}</b></td>${num(whyPct(x.seen, V))}${num(whySec(x.seconds))}${num(whyPct(x.last, V))}`, 'No reading time for this page in this period.', 30)}</div>`,
+    ${card('What they read', `<div class="card-body">${table(parts, ['Part of the page', 'Saw it', 'Typical time on it', 'Last thing on screen'], x => `<td><b>${_esc(WHY_PART[x.section])}</b></td>${num(whyPct(x.seen, V))}${num(whySec(x.seconds))}${num(whyPct(x.last, V))}`, 'No reading time for this page in this period.')}</div>`,
       V ? `${wiN(V)} visit${V === 1 ? '' : 's'}. Typical time on the whole page: ${whySec(d.reading.seconds)}, and they scrolled ${d.reading.scroll}% of it. “Last thing on screen” is the part they were looking at when they left.` : '', `<div class="wi-filters"><select id="why-page" aria-label="Page">${opts([['/product', 'Product pages'], ['/', 'Home page'], ['/warranty', 'Coverage page']], WHY.page)}</select></div>`)}
     ${card('Why orders did not go through', `<div class="card-body">${table(d.reasons || [], ['Reason', 'Visits', 'Ordered after all'], x => `<td>${_esc(whyProblem(x.reason, x.field))}</td>${wiCell(x.n)}${wiCell(x.ordered)}`, 'No problems recorded in this period.')}</div>`, 'Counted from the day this was added. Someone who met two problems is counted in both.')}
     <div class="wi-two">
       ${card('Time on each page', `<div class="card-body">${table(d.pages, ['Page', 'Visits', 'Typical time', 'Scrolled', 'Left from here'], x => `<td>${_esc(wiPage(x.page))}</td>${wiCell(x.visits)}${num(whySec(x.seconds))}${num(x.scroll + '%')}${num(whyPct(x.left_here, x.visits))}`, 'No visits in this period.')}</div>`)}
       ${card('Boxes in checkout', `<div class="card-body">${table(fields, ['Box', 'Filled in', 'Got an error'], x => `<td>${WHY_FIELD[x.field]}</td>${wiCell(x.done)}${wiCell(x.errors)}`, 'Nobody typed in checkout in this period.')}</div>`, 'We only count that a box was filled in. What was typed is never recorded here.')}
     </div>
-    ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.', 50)}</div>`)}
+    ${card('Ads', `<div class="card-body">${table(d.ads, ['Ad', 'Visits', 'Stayed 10 seconds', 'Buy now or cart', 'Gave number', 'Orders', 'Amazon'], x => `<td><b>${whyTitle(x.ad || x.campaign)}</b><small>${[x.ad && x.campaign, x.adset, x.placement].filter(Boolean).map(whyTitle).join(' · ')}</small></td>${wiCell(x.visits)}${num(whyPct(x.stayed, x.visits))}${wiCell(x.tapped)}${wiCell(x.phone)}${wiCell(x.ordered)}${wiCell(x.amazon)}`, 'No visits from ads in this period.')}</div>`)}
     <div class="wi-two">
       ${card('What’s stopping them', d.answers.list.length ? `<div class="wi-steps">${d.answers.list.map(x => bar(_esc(WHY_ASK[x.answer] || x.answer) + (WHY.product ? '' : `<small class="wi-at">${whyModels(x.products)}</small>`), x.n, answered)).join('')}</div>` : '<div class="wi-note">No answers yet.</div>', `Asked ${wiN(d.answers.shown)} visitor${d.answers.shown === 1 ? '' : 's'} who read a product page for 40 seconds without tapping Buy now. Call backs requested: ${wiN(d.answers.callbacks)}, of which ${wiN(d.answers.fromLink)} from a “Request a call back” link on the site.`)}
       ${card('After the coverage page', `<div class="card-body">${table(d.coverage, ['They went to', 'Times'], x => `<td>${_esc(where(x.next))}</td>${wiCell(x.n)}`, 'Nobody opened it in this period.')}</div>`)}
     </div>
     <div class="wi-two">
-      ${card('Taps that did nothing, and errors', `<div class="card-body">${table(d.problems, ['What', 'Page', 'Visits'], x => `<td><b>${x.type === 'rage_tap' ? 'Tapped again and again: ' : 'Error: '}</b>${_esc(x.what)}</td>${num(_esc(wiPage(x.page)))}${wiCell(x.visits)}`, 'None in this period.', 30)}</div>`)}
+      ${card('Taps that did nothing, and errors', `<div class="card-body">${table(d.problems, ['What', 'Page', 'Visits'], x => `<td><b>${x.type === 'rage_tap' ? 'Tapped again and again: ' : 'Error: '}</b>${_esc(x.what)}</td>${num(_esc(wiPage(x.page)))}${wiCell(x.visits)}`, 'None in this period.')}</div>`)}
       ${card('How fast pages open', `<div class="card-body">${table(d.speed, ['Page', 'Typical', 'Slowest 1 in 10'], x => `<td>${_esc(wiPage(x.page))}</td>${num((x.ms / 1000).toFixed(1) + ' sec')}${num((x.slow_ms / 1000).toFixed(1) + ' sec')}`, 'Nothing measured in this period.')}</div>`, 'Until the main photo or text shows.')}
     </div>
     <div class="wi-note" style="padding:0 0 20px">Measured since ${_esc(new Date(d.since).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}. Time counts only while the page is open in front of them and used in the last 30 seconds. “Typical” is the middle value, so one very long visit doesn’t change it. Test visits count as our own.</div>`;
@@ -1931,12 +2013,12 @@ async function findNearestTechs(opt = {}) {
         <div id="nearCovMsg" data-k="${_nearKey(p)}" role="status"${opt.fresh && opt.fresh.size ? ' class="nr-ok"' : ''}>${done ? _esc(done) : ''}</div></div>
       ${done ? '' : `<button type="button" id="nearCovBtn" class="rb${close ? '' : ' pri'}" onclick="expandCoverage()" title="Search Google for more technicians around here and add them to your list">Expand coverage</button>`}</div>`;
 
-    const cut = rows.slice(0, _nearMax), next = _nearSteps.find(n => n > _nearMax), more = next && (rows.length > _nearMax || leads.length >= limit);
-    const part = (g, title, none) => { const list = cut.map((r, i) => r.group === g ? nearRow(r, i) : '').join(''); return list || none ? `<tr class="nr-g"><td colspan="5">${title}</td></tr>${list || `<tr class="nr-e"><td colspan="5">${none}</td></tr>`}` : ''; };
+    const next = _nearSteps.find(n => n > limit), more = next && leads.length >= limit;
+    const part = (g, title, none) => { const list = rows.map((r, i) => r.group === g ? nearRow(r, i) : '').join(''); return list || none ? `<tr class="nr-g"><td colspan="5">${title}</td></tr>${list || `<tr class="nr-e"><td colspan="5">${none}</td></tr>`}` : ''; };
     $('nearestTable').innerHTML = `<table class="t2 nr-t"><thead><tr><th>Distance</th><th>Technician</th><th>Phone</th><th>Address</th><th></th></tr></thead><tbody>${
       part('p', 'Your approved partners', partners ? `None of your ${partners.length} approved partners covers this place.` : 'Could not load your partners. Press Find technicians to try again.')
       + part('g', 'New technicians just found', '') + part('n', 'RO technicians nearby', 'Nobody in your list yet.')}</tbody></table>
-      ${more ? `<div class="nr-m"><button type="button" class="rb" onclick="_nearMax=${next};findNearestTechs({keep:true})">Show more</button></div>` : ''}`;
+      ${more ? `<div class="nr-m"><button type="button" class="rb" onclick="_nearMax=${next};findNearestTechs({keep:true})">Look for more, further away</button></div>` : ''}`;
     $('nearCard').hidden = false;
     if (_covBusy === _nearKey(p)) covSay(_covText);
   } catch (e) { if (seq === _nearSeq) say(e.message); }
@@ -2465,7 +2547,7 @@ const WL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', converted: '#34
 async function loadWebsiteLeads() {
   const status = document.getElementById('wl-filter')?.value || '', box = document.getElementById('websiteLeadsTable'), owner = document.getElementById('wl-owner-filter').value;
   try {
-    const r = await fetch(`${API}/api/admin/website-leads?limit=500${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`);
+    const r = await fetch(`${API}/api/admin/website-leads?limit=2000${status ? '&status=' + status : ''}${document.getElementById('wl-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`);
     if (!r.ok) throw new Error('error ' + r.status);
     const leads = await r.json(), open = wcKeep(box);
     wcAdd('website', leads);
@@ -4528,7 +4610,7 @@ async function loadShopOrders(quiet) {
   if (quiet !== true) wrap.innerHTML = '<div class="loading">Loading...</div>';
   try {
     const status = document.getElementById('so-filter').value, owner = document.getElementById('so-owner-filter').value;
-    const url = `${API}/api/admin/shop/orders?limit=500${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`;
+    const url = `${API}/api/admin/shop/orders?limit=2000${status ? '&status=' + encodeURIComponent(status) : ''}${document.getElementById('so-test').checked ? '' : '&tests=0'}${owner && '&owner=' + owner}`;
     const r = await fetch(url, { credentials:'include' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const orders = await r.json();
@@ -4660,6 +4742,7 @@ async function viewShopOrder(id) {
       ${row('Pincode', addr.pincode)}
       ${line('City and state', _esc(place))}
       ${row('Full address', full)}
+      ${!o.tracking_number && ['pending', 'confirmed', 'processing'].includes(o.status) ? '<div class="so-act"><button class="btn btn-secondary" onclick="editDelivery()">Edit delivery details</button></div>' : ''}
       <div id="soNear"><div class="so-r so-nt"><span>Nearest technician</span><b role="status">Checking…</b></div></div>
       <div id="soCourier"><h4 class="so-h">Courier</h4><div class="so-note">Loading…</div></div>
       <h4 class="so-h">Order</h4>
@@ -4675,6 +4758,37 @@ async function viewShopOrder(id) {
   } catch (e) {
     showToast('Failed: ' + e.message);
   }
+}
+
+// ── The customer sent a new address: the same window turns into a form ──
+function editDelivery() {
+  const { o, id } = _sfx, a = o.shipping_address || {}, states = a.state && !_INDIA_STATES.includes(a.state) ? [a.state, ..._INDIA_STATES] : _INDIA_STATES;
+  const f = (k, label, v, more = '') => `<label class="de-f"><span>${label}</span><input class="sel" name="${k}" autocomplete="off" value="${_esc(v || '')}" ${more}></label>`;
+  showModal('Delivery details, ' + o.order_number, `<form id="deForm" novalidate>
+      ${f('name', 'Name', o.customer_name, 'maxlength="100"')}
+      ${f('phone', 'Mobile', o.customer_phone, 'inputmode="numeric" maxlength="14"')}
+      ${f('alt_phone', 'Alternate mobile (optional)', o.alt_phone, 'inputmode="numeric" maxlength="14"')}
+      ${f('line1', 'House, building, street', a.line1, 'maxlength="200"')}
+      ${f('line2', 'Area, landmark (optional)', a.line2, 'maxlength="200"')}
+      ${f('pincode', 'Pincode', a.pincode, 'inputmode="numeric" maxlength="6"')}
+      ${f('city', 'City', a.city, 'maxlength="60"')}
+      <label class="de-f"><span>State</span><select class="sel" name="state" autocomplete="off"><option value="">Choose</option>${states.map(s => `<option${s === a.state ? ' selected' : ''}>${_esc(s)}</option>`).join('')}</select></label>
+      <div class="so-note" id="deMsg" role="status">The customer is not told about the change.</div>
+      <div class="so-act"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button" onclick="viewShopOrder(${id})">Cancel</button></div>
+    </form>`);
+  _sfx = null;      // answers still on their way belong to the closed view
+  document.getElementById('deForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.target, b = form.querySelector('[type=submit]'), m = document.getElementById('deMsg');
+    b.disabled = true; b.textContent = 'Saving...';
+    try {
+      const r = await fetch(`${API}/api/admin/shop/orders/${id}/delivery`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Not saved. Please try again.');
+      showToast(d.invoice ? 'Saved. The invoice still has the old address.' : 'Delivery details saved');
+      loadShopOrders(); if (form.isConnected) viewShopOrder(id);
+    } catch (err) { m.className = 'so-note bad'; m.textContent = err.message; b.disabled = false; b.textContent = 'Save'; }
+  });
 }
 
 // ── Technicians near the delivery address, inside the order window ──

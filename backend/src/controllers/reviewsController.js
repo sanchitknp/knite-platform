@@ -196,7 +196,7 @@ async function adminList(req, res) {
     `SELECT r.id, r.reviewer_name, r.reviewer_city, r.rating, r.body, r.status, r.proof, r.purchase_ref, r.reply, r.hidden_reason, r.test, r.created_at, r.updated_at, r.repeat_of, r.checked_by,
             COALESCE(r.phone, i.phone) AS phone, p.name AS product
        FROM shop_reviews r JOIN products p ON p.id = r.product_id LEFT JOIN installation_requests i ON i.id = r.installation_id
-      WHERE r.status <> 'replaced' ORDER BY (r.status = 'pending') DESC, r.created_at DESC LIMIT 500`);
+      WHERE r.status <> 'replaced' ORDER BY (r.status = 'pending') DESC, r.created_at DESC LIMIT 2000`);
   res.json(rows);
 }
 // PATCH { publish: 'amazon' | 'flipkart' | 'bill' | 'serial' }  or  { hide: 'buyer' | 'abuse' | 'personal' | 'product' }  or  { reply: '...' }

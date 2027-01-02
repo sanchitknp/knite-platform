@@ -457,7 +457,7 @@ async function voiceWebhook(req, res) {
 
 // ── ADMIN ───────────────────────────────────────────────────
 async function adminListInstallations(req, res) {
-  const { status, owner, limit = 200 } = req.query;
+  const { status, owner, limit = 2000 } = req.query;
   // 'active' = the default view: everything except completed/cancelled.
   const conds = [];
   const params = [];
@@ -689,7 +689,7 @@ async function geocodeInstallationRequest(req, res) {
 }
 
 async function adminListTickets(req, res) {
-  const { status, owner, limit = 200 } = req.query;
+  const { status, owner, limit = 2000 } = req.query;
   const conds = [];
   const params = [];
   if (status === 'active') conds.push(`status IN ('open','in_progress','waiting')`);

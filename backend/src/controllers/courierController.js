@@ -87,6 +87,28 @@ const savePickup = wrap(async (req) => {
   return { ok: true, pickup: p };
 });
 
+// The customer sent a new address or number. Only while no parcel is on its way to the old one.
+const saveDelivery = wrap(async (req) => {
+  const o = await getOrder(req.params.id), b = req.body || {};
+  if (isOpen(await lastBooking(o.id))) throw fail(409, 'A courier is already booked with the old address. Cancel the booking first');
+  if (o.tracking_number || ['shipped', 'delivered', 'cancelled', 'refunded'].includes(o.status)) throw fail(409, `This order ${o.tracking_number ? 'already has a tracking number' : 'is already marked ' + o.status}`);
+  // Plain text, as at checkout: it ends up in messages and on labels
+  const t = (k, n) => String(b[k] || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const mobile = (k) => String(b[k] || '').replace(/\D/g, '').replace(/^(?:0|91)(?=\d{10}$)/, '');
+  const name = t('name', 100), phone = mobile('phone'), alt = mobile('alt_phone'), pincode = t('pincode', 6);
+  const a = { line1: t('line1', 200), line2: t('line2', 200), city: t('city', 60), state: t('state', 60) };
+  if (!name) throw fail(400, 'Enter the name');
+  if (!/^[6-9]\d{9}$/.test(phone)) throw fail(400, 'Enter a 10-digit mobile number');
+  if (alt && !/^[6-9]\d{9}$/.test(alt)) throw fail(400, 'The alternate mobile number needs 10 digits');
+  if (!a.line1 || !a.city || !a.state) throw fail(400, 'Fill in the address, city and state');
+  if (!/^[1-9]\d{5}$/.test(pincode)) throw fail(400, 'Enter a 6-digit pincode');
+  const r = await db.query(`UPDATE shop_orders SET customer_name = $2, customer_phone = $3, alt_phone = $4, shipping_address = shipping_address || $5::jsonb, updated_at = NOW()
+    WHERE id = $1 AND tracking_number IS NULL AND status NOT IN ('shipped', 'delivered', 'cancelled', 'refunded') AND NOT EXISTS (SELECT 1 FROM courier_bookings WHERE order_id = $1 AND state IN ${OPEN})`,
+    [o.id, name, phone, alt && alt !== phone ? alt : null, JSON.stringify({ ...a, pincode, full_name: name, phone })]);
+  if (!r.rowCount) throw fail(409, 'This order has just changed. Open it again');
+  return { ok: true, invoice: !!o.invoice_number };
+});
+
 // Shown before booking. Nothing is booked or charged here.
 const quote = wrap(async (req) => {
   const o = await getOrder(req.params.id), p = await getPickup(), pin = (o.shipping_address || {}).pincode;
@@ -277,4 +299,4 @@ function webhook(req, res) {
 
 const start = () => setInterval(() => followAll().catch((e) => console.error('[COURIER] tracking:', e.message)), 20 * 60 * 1000);
 
-module.exports = { ensureSchema, get, savePickup, quote, book, refresh, cancel, resolve, link, label, webhook, followAll, start };
+module.exports = { ensureSchema, get, savePickup, saveDelivery, quote, book, refresh, cancel, resolve, link, label, webhook, followAll, start };
