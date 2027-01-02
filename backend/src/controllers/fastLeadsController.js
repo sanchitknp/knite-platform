@@ -33,6 +33,8 @@ async function ensureSchema() {
     )`);
   await db.query(`ALTER TABLE fast_leads ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'whatsapp'`);   // whatsapp | form
   await db.query('ALTER TABLE fast_leads ADD COLUMN IF NOT EXISTS booked_at TIMESTAMPTZ');                     // when they sent the booking form
+  await db.query('ALTER TABLE fast_leads ADD COLUMN IF NOT EXISTS note TEXT, ADD COLUMN IF NOT EXISTS tech_sent_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS tech_name TEXT');   // note: the customer's own, from the form. `message` also holds what we wrote, so it never goes to the technician
+  await db.query(`CREATE TABLE IF NOT EXISTS fast_technicians (region TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);   // no phone: the admin picks the chat in WhatsApp, such as a group
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_fast_leads_open ON fast_leads (phone) WHERE status IN ${OPEN}`);   // one open entry per number
   await comments.ensureSchema();
 }
@@ -54,6 +56,22 @@ function read(b) {
   if (x.pin && !/^[1-9]\d{5}$/.test(x.pin)) return { error: 'The pincode needs 6 digits' };
   return x;
 }
+
+// Who installs in each region, for "Send to technician"
+// GET /api/admin/fast-technicians
+const technicians = wrap(async (req, res) => {
+  const price = (await db.query(`SELECT selling_price FROM products WHERE slug = 'knite-aqua-flux'`)).rows[0]?.selling_price;
+  res.json({ list: (await db.query('SELECT region, name, phone FROM fast_technicians')).rows, price: price == null ? null : Number(price) });
+});
+// PUT /api/admin/fast-technicians/Mumbai  { name, phone }
+const saveTechnician = wrap(async (req, res) => {
+  const region = REGIONS.find((r) => r === req.params.region), name = String(req.body?.name ?? '').replace(/[<>]/g, '').trim().slice(0, 80), typed = String(req.body?.phone ?? '').trim(), phone = normalizePhone(typed);
+  if (!region) return fail(res, 404, 'Unknown region');
+  if (!name) return fail(res, 400, 'Enter the technician’s name');
+  if (typed && !phone) return fail(res, 400, 'Enter a 10-digit WhatsApp number, or leave it empty');
+  await db.query(`INSERT INTO fast_technicians (region, name, phone) VALUES ($1, $2, $3) ON CONFLICT (region) DO UPDATE SET name = $2, phone = $3, updated_at = now()`, [region, name, phone]);
+  res.json({ region, name, phone });
+});
 
 // GET /api/admin/fast-leads?show=active|booked|all|<status>&region=Mumbai&owner=Anmol|none&test=1
 const list = wrap(async (req, res) => {
@@ -95,11 +113,11 @@ const request = wrap(async (req, res) => {
   let r, known = false;
   for (let i = 0; i < 2 && !r; i++) {
     // Already in the list from WhatsApp, or sent twice: one entry. After we have confirmed, the address is not changed by a form: anyone can send one.
-    r = (await db.query(`UPDATE fast_leads SET booked_at = now(), updated_at = now(), message = right(concat_ws(E'\n', message, $2::text), 2000),
+    r = (await db.query(`UPDATE fast_leads SET booked_at = now(), updated_at = now(), note = COALESCE($7, note), message = right(concat_ws(E'\n', message, $2::text), 2000),
            name = CASE WHEN status = 'confirmed' THEN name ELSE $3 END, place = CASE WHEN status = 'confirmed' THEN place ELSE $4 END, pin = CASE WHEN status = 'confirmed' THEN pin ELSE $5 END
-         WHERE phone = $1 AND status IN ${OPEN} AND test = $6 RETURNING *`, [x.phone, wrote, x.name, x.place, x.pin, test])).rows[0];
+         WHERE phone = $1 AND status IN ${OPEN} AND test = $6 RETURNING *`, [x.phone, wrote, x.name, x.place, x.pin, test, x.message])).rows[0];
     known = !!r;
-    if (!r) r = (await db.query(`INSERT INTO fast_leads (region, phone, name, place, pin, message, test, source, booked_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 'form', now()) ON CONFLICT DO NOTHING RETURNING *`,
+    if (!r) r = (await db.query(`INSERT INTO fast_leads (region, phone, name, place, pin, message, note, test, source, booked_at) VALUES ($1, $2, $3, $4, $5, $6, $6, $7, 'form', now()) ON CONFLICT DO NOTHING RETURNING *`,
       [x.region, x.phone, x.name, x.place, x.pin, x.message, test])).rows[0];
   }
   if (!r) return fail(res, 409, TWICE);
@@ -110,7 +128,7 @@ const request = wrap(async (req, res) => {
 
 const okId = (id) => /^\d{1,15}$/.test(id);
 
-// PATCH /api/admin/fast-leads/:id   { take: true } | { status } | { owner } | the whole form { phone, ... }
+// PATCH /api/admin/fast-leads/:id   { take: true } | { sent: '<technician>' } | { status } | { owner } | the whole form { phone, ... }
 const update = wrap(async (req, res) => {
   const b = req.body || {}, id = req.params.id;
   if (!okId(id)) return fail(res, 404, 'Not found');
@@ -123,6 +141,8 @@ const update = wrap(async (req, res) => {
       const o = (await db.query('SELECT owner FROM fast_leads WHERE id = $1', [id])).rows[0];
       return o ? fail(res, 409, `${o.owner} has already taken this customer`) : fail(res, 404, 'Not found');
     }
+  } else if (b.sent) {      // WhatsApp was opened with the details. Whether the admin then pressed send, we can't know
+    r = await db.query('UPDATE fast_leads SET tech_sent_at = now(), tech_name = $2, updated_at = now() WHERE id = $1', [id, String(b.sent).replace(/[<>]/g, '').trim().slice(0, 80)]);
   } else if (b.status !== undefined) {
     if (!STATUS.includes(b.status)) return fail(res, 400, 'Unknown status');
     r = await db.query(`UPDATE fast_leads SET status = $2, confirmed_at = CASE WHEN $2 IN ('confirmed', 'installed') THEN COALESCE(confirmed_at, now()) END, updated_at = now() WHERE id = $1`, [id, b.status]);
@@ -138,4 +158,4 @@ const update = wrap(async (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { ensureSchema, list, add, update, comments, pin, request };
+module.exports = { ensureSchema, list, add, update, comments, pin, request, technicians, saveTechnician };

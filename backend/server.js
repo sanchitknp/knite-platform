@@ -568,6 +568,8 @@ app.post('/api/admin/installations/:id/review-link', reviews.adminLink);
 app.get   ('/api/admin/fast-leads',              fastLeads.list);
 app.post  ('/api/admin/fast-leads',              fastLeads.add);
 app.patch ('/api/admin/fast-leads/:id',          fastLeads.update);
+app.get   ('/api/admin/fast-technicians',         fastLeads.technicians);
+app.put   ('/api/admin/fast-technicians/:region', fastLeads.saveTechnician);
 app.post  ('/api/admin/fast-leads/:id/comments', fastLeads.comments.add);
 app.patch ('/api/admin/fast-lead-comments/:id',  fastLeads.comments.edit);
 app.delete('/api/admin/fast-lead-comments/:id',  fastLeads.comments.remove);

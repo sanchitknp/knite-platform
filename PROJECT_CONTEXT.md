@@ -337,6 +337,13 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
 
+### 2 January 2027 — Send to technician (RO in 24 Hours)
+
+- Booking requests and confirmed customers have "Send to technician": it opens WhatsApp with the name, number, address, map link, price to collect and the customer's own note. The admin presses send there. We record that WhatsApp was opened, not that the message went.
+- The technician of each region is in `fast_technicians`, set with the Technician button. Without a number, WhatsApp asks for the chat, which is the way to send to a group.
+- What our team typed in "What they asked" is never sent to the technician, only `fast_leads.note` from the form.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/sendtech-20270102/rollback.sh`.
+
 ### 2 January 2027 — Booking form for Mumbai (/mumbai)
 
 - knite.in/mumbai takes booking requests for the 24-hour offer: name, mobile, address, pincode, note. They are saved in `fast_leads` (`source = 'form'`, `booked_at`) and show in Admin > RO in 24 Hours with a "Booking request" badge. No order is made and no stock is taken: we call to confirm.
@@ -344,6 +351,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - 24 hours is promised only for the pincodes in `backend/src/data/fastPins.js`, the same as the ad. Others can send the form, and admin shows "Not in the 24-hour area".
 - The page is `noindex` and is not linked from the site: share the link ("Copy form link" in admin). Test with `?test=1` or a name that starts with TEST.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mumbaiform-20270102/rollback.sh`.
+
+### 2 January 2027 — /mumbai says the same as the ad
+
+- The points on `/mumbai` match the greeting of the Mumbai WhatsApp ad (owner's words): 12 litre food grade tank, 1-year warranty on electricals, 30 days free service. Change both together. The product page still says 10 days free service.
+- "Questions" on the page: all filters next year ₹1,699 and AMC after the first year ₹2,899. These prices are typed in `mumbai.html`, not read from the shop.
+- Filter life (owner's words): about 1 year, sooner where the water is very bad. Changed on the product pages and /faq. Some blog posts still give 6–8 months for pre-filters and 18–24 for the membrane.
+- We don't call to confirm a booking. The page says the technician calls before coming.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mumbaipage-20270102/rollback.sh`.
 
 ### 2 January 2027 — RO in 24 Hours (admin page)
 

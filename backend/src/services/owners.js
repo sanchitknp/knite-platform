@@ -99,7 +99,7 @@ const SHOW = {
   tracking_number: ['Tracking number'], shipping_carrier: ['Courier company'], courier_state: ['Courier booking', say], courier_text: ['Courier status'], refund_amount: ['Refunded', rupees],
   installation_charge: ['Installation charge', rupees], visit_charge: ['Visit charge', rupees], admin_notes: ['Note'], notes: ['Note'], region: ['Region'], place: ['Address'], pin: ['Pincode'], message: ['Request'], tech_lang: ['Technician’s language'], cust_lang: ['Customer’s language'],
 };
-const MARK = { invoice_sent_at: 'Invoice sent to the customer', invoice_generated_at: 'Invoice made', notified_at: 'Customer told about the technician on WhatsApp', status_asked_at: 'Customer asked for the status on WhatsApp', review_sent_at: 'Review request sent on WhatsApp', site_review_sent_at: 'knite.in review link sent on WhatsApp' };
+const MARK = { tech_sent_at: 'Details opened on WhatsApp for the technician', invoice_sent_at: 'Invoice sent to the customer', invoice_generated_at: 'Invoice made', notified_at: 'Customer told about the technician on WhatsApp', status_asked_at: 'Customer asked for the status on WhatsApp', review_sent_at: 'Review request sent on WhatsApp', site_review_sent_at: 'knite.in review link sent on WhatsApp' };
 const same = (a, b) => String(a ?? '') === String(b ?? '');
 function changes(a, b) {
   const out = [];

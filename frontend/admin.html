@@ -696,6 +696,7 @@
       <button class="btn btn-primary" onclick="flForm()">Add customer</button>
       <button class="btn btn-secondary" onclick="loadFastLeads()">Refresh</button>
       <button class="btn btn-secondary" onclick="flCopyForm()">Copy form link</button>
+      <button class="btn btn-secondary" id="fl-tech" onclick="flTechForm()">Technician</button>
       <select id="fl-region" onchange="loadFastLeads()" class="sel" autocomplete="off" aria-label="Region">
         <option value="">All regions</option>
         <option>Mumbai</option>
@@ -1758,12 +1759,16 @@ async function updateCheckoutLead(id, status) {
 // ── RO in 24 Hours ──
 const FL_REGIONS = ['Mumbai'];   // the same list as in fastLeadsController.js
 const FL_STATUS_COLORS = { new: '#f59e0b', contacted: '#60a5fa', confirmed: '#a78bfa', installed: '#34d399', not_interested: '#9aa7b4' };
-let _fl = [];
+let _fl = [], _flTech = { list: [], price: null };
 async function loadFastLeads() {
   const v = id => document.getElementById(id).value, box = document.getElementById('fastLeadsTable'), show = v('fl-filter'), owner = v('fl-owner-filter'), me = _currentUser && _currentUser.owner;
   try {
-    const r = await fetch(`${API}/api/admin/fast-leads?show=${show}&region=${v('fl-region')}&owner=${owner}&test=${document.getElementById('fl-test').checked ? 1 : 0}`);
+    const [r, t] = await Promise.all([
+      fetch(`${API}/api/admin/fast-leads?show=${show}&region=${v('fl-region')}&owner=${owner}&test=${document.getElementById('fl-test').checked ? 1 : 0}`),
+      fetch(`${API}/api/admin/fast-technicians`).catch(() => null)]);
     if (!r.ok) throw new Error('error ' + r.status);
+    if (t && t.ok) _flTech = await t.json();
+    document.getElementById('fl-tech').textContent = 'Technician: ' + (_flTech.list[0] ? _flTech.list[0].name : 'not set');
     const rows = _fl = await r.json(), open = wcKeep(box);
     wcAdd('fast', rows);
     document.getElementById('fl-count').textContent = `${show === 'active' ? 'Active customers' : show === 'booked' ? 'Booking requests' : 'Customers'} (${rows.length})`;
@@ -1774,7 +1779,7 @@ async function loadFastLeads() {
       <td style="max-width:280px">${_esc(l.place || 'No address yet')}<div class="mut">${_esc([l.region, l.pin].filter(Boolean).join(' '))}</div>${l.fast === false ? '<div style="font-size:12px;color:#ffcc80">Not in the 24-hour area</div>' : ''}</td>
       <td style="max-width:360px"><div class="clamp" style="-webkit-line-clamp:3;white-space:pre-line" onclick="this.classList.toggle('open')">${_esc(l.message || '–')}</div></td>
       ${wcTd('fast-' + l.id)}
-      ${_statusCell(l, 'setFastStatus', Object.keys(FL_STATUS_COLORS), FL_STATUS_COLORS, 'setFastOwner').replace(/<\/td>$/, '')}${!l.owner && me ? `<div class="fl-x"><button class="rb pri" onclick="flSave('${l.id}', { take: true }, 'Assigned to you')">Assign to me</button></div>` : ''}${flDue(l)}</td>
+      ${_statusCell(l, 'setFastStatus', Object.keys(FL_STATUS_COLORS), FL_STATUS_COLORS, 'setFastOwner').replace(/<\/td>$/, '')}${!l.owner && me ? `<div class="fl-x"><button class="rb pri" onclick="flSave('${l.id}', { take: true }, 'Assigned to you')">Assign to me</button></div>` : ''}${flSendCell(l)}${flDue(l)}</td>
     </tr>
     ${wcRow('fast-' + l.id)}`).join('')}</tbody></table>`;
     wcBack(open);
@@ -1783,6 +1788,49 @@ async function loadFastLeads() {
 function flCopyForm() {
   const u = 'https://knite.in/mumbai';
   navigator.clipboard.writeText(u).then(() => showToast('Link copied: ' + u), () => prompt('Copy this link', u));
+}
+// ── Send to technician: opens WhatsApp with the details written, and the admin presses send there ──
+function flSendCell(l) {
+  if (!l.booked_at && l.status !== 'confirmed') return '';
+  return `<div class="fl-x"><button class="rb" onclick="flSend('${l.id}')">${l.tech_sent_at ? 'Send again' : 'Send to technician'}</button>${l.tech_sent_at ? `<div class="mut" style="margin-top:4px">WhatsApp opened for ${_esc(l.tech_name || 'the technician')}, ${_when(l.tech_sent_at)}</div>` : ''}</div>`;
+}
+function flMessage(l) {
+  const name = String(l.name || '').replace(/\s*\([^)]*whatsapp[^)]*\)\s*$/i, '').trim(), addr = [l.place, l.pin].filter(Boolean).join(' - ');
+  return [`${l.test ? 'TEST, please ignore. ' : ''}*KNITE: new RO installation, ${l.region}*`, '', name && 'Customer: ' + name, 'Phone: +91 ' + l.phone, 'Address: ' + addr,
+    'Map: https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr), 'Product: KNITE Aqua Flux RO', _flTech.price && `Collect after installation: ₹${Number(_flTech.price).toLocaleString('en-IN')}`,
+    l.note && 'Customer’s note: ' + l.note, l.status === 'confirmed' && l.confirmed_at && 'Install by: ' + _when(new Date(l.confirmed_at).getTime() + 864e5), '', 'Please call the customer before you go, and reply here to confirm.'].filter(x => x !== null && x !== undefined && x !== false).filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
+function flSend(id) {
+  const l = _fl.find(x => x.id === id), t = l && _flTech.list.find(x => x.region === l.region);
+  if (!l) return;
+  if (!l.place) { showToast('Add the full address first'); return flForm(id); }
+  if (!t) return flTechForm(id);
+  window.open(`https://wa.me/${t.phone ? _num91(t.phone) : ''}?text=${encodeURIComponent(flMessage(l))}`, '_blank', 'noopener');   // in the click itself, or the browser blocks it
+  flSave(id, { sent: t.name }, 'Press send in WhatsApp');
+}
+// Who installs in the region. Asked once, and again with the Technician button. sendId: then send this customer's details
+function flTechForm(sendId) {
+  const region = (sendId && _fl.find(x => x.id === sendId) || {}).region || document.getElementById('fl-region').value || FL_REGIONS[0], t = _flTech.list.find(x => x.region === region) || {};
+  showModal(`Technician for ${region}`, `<form id="flTechForm" novalidate>
+      <label class="de-f"><span>Name</span><input class="sel" name="name" autocomplete="off" maxlength="80" value="${_esc(t.name || '')}"></label>
+      <label class="de-f"><span>WhatsApp number</span><input class="sel" name="phone" autocomplete="off" inputmode="tel" maxlength="16" value="${_esc(t.phone || '')}"></label>
+      <div class="so-note">“Send to technician” opens this chat with the customer’s details written. To send to a WhatsApp group, leave the number empty: WhatsApp then asks you to choose the chat.</div>
+      <div id="flTechMsg" role="status"></div>
+      <div class="so-act"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button" onclick="hideModal()">Cancel</button></div>
+    </form>`);
+  const form = document.getElementById('flTechForm'); form.elements.name.focus();
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = form.querySelector('[type=submit]'), m = document.getElementById('flTechMsg');
+    b.disabled = true;
+    try {
+      const r = await fetch(`${API}/api/admin/fast-technicians/${region}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Not saved. Please try again.');
+      if (form.isConnected) hideModal();
+      showToast(sendId ? 'Saved. Now press “Send to technician”' : 'Technician saved');
+      loadFastLeads();
+    } catch (err) { m.className = 'so-note bad'; m.textContent = err.message; b.disabled = false; }
+  });
 }
 // The promise: installed within 24 hours of the customer saying yes
 function flDue(l) {
