@@ -382,3 +382,11 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Admin > Shop Orders: Owner box and owner filter. Customers never see the owner. Older orders were shared out once, without emails.
 - Validation: API and browser tests on a temporary database with stand-ins for the mail server, Cashfree and Shadowfax.
 - Undo on the server, before the undo of the change above: `sudo bash /home/sanchit.agrawal/knite-backups/orderowners-20270101/rollback.sh`.
+
+### 2 January 2027 — Nearest technician inside the order window
+
+- Admin > Shop Orders > View shows how far the nearest technician is from the delivery address: distance, name and number, how many are within 15 km, and how many approved partners cover the area. "Show list" opens the closest eight, approved partners, and everyone within 40 km who has done a KNITE job. "See all" opens the same place in Nearest Technicians.
+- "Expand coverage" is there too, and stands out when nobody is within 15 km. It is the same search as in Nearest Technicians (`expandCoverage('order')`), so a place searched in one is not searched again in the other. It runs only when pressed, because Google charges for it.
+- Only `frontend/admin.html` changed (`soPlace`, `soNearLoad`, `soNearList`, `soNearAll`); it uses the existing `/api/admin/locate` and `/api/admin/nearest-leads`.
+- The typed address counts only when Google finds it at the customer's pincode (same pincode, or within 10 km of its middle); otherwise the middle of the pincode is used, and the list says so. Distances are in a straight line.
+- Validation: 92 browser checks on a temporary database with made-up technicians and a stand-in for Google, at computer and phone width.
