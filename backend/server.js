@@ -26,6 +26,7 @@ const insights = require('./src/controllers/insightsController');
 const insightsReports = require('./src/controllers/insightsReports');
 const checkoutLeads = require('./src/controllers/checkoutLeadsController');
 const courier = require('./src/controllers/courierController');
+const orderTech = require('./src/controllers/orderTechController');
 const fastLeads = require('./src/controllers/fastLeadsController');
 const callback      = require('./src/controllers/callbackController');
 const leadComments  = require('./src/controllers/leadCommentsController');
@@ -671,6 +672,9 @@ app.patch ('/api/admin/shop/coupons/:id', coupons.adminUpdate);
 app.delete('/api/admin/shop/coupons/:id', coupons.adminDelete);
 
 app.patch('/api/admin/shop/orders/:id/delivery', courier.saveDelivery);
+// Technician for a delivered order
+app.get ('/api/admin/shop/orders/:id/technician', orderTech.get);
+app.post('/api/admin/shop/orders/:id/technician', orderTech.assign);
 // Shadowfax courier
 app.get ('/api/admin/shop/orders/:id/courier',         courier.get);
 app.get ('/api/admin/shop/orders/:id/courier/quote',   courier.quote);

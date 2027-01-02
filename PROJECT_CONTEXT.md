@@ -352,6 +352,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - The page is `noindex` and is not linked from the site: share the link ("Copy form link" in admin). Test with `?test=1` or a name that starts with TEST.
 - Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/mumbaiform-20270102/rollback.sh`.
 
+### 2 January 2027 — Shop Orders: a technician for every delivered order
+
+- A delivered order has "Find technician" in the list (also inside View): the nearby technicians, and "Send details" on each one. One press saves the technician and opens WhatsApp with the customer's details, a map link and the TDS link. "Tell the customer" opens WhatsApp with the technician's name and number. A person presses Send in WhatsApp.
+- The job is a normal installation request (`orderTechController.js`): the one the customer booked after ordering, otherwise a new one with `source` "shop order". `order_ref` holds the order number, and there is one per order. It shows up in Installations, Messages and the technician's job count.
+- The charge: free as in `installFree` (Edge, Edge Max, Aqua Flux), already paid online, or ₹600 filled in and editable. `assignTech` in `supportController.js` is shared with Installations.
+- Validation: API and browser tests on a temporary database, with stand-ins for Google and WhatsApp.
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/ordertech-20270102/rollback.sh`.
+
 ### 2 January 2027 — /mumbai says the same as the ad
 
 - The points on `/mumbai` match the greeting of the Mumbai WhatsApp ad (owner's words): 12 litre food grade tank, 1-year warranty on electricals, 30 days free service. Change both together. The product page still says 10 days free service.

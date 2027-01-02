@@ -394,8 +394,11 @@
   .so-tn { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 2px 14px; padding: 11px 0; border-top: 1px solid #1a3148; font-size: 14px; line-height: 1.5; color: #fff; }
   .so-tn:first-child { border-top: 0; } .so-tn > strong { font-variant-numeric: tabular-nums; white-space: nowrap; } .so-tn i { font-style: normal; font-size: 13px; color: #9aa7b4; } .so-tn i.as-ok, .so-nt i.nr-ok { color: #4dd0a6; } .so-nt i { display: block; }
   .so-nb { display: grid; gap: 8px; } .so-nb .rb { min-width: 128px; } .so-tn > div { min-width: 0; overflow-wrap: anywhere; }
-  .so-tn .so-tp { text-align: right; }
-  @media (max-width: 600px) { .so-nt { min-height: 192px; } .so-r .so-nb { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; margin-top: 8px; } .so-r .so-nb .rb { grid-column: auto; grid-row: auto; } .so-tn { grid-template-columns: 62px minmax(0, 1fr); } .so-tn .so-tp { grid-column: 2; text-align: left; } .so-tp br { display: none; } .so-tp .lk { margin-left: 12px; } }
+  .so-tn .so-tp { text-align: right; } .so-sd { margin-top: 8px; }
+  .so-tb { display: block; margin-top: 8px; } .so-tw { font-size: 12px; line-height: 1.5; color: #9aa7b4; margin-top: 5px; max-width: 150px; } .so-tw .ok { color: #4dd0a6; }
+  .so-ta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: #0a1e30; border-radius: 8px; padding: 14px; color: #fff; font-size: 14px; line-height: 1.6; } .so-ta i { font-style: normal; font-size: 13px; color: #9aa7b4; } .so-ta .btn { min-height: 44px; }
+  .so-tf { margin: 10px 0 14px; align-items: end; } .so-tf .sel { font-size: 16px; padding: 10px 12px; width: 100%; } .so-fr { font-size: 14px; line-height: 1.5; color: #4dd0a6; align-self: center; }
+  @media (max-width: 600px) { .so-nt { min-height: 192px; } .so-r .so-nb { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; margin-top: 8px; } .so-r .so-nb .rb { grid-column: auto; grid-row: auto; } .so-tn { grid-template-columns: 62px minmax(0, 1fr); } .so-tn .so-tp { grid-column: 2; text-align: left; } .so-tp br { display: none; } .so-tp .lk { margin-left: 12px; } .so-sd { display: block; min-height: 44px; } .so-ta .btn { width: 100%; justify-content: center; } }
   @media (max-width: 600px) { .so-r { grid-template-columns: minmax(0, 1fr) auto; } .so-r > span { grid-column: 1; font-size: 12px; } .so-r b { grid-column: 1; } .so-r .rb { grid-column: 2; grid-row: 1 / span 2; } }
 
   /* ── Pages under a long list ── */
@@ -4770,6 +4773,14 @@ function soCourierCell(o) {
   return c && c.state === 'cancelled' ? main('Booking cancelled', 'warn') + sub('Not booked again yet') : c && c.state === 'failed' ? main('Booking failed', 'warn') + sub('Open View to see why') : '<span style="color:#90a4ae">Not booked</span>';
 }
 
+// Delivered: who installs it
+function soTechCell(o) {
+  if (o.status !== 'delivered') return '';
+  const t = o.tech, done = t && t.status === 'installed';
+  return `<button class="rb so-tb${t ? '' : ' pri'}" onclick="soTech(${o.id})">${t ? 'Technician' : 'Find technician'}</button>`
+    + (t ? `<div class="so-tw">${_esc(t.name)}<br>${done ? '<span class="ok">Installed</span>' : t.told ? '<span class="ok">Customer told</span>' : 'Customer not told yet'}</div>` : '');
+}
+
 // Every minute while the list is on screen and nobody is using it. quiet: the old list stays until the new one is there.
 let _soLoad = 0;
 const _soBusy = () => document.activeElement?.tagName === 'SELECT' && document.getElementById('shopOrdersTable').contains(document.activeElement);
@@ -4842,6 +4853,7 @@ async function loadShopOrders(quiet) {
               <td style="padding:12px 8px;color:#90a4ae;font-size:11px">${new Date(o.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</td>
               <td style="padding:12px 8px">
                 <button onclick="viewShopOrder(${o.id})" style="background:#1a3a5c;border:none;color:#e0e0e0;padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer">View</button>
+                ${soTechCell(o)}
               </td>
             </tr>
           `).join('')}
@@ -4916,6 +4928,7 @@ async function viewShopOrder(id) {
       ${line('City and state', _esc(place))}
       ${row('Full address', full)}
       ${!o.tracking_number && ['pending', 'confirmed', 'processing'].includes(o.status) ? '<div class="so-act"><button class="btn btn-secondary" onclick="editDelivery()">Edit delivery details</button></div>' : ''}
+      ${o.status === 'delivered' ? '<div id="soTechBox"></div>' : ''}
       <div id="soNear"><div class="so-r so-nt"><span>Nearest technician</span><b role="status">Checking…</b></div></div>
       <div id="soCourier"><h4 class="so-h">Courier</h4><div class="so-note">Loading…</div></div>
       <h4 class="so-h">Order</h4>
@@ -4927,7 +4940,7 @@ async function viewShopOrder(id) {
       ${line('Owner', _esc(o.owner))}
       ${line('Ordered', new Date(o.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}
       ${line('Customer’s note', _esc(o.notes))}`);
-    _sfx = { id, o, full }; courierLoad(); soNearLoad();
+    _sfx = { id, o, full }; courierLoad(); soNearLoad(); if (o.status === 'delivered') soTechLoad();
   } catch (e) {
     showToast('Failed: ' + e.message);
   }
@@ -4964,6 +4977,64 @@ function editDelivery() {
   });
 }
 
+// ── A delivered order: send it to a technician, then tell the customer who comes ──
+async function soTech(id) {
+  try {
+    const r = await fetch(`${API}/api/admin/shop/orders/${id}`, { credentials: 'include' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const o = await r.json(), a = o.shipping_address || {};
+    const full = [a.line1, a.line2, a.city, a.state].filter(Boolean).join(', ') + (a.pincode ? ' - ' + a.pincode : '');
+    showModal('Technician for ' + o.order_number, `<div class="so-r"><span>Customer</span><b>${_esc(o.customer_name)}<br>${_tel(o.customer_phone)}</b></div>
+      <div class="so-r"><span>Address</span><b>${_esc(full)}</b></div>
+      <div class="so-r"><span>Items</span><b>${(o.items || []).map(i => `${_esc(i.product_name)} × ${Number(i.quantity)}`).join('<br>')}</b></div>
+      <div id="soTechBox"></div>
+      <div id="soNear"><div class="so-r so-nt"><span>Nearest technician</span><b role="status">Checking…</b></div></div>`);
+    _sfx = { id, o, full, techs: true }; soTechLoad(); soNearLoad();
+  } catch (e) { showToast('Could not open: ' + e.message); }
+}
+async function soTechLoad() {
+  const me = _sfx, box = document.getElementById('soTechBox');
+  try { me.tech = await courierCall(`orders/${me.id}/technician`); if (_sfx === me) { soTechDraw(); soNearRows(); } }
+  catch (e) { if (_sfx === me && box) box.innerHTML = `<div class="so-note bad" role="alert">${_esc(e.message)}</div>`; }
+}
+const _soLang = (set) => { try { if (set) localStorage.setItem('kn_so_lang', set); return localStorage.getItem('kn_so_lang') || 'en'; } catch (e) { return set || 'en'; } };
+function soTechDraw() {
+  const box = document.getElementById('soTechBox'), { installation: i, free, fee } = _sfx.tech; if (!box) return;
+  const has = i && i.tech_name, nothing = i ? i.free || i.paid : free, lang = _soLang(), pay = i && i.charge != null ? Number(i.charge) : fee;
+  box.innerHTML = `<h4 class="so-h">Installation${i ? ', ' + _esc(i.ref) : ''}</h4>`
+    + (has ? `<div class="so-ta"><div><b>${_esc(i.tech_name)}</b><br>${_tel(i.tech_phone)}<br><i>${i.status === 'installed' ? 'Installed' : 'Details sent ' + _when(i.assigned_at)}${i.notified_at ? ', customer told ' + _when(i.notified_at) : ''}</i></div>
+        ${i.status === 'installed' ? '' : `<button class="btn btn-primary" onclick="soTellCustomer()">${i.notified_at ? 'Tell the customer again' : 'Tell the customer'}</button>`}</div>
+        ${i.status === 'installed' || i.notified_at ? '' : '<div class="so-note">Tell the customer after the technician says yes. To change the technician, press Send details on another one.</div>'}` : '')
+    + (i && i.status === 'installed' ? '' : `<div class="so-f so-tf">${nothing ? `<div class="so-fr">${i && i.paid && !i.free ? 'The customer has already paid for the installation.' : 'Installation is free.'} The technician is told not to collect any money.</div>` : `<label>Customer pays the technician (₹)<input id="soTechFee" inputmode="numeric" maxlength="5" autocomplete="off" value="${pay == null ? '' : pay}" placeholder="Leave empty if not decided"></label>`}
+        <label>Message language<select id="soTechLang" class="sel" onchange="_soLang(this.value)">${WA_LANGS.map(l => `<option value="${l.code}"${l.code === lang ? ' selected' : ''}>${l.label}</option>`).join('')}</select></label></div>`);
+}
+const _soCanSend = () => _sfx && _sfx.o.status === 'delivered' && _sfx.tech && !(_sfx.tech.installation && _sfx.tech.installation.status === 'installed');
+// One press: saved as this order's technician, and WhatsApp opens with the customer's details, the map and the TDS link
+async function soSend(k, btn) {
+  const me = _sfx, t = me.near.rows[k], i = me.tech.installation, now = i && i.tech_name;
+  if (now && _num91(i.tech_phone) !== _num91(t.phone) && !confirm(`${i.tech_name} already has this order. Change to ${t.name}?\n\nTell ${i.tech_name} yourself that the job is no longer theirs.`)) return;
+  const win = window.open('', '_blank'), fee = document.getElementById('soTechFee'), was = btn.textContent;   // the tab opens in the click itself, or the browser blocks it
+  btn.disabled = true; btn.textContent = 'Opening…';
+  try {
+    const d = await courierCall(`orders/${me.id}/technician`, 'POST', { tech_name: t.name, tech_phone: _num91(t.phone), place_id: t.place_id, tech_address: t.address, tech_city: t.city, source: t.partner ? 'partner' : 'nearest', charge: fee ? fee.value.trim() : '', lang: _soLang() });
+    me.tech.installation = d.installation; _openWa(win, d.whatsapp_url);
+    showToast('Saved. Press Send in WhatsApp.');
+    if (_sfx === me) { soTechDraw(); soNearRows(); }
+    loadShopOrders(true);
+  } catch (e) { if (win) win.close(); btn.disabled = false; btn.textContent = was; alert('Not sent: ' + e.message); }
+}
+function soTellCustomer() {
+  const { o, tech: { installation: i } } = _sfx, me = _sfx, n = _num91(i.tech_phone), item = (o.items || [])[0], lang = window._waLang;
+  const msg = [`*KNITE: technician for your order ${o.order_number}*`, '',
+    `Hi ${o.customer_name}, ${item ? `your ${item.product_name} has` : 'your order has'} been delivered. Our technician will install it at your home.`, '',
+    `Technician: ${i.tech_name}`, `Mobile: ${_phoneText(n)}`,
+    i.free ? 'Installation is free. Please do not pay the technician.' : i.paid ? 'You have already paid for the installation. Please do not pay the technician.' : i.charge != null && Number(i.charge) > 0 ? `Installation charge: ₹${Number(i.charge).toLocaleString('en-IN')}, pay the technician after installation` : null, '',
+    'The technician will call you before coming. You can also call them to fix a time.', '', 'Team KNITE'].filter(x => x !== null).join('\n');
+  window._waLang = _soLang(); openWaTranslated(o.customer_phone, msg, window.open('', '_blank')).finally(() => { window._waLang = lang; });
+  fetch(`${API}/api/admin/installations/${i.id}/log-comm`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'notify' }) }).then(r => {
+    if (!r.ok) return; i.notified_at = new Date().toISOString(); if (_sfx === me) soTechDraw(); loadShopOrders(true); }).catch(() => {});
+}
+
 // ── Technicians near the delivery address, inside the order window ──
 const _soPlaces = new Map();   // address → its point on the map, so that opening an order again doesn't ask Google again
 function soPlace(full, pin) {
@@ -4989,9 +5060,9 @@ async function soNearLoad(fresh) {
     const used = new Set(), rows = [], add = r => { const n = _num91(r.phone); if (n && used.has(n)) return; used.add(n); rows.push(r); };
     // Approved partners who cover this place first, then everyone else, closest first
     partners.map(x => ({ x, f: partnerFit(x, { pincode: pin, city: a.city, address: a.state || '', latitude: p.lat, longitude: p.lng }) })).filter(o => o.f && o.f.rank < 4).sort((x, y) => x.f.rank - y.f.rank || (x.f.km ?? 1e9) - (y.f.km ?? 1e9)).slice(0, 5)
-      .forEach(({ x, f }) => add({ partner: true, covers: f.rank < 2, name: x.name, phone: x.phone, km: f.km, about: !x.latitude, info: ['Approved partner', f.why && f.why[0].toLowerCase() + f.why.slice(1)] }));
+      .forEach(({ x, f }) => add({ partner: true, covers: f.rank < 2, name: x.name, phone: x.phone, city: x.city, address: x.address, km: f.km, about: !x.latitude, info: ['Approved partner', f.why && f.why[0].toLowerCase() + f.why.slice(1)] }));
     leads.filter(s => s.business_status !== 'CLOSED_PERMANENTLY').forEach(s => { const jobs = +s.install_count || 0, isNew = !!fresh && fresh.has(s.place_id);
-      add({ name: s.business_name, phone: s.intl_phone || s.phone, km: +s.distance_km, jobs, isNew, shut: s.business_status === 'CLOSED_TEMPORARILY', note: _nearNote(s), info: [isNew && 'Just found', s.rating && `${s.rating} ★ (${s.total_ratings || 0})`, jobs && `${jobs} KNITE ${jobs === 1 ? 'job' : 'jobs'} before`, s.business_status === 'CLOSED_TEMPORARILY' && 'closed for now'] }); });
+      add({ name: s.business_name, phone: s.intl_phone || s.phone, place_id: s.place_id, address: s.full_address, city: s.city, km: +s.distance_km, jobs, isNew, shut: s.business_status === 'CLOSED_TEMPORARILY', note: _nearNote(s), info: [isNew && 'Just found', s.rating && `${s.rating} ★ (${s.total_ratings || 0})`, jobs && `${jobs} KNITE ${jobs === 1 ? 'job' : 'jobs'} before`, s.business_status === 'CLOSED_TEMPORARILY' && 'closed for now'] }); });
     me.near = { p, rows };
     const far = COV_STEPS[0], can = rows.filter(r => r.km != null && !r.shut && _num91(r.phone)), best = can.reduce((x, r) => !x || r.km < x.km ? r : x, null), close = !!best && best.km <= far, done = _covDone[key];
     const last = leads.length >= 100 ? +leads[leads.length - 1].distance_km : Infinity, n = can.filter(r => r.km <= far).length, cover = rows.filter(r => r.covers).length;
@@ -5000,18 +5071,21 @@ async function soNearLoad(fresh) {
       + `<i id="soCovMsg" data-k="${key}" role="status"${fresh && fresh.size ? ' class="nr-ok"' : ''}>${done ? _esc(done) : ''}</i>`,
       (rows.length ? '<button type="button" class="rb" id="soNearBtn" aria-expanded="false" aria-controls="soNearList" onclick="soNearList(this)">Show list</button>' : '')
       + (done ? '' : `<button type="button" id="soCovBtn" class="rb${close ? '' : ' pri'}" onclick="expandCoverage('order')" title="Search Google for more technicians around here and add them to your list">Expand coverage</button>`));
-    if (ok && open && rows.length) soNearList(document.getElementById('soNearBtn'));
+    if (ok && (open || me.techs) && rows.length) soNearList(document.getElementById('soNearBtn'));
     if (ok && _covBusy === key) covSay(_covText);
   } catch (e) { put(`<i>Could not check: ${_esc(e.message)}</i>`, `<button type="button" class="rb" onclick="soNearLoad()">Try again</button>`); }
 }
 // The closest eight, the ones just found, and everyone within 40 km who has worked for KNITE before
+// Drawn again after something changed, without closing it
+function soNearRows() { const box = document.getElementById('soNearList'), b = document.getElementById('soNearBtn'); if (box && b && !box.hidden) { box.hidden = true; soNearList(b); } }
 function soNearList(btn) {
   const box = document.getElementById('soNearList'), open = box.hidden, { p, rows } = _sfx.near; let k = 0, j = 0;
   const shown = rows.filter(r => r.partner || k++ < 8 || (r.isNew && j++ < 8) || (r.jobs && r.km <= COV_STEPS[1]));
   const from = p.by === 'address' ? 'the customer’s address' : p.by === 'pincode' ? 'the middle of pincode ' + p.pincode + ', because Google could not find the exact address' : 'the middle of ' + p.label;
-  box.innerHTML = shown.map(r => { const n = _num91(r.phone);
+  const send = _soCanSend(), i = send && _sfx.tech.installation, cur = i && i.tech_name ? _num91(i.tech_phone) : '';
+  box.innerHTML = shown.map(r => { const n = _num91(r.phone), mob = /^91[6-9]\d{9}$/.test(n);
     return `<div class="so-tn"><strong>${r.km == null ? '–' : (r.about ? '~' : '') + _km(r.km) + ' km'}</strong><div>${_esc(r.name || 'No name')}<br><i${r.partner || r.jobs || r.isNew ? ' class="as-ok"' : ''}>${r.info.filter(Boolean).map(_esc).join(', ')}</i>${r.note ? `<br><i class="clamp one" onclick="this.classList.toggle('open')">${r.note}</i>` : ''}</div>
-      <div class="so-tp">${n ? _tel(r.phone) + (/^91[6-9]\d{9}$/.test(n) ? `<br><a class="lk" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>` : '') : '<i>No number</i>'}</div></div>`; }).join('')
+      <div class="so-tp">${n ? _tel(r.phone) + (mob && !send ? `<br><a class="lk" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>` : '') : '<i>No number</i>'}${send && n ? mob ? `<br><button type="button" class="rb so-sd${n === cur ? '' : ' pri'}" onclick="soSend(${rows.indexOf(r)}, this)">${n === cur ? 'Send again' : 'Send details'}</button>` : '<br><i>Not a mobile number</i>' : ''}</div></div>`; }).join('')
     + `<div class="so-note">Straight-line distance from ${_esc(from)}. <a class="lk" href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">Open map</a></div><button class="rb" onclick="soNearAll()">See all in Nearest Technicians</button>`;
   box.hidden = !open; btn.textContent = open ? 'Hide list' : 'Show list'; btn.setAttribute('aria-expanded', open);
 }

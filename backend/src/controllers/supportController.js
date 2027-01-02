@@ -505,16 +505,18 @@ async function adminListInstallations(req, res) {
 
 // Assign a technician (registered tech or RO service lead) to an installation request.
 async function assignInstallationTechnician(req, res) {
-  const installId = req.params.id;
-  const b = req.body || {};
-  const techName = clean(b.tech_name);
-  if (!techName) return res.status(400).json({ error: 'Technician name is required' });
-
-  const inst = await db.query(`SELECT * FROM installation_requests WHERE id = $1`, [installId]);
+  if (!clean(req.body?.tech_name)) return res.status(400).json({ error: 'Technician name is required' });
+  const inst = await db.query(`SELECT * FROM installation_requests WHERE id = $1`, [req.params.id]);
   if (!inst.rowCount) return res.status(404).json({ error: 'Installation request not found' });
-  const I = inst.rows[0];
+  res.json({ ok: true, ...await assignTech(inst.rows[0], req.body, req.adminUser?.username || 'admin') });
+}
 
-  const r = await db.query(
+// Also used by orderTechController.js (Shop Orders). I: the row of installation_requests. Returns the assignment and the WhatsApp link for the technician.
+async function assignTech(I, b, by) {
+  const installId = I.id, techName = clean(b.tech_name);
+
+  // b.again: the same technician gets the details once more, which is not another job
+  const r = b.again ? { rows: [null] } : await db.query(
     `INSERT INTO installation_assignments
        (installation_id, installation_ref, place_id, tech_name, tech_phone,
         tech_address, tech_city, source, assigned_by)
@@ -523,7 +525,7 @@ async function assignInstallationTechnician(req, res) {
     [
       installId, I.ref, clean(b.place_id), techName, clean(b.tech_phone),
       clean(b.tech_address), clean(b.tech_city), clean(b.source),
-      req.adminUser?.username || 'admin',
+      by,
     ]
   );
   // Once a technician is assigned, move the request to 'scheduled' (unless already installed/cancelled).
@@ -533,7 +535,7 @@ async function assignInstallationTechnician(req, res) {
     [installId]
   );
   if (I.status === 'new' || I.status === 'contacted') {
-    logStatusEvent('installation', installId, I.ref, I.owner, 'scheduled', req.adminUser?.username || 'admin');
+    logStatusEvent('installation', installId, I.ref, I.owner, 'scheduled', by);
   }
 
   // Installation charges are entered by the admin at assign time: save them so the
@@ -566,7 +568,7 @@ async function assignInstallationTechnician(req, res) {
                  times_assigned   = custom_technicians.times_assigned + 1,
                  last_assigned_at = now()`,
           [techName, canon, clean(b.tech_phone), clean(b.tech_city), clean(b.tech_address),
-           req.adminUser?.username || 'admin']
+           by]
         );
       } catch (e) {
         console.error('[CUSTOM_TECH] roster upsert failed:', e.message);
@@ -578,7 +580,7 @@ async function assignInstallationTechnician(req, res) {
   let waNum = (clean(b.tech_phone) || '').replace(/\D/g, '');
   if (waNum.length === 10) waNum = '91' + waNum;
   const pdate = I.preferred_date ? new Date(I.preferred_date).toISOString().slice(0, 10) : '';
-  const loc = I.maps_link
+  const loc = b.map_link || I.maps_link
     || (I.latitude && I.longitude ? `https://maps.google.com/?q=${I.latitude},${I.longitude}` : '');
   const addr = I.address
     ? `${I.address}${I.city ? ', ' + I.city : ''}${I.pincode ? ' - ' + I.pincode : ''}`
@@ -594,7 +596,7 @@ async function assignInstallationTechnician(req, res) {
     I.product_name ? `Product: ${I.product_name}` : '',
     I.serial_no ? `Serial: ${I.serial_no}` : '',
     I.notes ? `Notes: ${I.notes}` : '',
-    charge ? `Installation charges: ₹${charge}` : '',
+    charge ? `Installation charges: ₹${charge}` : b.nothing || '',
     '',
     `Please confirm if you can take this installation. — Team Knite`,
   ].filter(Boolean).join('\n');
@@ -604,8 +606,8 @@ async function assignInstallationTechnician(req, res) {
   // throttle): we always return a wa.me link pre-filled with the customer's details.
   const whatsapp_url = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(message)}` : null;
 
-  console.log(`[SUPPORT ASSIGN] ${I.ref} -> ${techName} (${clean(b.tech_phone) || '–'}) by ${req.adminUser?.username || 'admin'}`);
-  res.json({ ok: true, assignment: r.rows[0], whatsapp_url });
+  console.log(`[SUPPORT ASSIGN] ${I.ref} -> ${techName} (${clean(b.tech_phone) || '–'}) by ${by}`);
+  return { assignment: r.rows[0], whatsapp_url };
 }
 
 // Admin: translate a WhatsApp message body into a chosen language (best-effort).
@@ -1178,6 +1180,7 @@ async function warrantyCheck(req, res) {
 }
 
 module.exports = {
+  assignTech, installFree, INSTALL_FEE, logStatusEvent,
   checkPincode,
   createInstallation,
   installationPay,
