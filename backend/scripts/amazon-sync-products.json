@@ -831,7 +831,7 @@
    "long_desc": "11-stage RO + UV + UF purifier with a 4-in-1 copper and mineral cartridge, a 12 L tank and up to 20 litres an hour. Manual TDS controller, for water up to 2000 TDS.",
    "category": "Water Purifier",
    "mrp": 14999,
-   "selling_price": 4399,
+   "selling_price": 4999,
    "warranty_months": 12,
    "capacity_litres": 12,
    "features": [
@@ -840,7 +840,7 @@
     "80 GPD membrane, up to 20 litres an hour, 12 L tank",
     "Manual TDS controller to set the taste you like",
     "Box: purifier, complete pre-filter set, extra spun filter, wall kit",
-    "1-year coverage + 10 days free service. Installation is chargeable (Rs 500-700 by area)"
+    "1-year coverage + 10 days free service. Free installation when you order from us"
    ],
    "specs": {
     "purification_technology": "RO + UV + UF + Copper + Alkaline",
@@ -852,7 +852,7 @@
     "ultrafiltration": "Yes",
     "tds_controller": "Manual",
     "suitable_water_source": "Borewell, tanker and municipal",
-    "installation": "Chargeable, Rs 500-700 by area",
+    "installation": "Free",
     "warranty": "1 year",
     "country_of_origin": "India",
     "marketed_by": "Axios Enterprise LLP"

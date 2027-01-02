@@ -28,6 +28,11 @@ const crypto = require('crypto');
 
 // Installation fee: ₹600 — same whether prepaid online via Cashfree or cash-on-delivery.
 const INSTALL_FEE = { online: 600, cod: 600 }; // ₹600 online / ₹600 cash-on-delivery
+// Free when the product says so (specs.installation = 'Free'). Aqua Flux from Amazon or Flipkart is not: their pages say it is chargeable.
+async function installFree(slug, from) {
+  if (!slug || (slug === 'knite-aqua-flux' && ['', 'amazon', 'flipkart'].includes(String(from || '').toLowerCase()))) return false;
+  return (await db.query(`SELECT specs->>'installation' = 'Free' AS free FROM products WHERE slug = $1`, [slug])).rows[0]?.free === true;
+}
 
 // ── helpers ─────────────────────────────────────────────────
 const clean = (v) => (typeof v === 'string' ? v.trim() : v) || null;
@@ -45,7 +50,7 @@ async function alertNew(type, id) {
       row('Product', x.product_name),
       row('Address', x.address, x.city, x.pincode),
       inst && row('Wants it on', x.preferred_date?.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), x.preferred_slot),
-      inst && x.payment_method && `Installation fee: ₹${Number(x.payment_amount).toLocaleString('en-IN')}, ${x.payment_method === 'cod' ? 'cash at the visit' : 'online, not paid yet'}`,
+      inst && x.payment_method && (x.payment_method === 'free' ? 'Installation fee: free, nothing to collect' : `Installation fee: ₹${Number(x.payment_amount).toLocaleString('en-IN')}, ${x.payment_method === 'cod' ? 'cash at the visit' : 'online, not paid yet'}`),
       inst && row('Notes', x.notes),
       !inst && `\n${oneLine(x.subject, 200)}\n${String(x.description || '').trim().slice(0, 3000)}`,
     ]);
@@ -113,10 +118,12 @@ async function createInstallation(req, res) {
 
   const owner = await nextOwner();
   // Installation fee: ₹600 — 'cod' (due on visit) or 'online' (prepaid via Cashfree).
-  const payMethod = clean(b.payment_method) === 'cod' ? 'cod' : 'online';
-  const payAmount = INSTALL_FEE[payMethod];
+  // 'free' has nothing to pay and no payment link.
+  const free = await installFree(clean(b.product_slug), clean(b.purchased_from));
+  const payMethod = free ? 'free' : clean(b.payment_method) === 'cod' ? 'cod' : 'online';
+  const payAmount = free ? 0 : INSTALL_FEE[payMethod];
   // Unguessable token for the shareable "complete your payment" link (pay.html).
-  const payToken = crypto.randomBytes(16).toString('hex');
+  const payToken = free ? null : crypto.randomBytes(16).toString('hex');
   const r = await db.query(
     `INSERT INTO installation_requests
        (ref, name, phone, email, product_slug, product_name, serial_no, purchased_from,
@@ -124,7 +131,7 @@ async function createInstallation(req, res) {
         preferred_date, preferred_slot, notes, source, shop_customer_id,
         latitude, longitude, maps_link, owner, payment_method, payment_amount, payment_status, pay_token)
      VALUES ('KN-INST-' || nextval('installation_ref_seq'),
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17,$18,$19,$20,$21,$22,$23,'pending',$24)
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'website',$17,$18,$19,$20,$21,$22,$23,$25,$24)
      RETURNING ref, id, created_at`,
     [
       name, phone, clean(b.email),
@@ -133,7 +140,7 @@ async function createInstallation(req, res) {
       zoneId, serviceable,
       clean(b.preferred_date), clean(b.preferred_slot), clean(b.notes),
       req.shopCustomer?.id || null,
-      lat, lng, clean(b.maps_link), owner, payMethod, payAmount, payToken,
+      lat, lng, clean(b.maps_link), owner, payMethod, payAmount, payToken, free ? 'free' : 'pending',
     ]
   );
 
@@ -172,10 +179,11 @@ async function createInstallation(req, res) {
 async function installationPay(req, res) {
   if (!cf.isConfigured()) return res.status(503).json({ error: 'Online payment is unavailable right now — please choose Cash on Delivery.' });
   const ref = clean(req.params.ref);
-  const r = await db.query(`SELECT id, ref, name, phone, email, payment_status, pay_token FROM installation_requests WHERE ref = $1`, [ref]);
+  const r = await db.query(`SELECT id, ref, name, phone, email, payment_method, payment_status, pay_token FROM installation_requests WHERE ref = $1`, [ref]);
   if (!r.rowCount) return res.status(404).json({ error: 'Booking not found' });
   const I = r.rows[0];
   if (I.payment_status === 'paid') return res.status(409).json({ error: 'This booking is already paid' });
+  if (I.payment_method === 'free') return res.status(409).json({ error: 'Installation is free for this booking' });
   const amount = INSTALL_FEE.online;
   const cfOrderId = `${ref}-${Date.now().toString(36)}`;
   // When the customer pays from the shareable pay link, return them back to that

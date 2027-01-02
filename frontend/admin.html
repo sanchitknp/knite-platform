@@ -3401,6 +3401,7 @@ async function setInstallOwner(id, owner) {
 function installPayBadge(l) {
   const amt = (l.payment_amount != null && l.payment_amount !== '') ? '₹' + Number(l.payment_amount).toLocaleString('en-IN') : '';
   const pill = (c, t) => `<span style="background:${c}22;color:${c};border:1px solid ${c}55;padding:2px 9px;border-radius:50px;font-size:11px;font-weight:600;white-space:nowrap">${t}</span>`;
+  if (l.payment_method === 'free') return pill('#10b981', 'Free');
   if (l.payment_method === 'cod') return pill('#f59e0b', 'COD' + (amt ? ' · ' + amt : ''));
   if (l.payment_method === 'online' && l.payment_status === 'paid') return pill('#10b981', 'Paid' + (amt ? ' · ' + amt : ''));
   if (l.payment_method === 'online') return pill('#f97316', 'Unpaid' + (amt ? ' · ' + amt : ''));
@@ -3411,8 +3412,8 @@ function installPaymentInfo(id) {
   if (!l) { showToast('Refresh — installation not found'); return; }
   const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #16304a"><span style="color:#90a4ae;flex:0 0 auto">${k}</span><span style="color:#e0e0e0;text-align:right;word-break:break-all">${v}</span></div>`;
   const amt = (l.payment_amount != null && l.payment_amount !== '') ? '₹' + Number(l.payment_amount).toLocaleString('en-IN') : '—';
-  const method = l.payment_method === 'cod' ? 'Cash on Delivery' : l.payment_method === 'online' ? 'Online (Cashfree)' : '—';
-  const status = l.payment_status === 'paid' ? 'Paid' : (l.payment_method === 'cod' ? 'Due on delivery' : 'Pending');
+  const method = l.payment_method === 'cod' ? 'Cash on Delivery' : l.payment_method === 'online' ? 'Online (Cashfree)' : l.payment_method === 'free' ? 'Free installation' : '—';
+  const status = l.payment_status === 'paid' ? 'Paid' : l.payment_method === 'free' ? 'Nothing to collect' : (l.payment_method === 'cod' ? 'Due on delivery' : 'Pending');
   showModal('Payment · ' + _esc(l.ref), `
     ${row('Amount', amt)}
     ${row('Method', method)}

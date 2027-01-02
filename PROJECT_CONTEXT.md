@@ -242,7 +242,7 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 ### 28 December 2026 — No "Install app" message, and free installation only for Edge and Edge Max
 
 - `site.webmanifest` now has `"display": "browser"`, so Chrome no longer offers "Install app" to shoppers. Don't set it back to `standalone`.
-- Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
+- Installation is free only with Edge and Edge Max; other models cost ₹500–700 by area. Never write "free installation" without naming these two. (Since 2 January 2027 also Aqua Flux, see below.) Corrected: the web app file, the "order delivered" WhatsApp text and the sample products in `shop_seed.sql`.
 - Deployment: live on knite.in since 28 December 2026, evening (2 files). Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/install-20261228/rollback.sh`.
 
 ### 28 December 2026 — Copy buttons and Shadowfax booking in Shop Orders
@@ -336,6 +336,14 @@ An authorized deployment inspection was completed on 25 October 2026. This publi
 - Google Cloud > Monitoring > Uptime checks: "knite.in website" opens `https://knite.in/api/health` (website and database) every 5 minutes from several continents. The alert policy "knite.in is down" emails axios.enterprise26@gmail.com when it fails for 5 minutes, and again when it works.
 - It lives only in the Google Cloud project, not in this repository. Don't remove or rename `/api/health`.
 - The email itself has not been seen yet: that needs a real outage.
+
+### 2 January 2027 — Free installation with Aqua Flux
+
+- Aqua Flux ordered from us (knite.in, phone, WhatsApp) has free installation. Service visits stay chargeable. Bought on Amazon or Flipkart it is not free, as their pages say: change `installFree` in `supportController.js` and `installIsFree` in `support.html` together if that changes.
+- The switch is `products.specs.installation = 'Free'`. Free service visits, filters and labour are a separate promise, for Edge and Edge Max only (`freeService` in `seoPages.js`).
+- The booking form on /support asked ₹600 for every model, Edge included. A free booking now has payment method and status `free`, amount 0 and no payment link. "Where did you buy it?" is required.
+- Aqua Flux costs ₹4,999 since the same day (changed in the admin panel).
+- Undo on the server: `sudo bash /home/sanchit.agrawal/knite-backups/freeinstall-20270102/rollback.sh`.
 
 ### 2 January 2027 — The weight is asked for every Shadowfax parcel
 

@@ -28,6 +28,8 @@ const imagesOf = (p) => (Array.isArray(p.images) ? p.images : []).map((i) => i &
 const imageOf = (p) => imagesOf(p)[0] || `${SITE}/products/${p.slug}.jpg`;
 const years = (p) => Math.max(1, Math.round((Number(p.warranty_months) || 12) / 12));
 const freeInstall = (p) => p.specs?.installation === 'Free';
+// Service visits, filters and labour are included with Edge and Edge Max only. Free installation alone does not mean that.
+const freeService = (p) => freeInstall(p) && /^knite-edge/.test(p.slug);
 const tds = (p) => (p.specs?.max_input_tds || '').replace('Up to ', '').replace(' ppm', '');
 
 // ── products: database first, last good copy next, committed sync file as a last resort ──
@@ -444,7 +446,7 @@ var k=setInterval(t,1000);t();d.addEventListener('visibilitychange',function(){i
           ${spare ? `<li>${ic('truck')}<div><b>Free delivery across India</b>Prices include all taxes.</div></li><li>${ic('tool')}<div><b>Fits most domestic RO purifiers</b>Not sure it fits yours? <a ${ask} data-wa="Ask us on WhatsApp">Ask us for a call back</a></div></li>`
       : `<li data-section="installation">${ic('tool')}<div><b>${free ? 'Free installation at your home' : 'Installation at your home, ₹500–700 by area'}</b>A local technician visits within 24 hours of delivery.
             <div class="pin"><form data-pin><input inputmode="numeric" maxlength="6" placeholder="Your pincode" aria-label="Your pincode" autocomplete="postal-code"><button type="submit">Check</button></form><output aria-live="polite"></output></div></div></li>
-          <li data-section="coverage">${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(free ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
+          <li data-section="coverage">${ic('shield')}<div><b>${years(p)}-year coverage</b>${esc(freeService(p) ? 'Parts, filters, labour and service visits included.' : s.filter_life ? `Filters rated for ${s.filter_life}. Technician visits are chargeable.` : 'Technician visits are chargeable.')} <a href="/warranty">What’s covered</a></div></li>`}
           <li data-section="replacement">${ic('swap')}<div><b>${REPLACE_DAYS}-day replacement</b>Ask within ${REPLACE_DAYS} days of delivery. We pay for return shipping.</div></li>
         </ul>
         <p class="pd-ask">Questions first? You can <span hidden data-wa-on><a ${ask} data-wa="WhatsApp us">WhatsApp us</a>, </span><a href="tel:+919196068335">call +91 91960 68335</a>, ${spare ? 'or ' : ''}<a href="/contact.html" data-callback>request a call back</a>${spare ? '' : ', or <a href="/find">check it suits your water</a>'}.</p>
